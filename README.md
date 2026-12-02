@@ -122,6 +122,9 @@ the default is the dungeon's D Phrygian.
 |---|---|---|---|
 | `nat20` | 1.8 s | Natural 20 | Rising D–F–A–D arpeggio, bright bell, short riser. |
 | `crit_fail` | 1.7 s | Critical failure | Sour ♭2 descent, detuned brass, low thud. |
+| `hit` | 1.6 s | Hit | Attack beats AC: impact, metallic clang, confirming fifth. |
+| `miss` | 1.6 s | Miss | Attack fails to beat AC: airy swish, dull thud, descending shrug. |
+| `saving_throw` | 2.2 s | Saving throw | Ability roll vs. save DC: dice ticks, held fifth, open rising question. |
 | `finishing_blow` | 2.6 s | How would you like to do this? | Impact, descending Phrygian line, bright finishing shimmer. |
 | `failed_death_save` | 2.6 s | Failed death save | Slowing heartbeat, low minor-second gong cluster. |
 | `succeeded_death_save` | 2.4 s | Succeeded death save | Held fifth, relieved rise, soft breath. |
@@ -300,7 +303,7 @@ warns and keeps the WAVs.
 1. **Scene presets** — done. Nine presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
-4. **Stinger library** — done. Twelve one-shots tuned to the dungeon scale.
+4. **Stinger library** — done. Fifteen one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner

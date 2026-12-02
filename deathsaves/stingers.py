@@ -76,6 +76,51 @@ def _crit_fail(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     return out
 
 
+def _hit(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.6)
+    # A weapon lands: low body, a bright crack, and a metallic ring.
+    _add(out, thump(_t(0.55), 150.0, 52.0, decay=11.0, sweep=16.0), 0.0, 0.90)
+    _add(out, noise_hit(_t(0.14), decay=40.0, seed=seed, offset=1001), 0.0, 0.45)
+    _add(out, bell(_t(0.9), note_hz(root, scale, 0, 2), "clang", 0.9), 0.015, 0.45)
+    # The confirming fifth turns the impact into a "yes".
+    _add(out, bell(_t(1.0), note_hz(root, scale, 4, 2), "bell", 1.0), 0.10, 0.32)
+    _add(out, pad(_t(1.2), note_hz(root, scale, 0, 0), 1.2, attack=0.01, release=0.7), 0.0, 0.24)
+    _add(out, bell(_t(0.8), note_hz(root, scale, 7, 2), "chime", 0.8), 0.34, 0.14)
+    return out
+
+
+def _miss(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.6)
+    # Steel cuts empty air: a dark swish and a dull pass-by thud.
+    _add(out, noise_hit(_t(0.9), decay=7.0, seed=seed, offset=1103, bright=False), 0.0, 0.34)
+    _add(out, noise_hit(_t(0.16), decay=32.0, seed=seed, offset=1109), 0.12, 0.10)
+    _add(out, thump(_t(0.45), 135.0, 55.0, decay=15.0, sweep=20.0), 0.20, 0.30)
+    # A descending "not this time": A4 - F4 - D4.
+    for i, (degree, octave) in enumerate(((4, 2), (2, 2), (0, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(0.9), f, "pluck", 0.9), 0.10 + 0.16 * i, 0.26 - 0.03 * i)
+    _add(out, pad(_t(1.3), note_hz(root, scale, 0, 1), 1.3, attack=0.06, release=0.8), 0.0, 0.10)
+    return out
+
+
+def _saving_throw(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    # Three quick d20 ticks.
+    for i in range(3):
+        _add(out, noise_hit(_t(0.05), decay=95.0, seed=seed, offset=1201 + i * 7),
+             0.0 + 0.06 * i, 0.10 + 0.02 * i)
+    # A held low fifth: the outcome has not landed yet.
+    _add(out, pad(_t(2.0), note_hz(root, scale, 0, 1), 2.0, attack=0.10, release=1.0), 0.0, 0.20)
+    _add(out, pad(_t(2.0), note_hz(root, scale, 4, 1), 2.0, attack=0.16, release=1.0), 0.0, 0.13)
+    # D4 - G4 - A4: an open, rising question.
+    for i, (degree, octave) in enumerate(((0, 2), (3, 2), (4, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.1), f, "bell", 1.1), 0.14 + 0.12 * i, 0.28 - 0.02 * i)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 7, 3), "chime", 1.0), 0.48, 0.12)
+    _add(out, riser(_t(0.55), 0.55, seed=seed, offset=1231), 0.0, 0.10)
+    return out
+
+
 def _failed_death_save(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     out = _buf(2.6)
     # A heartbeat that slows and fades, then a low minor-second cluster.
@@ -236,6 +281,21 @@ STINGERS: dict[str, StingerSpec] = {
         "crit_fail", "Critical failure",
         "Sour b2 descent, detuned brass, low thud.",
         1.7, (0, 1, 4), _crit_fail,
+    ),
+    "hit": StingerSpec(
+        "hit", "Hit",
+        "A player's attack beats the enemy's AC: impact, clang, and a confirming fifth.",
+        1.6, (0, 4, 7), _hit,
+    ),
+    "miss": StingerSpec(
+        "miss", "Miss",
+        "A player's attack fails to beat AC: an airy swish, a dull thud, and a descending shrug.",
+        1.6, (0, 2, 4), _miss,
+    ),
+    "saving_throw": StingerSpec(
+        "saving_throw", "Saving throw",
+        "A player rolls an ability against a save DC: dice ticks, a held fifth, an open rise.",
+        2.2, (0, 3, 4, 7), _saving_throw,
     ),
     "finishing_blow": StingerSpec(
         "finishing_blow", "How would you like to do this?",

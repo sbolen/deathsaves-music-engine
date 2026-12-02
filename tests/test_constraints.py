@@ -218,6 +218,13 @@ class RenderedScene(unittest.TestCase):
         self.assertNotEqual(_sha(a.mix_path), _sha(c.mix_path))
 
     # -- stinger library ----------------------------------------------------
+    def test_attack_and_save_stingers_exist(self):
+        """The three common table outcomes need their own one-shots."""
+        for name in ("hit", "miss", "saving_throw"):
+            self.assertIn(name, STINGERS)
+            self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)
+            self.assertLessEqual(STINGERS[name].duration_s, 4.0)
+
     def test_stingers_are_short_loud_and_deterministic(self):
         for name, spec in STINGERS.items():
             first = build_stinger(name, seed=11)
