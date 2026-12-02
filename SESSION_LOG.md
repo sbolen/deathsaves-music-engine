@@ -117,7 +117,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: run `46901336160` (5m26s) for the typeface and
+- Latest successful deploy: run `46901336160` (5m38s) for the typeface and
   stinger work. The stinger-only run `46901263260` was cancelled by the
   later typeface push's concurrency group. Previous deploys: Feywild
   `46889926528` (4m50s), crossfades `46810945652` (14m20s).
@@ -270,7 +270,7 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Commit `d93cdd6`; log commit `df43806`. The stinger-only deploy run
   `46901263260` was superseded and cancelled when commit `5c0b57b`
   (Sorts Mill Goudy typeface) landed on `main`; its run `46901336160`
-  (5m26s, success) deployed both changes.
+  (5m38s, success) deployed both changes.
 - Live verification: `/audio/manifest.json` lists 15 stingers including
   `hit` (1.6 s), `miss` (1.6 s), and `saving_throw` (2.2 s); all three
   MP3s return 200 with `audio/mpeg`; the page fallback count is 15;
