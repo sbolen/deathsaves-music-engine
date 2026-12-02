@@ -17,6 +17,17 @@ trigger a Content ID claim.
 | `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons. |
 | `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
 
+## License
+
+- **Code, tests, build scripts, site:** MIT. See `LICENSE`.
+- **Rendered audio (demos, mixes, stems, stingers):** CC0 1.0 Universal. See
+  `LICENSE-AUDIO`.
+- **Dependencies:** `numpy` and `scipy` are BSD-3-Clause; `ffmpeg` is an
+  external tool, not vendored.
+
+`LICENSING.md` explains the split. The DeathSaves.rip name and wordmark are not
+licensed as trademarks.
+
 ## Quick start
 
 ```
@@ -270,11 +281,9 @@ warns and keeps the WAVs.
 4. **Stinger library** — done. Six one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
-Still owner decisions, not engine work:
+Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner
+decisions are:
 
-- **Licensing.** The code and renders need an explicit license before publishing
-  (suggested: MIT for code, CC0 for rendered audio). The synthesis has no
-  third-party samples, so either is clean.
 - **Hosting/CDN.** The site is static; audio should go behind a CDN with range
   requests. MP3 previews are small; WAV stem packs are the large downloads.
 - **Loudness.** Mixes aim at each scene's target (about −17 to −21 dBFS RMS)

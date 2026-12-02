@@ -63,6 +63,5 @@ to update the track list.
   milliseconds at the loop point. The engine's WAV/FLAC stems are the ones to
   use in a VTT.
 - The page works without JavaScript for reading, but not for playback.
-- Licensing is an owner decision. The synthesis itself has no third-party
-  audio; suggested split is MIT for code and CC0 for renders. Add the chosen
-  license before publishing.
+- Licensing is settled: MIT for the code and CC0 1.0 Universal for rendered
+  audio. See `../LICENSE`, `../LICENSE-AUDIO`, and `../LICENSING.md`.
