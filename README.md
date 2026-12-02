@@ -15,6 +15,7 @@ trigger a Content ID claim.
 | `deathsaves_dungeon_loop.mp3` | Rendered demo from the dungeon scene. |
 | `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
 | `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons. |
+| `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
 | `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
 
 ## License
@@ -247,9 +248,14 @@ python3 -m http.server -d site 8000
 
 `build_site_audio.sh` renders 60 s mixes, the stinger library, and a separate
 30 s dungeon stem set for the crossfader, then trims the manifest and removes
-the large WAV intermediates. Deploy `site/` to DeathSaves.rip (Cloudflare Pages,
-GitHub Pages, Netlify — it is plain static files). See `site/README.md` for the
-player-specific notes.
+the large WAV intermediates.
+
+For Cloudflare Pages, see `DEPLOY.md`. The repo includes
+`.github/workflows/deploy-pages.yml`, which runs the tests, builds `site/audio`
+with ffmpeg, and deploys `site/` with Wrangler once the
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist. `site/_headers`
+sets cache policy and security headers; `site/_redirects` sends `www` to the
+apex. The site is plain static files, so any static host works.
 
 ## Interpreter gotcha
 
@@ -284,8 +290,10 @@ warns and keeps the WAVs.
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner
 decisions are:
 
-- **Hosting/CDN.** The site is static; audio should go behind a CDN with range
-  requests. MP3 previews are small; WAV stem packs are the large downloads.
+- **Hosting/CDN.** Cloudflare Pages is scaffolded in `DEPLOY.md` and
+  `.github/workflows/deploy-pages.yml`. The site is static; MP3 previews are
+  small, and WAV stem packs are the large downloads. Cloudflare's edge cache
+  handles the delivery once the custom domain is attached.
 - **Loudness.** Mixes aim at each scene's target (about −17 to −21 dBFS RMS)
   with a −0.9 dBFS peak ceiling. Long, peaky material can land a few dB under
   target when the ceiling wins — the 2-hour combat test is the extreme case. If

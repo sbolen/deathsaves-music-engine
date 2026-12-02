@@ -1,0 +1,16 @@
+# Cloudflare Pages headers.
+# Audio files are stable-named, so keep the browser cache short; manifests
+# stay uncached so a deploy is visible immediately.
+/audio/*
+  Cache-Control: public, max-age=3600
+
+/audio/manifest.json
+  Cache-Control: no-cache
+
+/audio/dungeon-demo/stem-manifest.json
+  Cache-Control: no-cache
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

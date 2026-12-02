@@ -1,6 +1,7 @@
 PY ?= .venv/bin/python
+export PY
 
-.PHONY: venv test audio site demo clean
+.PHONY: venv test audio site deploy demo clean
 
 venv:
 	python3 -m venv .venv
@@ -16,6 +17,10 @@ audio:
 # web audio + 30 s dungeon stems for the crossfader
 site:
 	./scripts/build_site_audio.sh
+
+# manual fallback: run `npx wrangler login` once, then `make deploy`
+deploy: site
+	npx wrangler pages deploy site --branch=main
 
 # refresh the historical demo file with the current dungeon scene
 demo:

@@ -36,11 +36,17 @@ python3 -m http.server -d site 8000
 
 ## Deploy
 
-`site/` is static. Point Cloudflare Pages, GitHub Pages, Netlify, or any object
-store at it. The audio is small enough to serve from the same origin; for a real
-launch, put `site/audio/` behind a CDN with range requests and long cache
-headers. The page reads `audio/manifest.json`, so re-running the build is enough
-to update the track list.
+`site/` is static, so any static host works. For Cloudflare Pages, see
+`../DEPLOY.md` and `../.github/workflows/deploy-pages.yml`. The short version:
+
+- create a Pages project named `deathsaves` (or change `wrangler.toml`);
+- add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets;
+- push to `main`; the workflow builds `audio/` and deploys `site/`;
+- attach `deathsaves.rip` as a custom domain in the Pages project.
+
+`_headers` sets a one-hour audio cache and no-cache manifests. `_redirects`
+sends `www.deathsaves.rip` to the apex. The page reads `audio/manifest.json`,
+so re-running the build is enough to update the track list.
 
 ## What the page does
 
