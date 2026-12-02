@@ -222,3 +222,28 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   (F♯2 whole-tone, 5.5 s filter transition); `/audio/feywild/mix.mp3`
   returns 200 (1,441,375 bytes, `audio/mpeg`); the page's fallback scene
   count is 9.
+
+## 2026-12-02 — EQ visualizer in the player bar
+
+- Added a canvas EQ meter fed by one `AnalyserNode` on the master output.
+  Scene beds and the stem mixer share the tap, and one-shot stingers are
+  routed in with `createMediaElementSource` when they play, so the meter
+  follows every source. The visualizer idles to a dim rest state and stops
+  scheduling frames when silent, honors `prefers-reduced-motion`, and
+  measures the canvas with `ResizeObserver` instead of every frame.
+- Fixed player-bar flicker: the animated canvas was forcing per-frame
+  `backdrop-filter` snapshots of the page behind the bar. Replaced the blur
+  with a near-opaque gradient, dropped the `translateX(-50%)` centering
+  transform, and contained canvas repaints.
+- Commit `282df31`; pushed to `main`. GitHub Actions run `46896649734`
+  (3m44s, success) built and deployed the site.
+- The apex zone still served the old `styles.css` from cache after deploy
+  (`max-age=14400`). Invalidated `https://deathsaves.rip/styles.css` through
+  the Cloudflare API; the edge revalidated to the new etag.
+- Live verification with a cache-bypassing load: `/`, `/app.js`, and
+  `/styles.css` return 200; the bar uses the new five-column grid with no
+  `backdrop-filter`; playing a scene lights the meter (2,374 lit pixels) and
+  pausing returns it to the dim rest state (198 pixels); no console errors.
+- Known caveat: the zone sends `max-age=14400` for `styles.css` and `app.js`,
+  so returning visitors can keep old assets for up to four hours after a
+  deploy. Fingerprinted or `?v=` asset URLs remain the durable fix.
