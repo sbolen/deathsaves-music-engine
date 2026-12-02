@@ -116,10 +116,14 @@ the default is the dungeon's D Phrygian.
 |---|---|---|---|
 | `nat20` | 1.8 s | Natural 20 | Rising D–F–A–D arpeggio, bright bell, short riser. |
 | `crit_fail` | 1.7 s | Critical failure | Sour ♭2 descent, detuned brass, low thud. |
+| `finishing_blow` | 2.6 s | How would you like to do this? | Impact, descending Phrygian line, bright finishing shimmer. |
 | `failed_death_save` | 2.6 s | Failed death save | Slowing heartbeat, low minor-second gong cluster. |
+| `succeeded_death_save` | 2.4 s | Succeeded death save | Held fifth, relieved rise, soft breath. |
 | `boss_reveal` | 3.6 s | Boss reveal | Sub swell, stacked brass against the ♭2, deep gong and timpani. |
+| `lair_action` | 3.2 s | Lair action | Sub swell, minor-second gong cluster, deep rumble. |
 | `party_wipe` | 4.0 s | Party wipe | Descending Phrygian bell line into a low gong. |
 | `level_up` | 2.5 s | Level up | Ascending Dm7 bell arpeggio over a warm fifth. |
+| `recharge_legendary_action` | 2.2 s | Recharge legendary action | Mechanical tick, rising metallic charge, low pulse. |
 
 `--tune-to <scene>` renders the library in that scene's root/scale, so a combat
 table can have combat-keyed stingers.
@@ -286,7 +290,7 @@ warns and keeps the WAVs.
 1. **Scene presets** — done. Six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
-4. **Stinger library** — done. Six one-shots tuned to the dungeon scale.
+4. **Stinger library** — done. Ten one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner

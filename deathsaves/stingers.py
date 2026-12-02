@@ -132,6 +132,57 @@ def _level_up(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     return out
 
 
+def _succeeded_death_save(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    # A held fifth, then a relieved rise: D4 - A4 - D5.
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 1), 2.2, attack=0.08, release=1.0), 0.0, 0.22)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 4, 1), 2.2, attack=0.12, release=1.0), 0.0, 0.14)
+    for i, (degree, octave) in enumerate(((0, 2), (4, 2), (7, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.5), f, "bell", 1.5), 0.02 + 0.16 * i, 0.34)
+    _add(out, noise_hit(_t(1.3), decay=2.0, seed=seed, offset=401, bright=False), 0.04, 0.10)
+    _add(out, bell(_t(0.9), note_hz(root, scale, 0, 4), "chime", 0.9), 0.58, 0.12)
+    return out
+
+
+def _finishing_blow(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    _add(out, thump(_t(1.1), 95.0, 30.0, decay=5.0, sweep=7.0), 0.0, 0.75)
+    _add(out, noise_hit(_t(0.25), decay=22.0, seed=seed, offset=503), 0.0, 0.38)
+    # D5 - C5 - A4 - D4, the last note landing low.
+    for i, (degree, octave) in enumerate(((7, 2), (6, 2), (4, 2), (0, 2))):
+        f = note_hz(root, scale, degree, octave)
+        timbre = "clang" if i == 0 else "bell"
+        _add(out, bell(_t(1.3), f, timbre, 1.3), 0.03 + 0.14 * i, 0.40 - 0.03 * i)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 0, 4), "chime", 1.0), 0.64, 0.18)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 0), 2.2, attack=0.01, release=1.2), 0.0, 0.22)
+    return out
+
+
+def _lair_action(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.2)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 0, -1), 2.8, attack=0.45, release=0.9), 0.0, 0.42)
+    for i, degree in enumerate((0, 1)):
+        _add(out, bell(_t(2.4), note_hz(root, scale, degree, 1), "gong", 2.4), 0.15 + 0.02 * i, 0.38)
+    _add(out, thump(_t(1.6), 72.0, 28.0, decay=1.8, sweep=3.0), 0.18, 0.85)
+    _add(out, noise_hit(_t(2.0), decay=1.4, seed=seed, offset=607, bright=False), 0.10, 0.16)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 4, 2), "gong", 1.4), 0.90, 0.18)
+    return out
+
+
+def _recharge_legendary_action(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    _add(out, thump(_t(0.5), 160.0, 60.0, decay=18.0, sweep=20.0), 0.0, 0.50)
+    _add(out, noise_hit(_t(0.08), decay=70.0, seed=seed, offset=701), 0.0, 0.22)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(0.9), f, "clang", 0.9), 0.02 + 0.09 * i, 0.28)
+    _add(out, riser(_t(0.85), 0.85, seed=seed, offset=709), 0.0, 0.16)
+    _add(out, bell(_t(0.8), note_hz(root, scale, 0, 4), "chime", 0.8), 0.55, 0.16)
+    _add(out, pad(_t(1.6), note_hz(root, scale, 0, 1), 1.6, attack=0.02, release=0.7), 0.0, 0.16)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Registry / rendering
 # ---------------------------------------------------------------------------
@@ -158,15 +209,30 @@ STINGERS: dict[str, StingerSpec] = {
         "Sour b2 descent, detuned brass, low thud.",
         1.7, (0, 1, 4), _crit_fail,
     ),
+    "finishing_blow": StingerSpec(
+        "finishing_blow", "How would you like to do this?",
+        "Impact, descending Phrygian line, bright finishing shimmer.",
+        2.6, (0, 4, 6, 7), _finishing_blow,
+    ),
     "failed_death_save": StingerSpec(
         "failed_death_save", "Failed death save",
         "Slowing heartbeat and a low minor-second gong cluster.",
         2.6, (0, 1), _failed_death_save,
     ),
+    "succeeded_death_save": StingerSpec(
+        "succeeded_death_save", "Succeeded death save",
+        "A held fifth and a relieved rise, with a soft breath.",
+        2.4, (0, 4, 7), _succeeded_death_save,
+    ),
     "boss_reveal": StingerSpec(
         "boss_reveal", "Boss reveal",
         "Sub swell, stacked brass against the b2, deep gong and timpani.",
         3.6, (0, 1, 4), _boss_reveal,
+    ),
+    "lair_action": StingerSpec(
+        "lair_action", "Lair action",
+        "Sub swell, minor-second gong cluster, deep rumble.",
+        3.2, (0, 1, 4), _lair_action,
     ),
     "party_wipe": StingerSpec(
         "party_wipe", "Party wipe",
@@ -177,6 +243,11 @@ STINGERS: dict[str, StingerSpec] = {
         "level_up", "Level up",
         "Ascending Dm7 bell arpeggio over a warm fifth.",
         2.5, (0, 2, 4, 6, 7), _level_up,
+    ),
+    "recharge_legendary_action": StingerSpec(
+        "recharge_legendary_action", "Recharge legendary action",
+        "Mechanical tick, rising metallic charge, low pulse.",
+        2.2, (0, 2, 4, 7), _recharge_legendary_action,
     ),
 }
 

@@ -359,6 +359,8 @@ async function init() {
     const scenes = manifest.scenes || [];
     const stingers = manifest.stingers && manifest.stingers.stingers ? manifest.stingers.stingers : [];
     if (!scenes.length) throw new Error("manifest has no scenes");
+    $("#proof-scenes").textContent = String(scenes.length);
+    $("#proof-stingers").textContent = String(stingers.length);
     renderScenes(scenes);
     renderStingers(stingers);
 
