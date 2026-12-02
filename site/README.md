@@ -45,8 +45,9 @@ python3 -m http.server -d site 8000
 - attach `deathsaves.rip` as a custom domain in the Pages project.
 
 `_headers` sets a one-hour audio cache and no-cache manifests. `_redirects`
-sends `www.deathsaves.rip` to the apex. The page reads `audio/manifest.json`,
-so re-running the build is enough to update the track list.
+contains a `www` → apex fallback; the live Cloudflare zone currently uses a
+Page Rule for that redirect. The page reads `audio/manifest.json`, so
+re-running the build is enough to update the track list.
 
 ## What the page does
 

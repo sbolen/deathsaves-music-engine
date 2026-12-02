@@ -1,5 +1,13 @@
 # Deploying DeathSaves.rip on Cloudflare Pages
 
+> **Current live setup:** the `deathsaves` Pages project exists and
+> `https://deathsaves.rip` serves the site. The apex and `www` CNAMEs point to
+> `deathsaves.pages.dev`; a zone Page Rule sends `www.deathsaves.rip/*` to the
+> apex with a 301. The deployment was made with Wrangler OAuth. The GitHub
+> Action builds and tests, but its deploy step stays skipped until
+> `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are added as GitHub
+> secrets.
+
 The site is static: `site/` is the publish directory. The audio under
 `site/audio/` is generated at build time by the engine, so the repo does not
 store it.
@@ -78,6 +86,11 @@ the necessary DNS record; wait for the domain to show **Active**.
 Add `www.deathsaves.rip` as a custom domain too if you want the `www` host to
 work. `site/_redirects` redirects `www` to the apex. If you prefer `www` as
 canonical, reverse the two hosts in that file.
+
+If the `www` custom domain stays pending with “CNAME record not set” even
+though the CNAME exists, remove the `www` Pages custom domain and create a zone
+Page Rule instead: `www.deathsaves.rip/*` → `https://deathsaves.rip/$1` with a
+301. That is how the current deployment handles `www`.
 
 ## 6. Verify
 

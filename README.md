@@ -254,8 +254,10 @@ For Cloudflare Pages, see `DEPLOY.md`. The repo includes
 `.github/workflows/deploy-pages.yml`, which runs the tests, builds `site/audio`
 with ffmpeg, and deploys `site/` with Wrangler once the
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist. `site/_headers`
-sets cache policy and security headers; `site/_redirects` sends `www` to the
-apex. The site is plain static files, so any static host works.
+sets cache policy and security headers; the live Cloudflare zone uses a Page
+Rule to send `www` to the apex (`site/_redirects` is a fallback). The site is
+live at <https://deathsaves.rip> and is plain static files, so any static host
+works.
 
 ## Interpreter gotcha
 
