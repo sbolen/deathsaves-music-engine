@@ -77,5 +77,8 @@ re-running the build is enough to update the track list.
   milliseconds at the loop point. The engine's WAV/FLAC stems are the ones to
   use in a VTT.
 - The page works without JavaScript for reading, but not for playback.
-- Licensing is settled: MIT for the code and CC0 1.0 Universal for rendered
-  audio. See `../LICENSE`, `../LICENSE-AUDIO`, and `../LICENSING.md`.
+- Sorts Mill Goudy is the serif face (`fonts/*.woff2`, converted from the
+  upstream TTFs). It is loaded locally, so the page makes no font CDN request.
+- Licensing is settled: MIT for the code, CC0 1.0 Universal for rendered audio,
+  and SIL OFL 1.1 for the typeface. See `../LICENSE`, `../LICENSE-AUDIO`,
+  `../LICENSING.md`, and `fonts/OFL.txt`.
