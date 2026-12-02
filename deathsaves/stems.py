@@ -15,7 +15,7 @@ import numpy as np
 from . import SAMPLE_RATE, STEM_SEEDS
 from .dsp import block_ranges, hz, lfo, osc_sin
 from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
-from .instruments import bell, noise_hit, organ, thump, wood
+from .instruments import bell, noise_hit, organ, pad, strings, thump, wood
 from .scenes import Scene, note_midi
 
 SR = SAMPLE_RATE
@@ -140,6 +140,35 @@ def schedule_organ_figures(
     return events
 
 
+def schedule_string_swells(scene: Scene, total_frames: int) -> list[Event]:
+    """Overlapping slow string chords, one swell every swell period."""
+    if total_frames <= 0 or not scene.string_chords:
+        return []
+    total_s = total_frames / SR
+    period = scene.string_swell_period_s
+    duration = max(1, int(round(scene.string_swell_duration_s * SR)))
+    events: list[Event] = []
+    t = 0.0
+    index = 0
+    while t < total_s:
+        chord = scene.string_chords[index % len(scene.string_chords)]
+        for degree, octave in chord:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=duration,
+                    kind="string",
+                    amp=0.35,
+                    freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                    timbre="strings",
+                    seed=0,
+                )
+            )
+        t += period
+        index += 1
+    return events
+
+
 def _event(kind: str, start_s: float, dur_s: float, amp: float,
            rng: np.random.Generator) -> Event:
     return Event(
@@ -210,6 +239,26 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             index += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "breath":
+        period = max(scene.pulse_period_s, 4.0)
+        duration = max(1, int(round(period * 0.9 * SR)))
+        freq = hz(note_midi(scene.root, scene.scale, 0, 0))
+        events = []
+        t = 0.0
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=duration,
+                    kind="breath",
+                    amp=0.6,
+                    freq=freq,
+                    seed=0,
+                )
+            )
+            t += period
+        return events
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -268,6 +317,12 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         )
     if kind == "gong":
         return 0.8 * bell(t, 73.4, "gong", 5.0)
+    if kind == "breath":
+        duration = event.dur / SR
+        return 0.8 * pad(
+            t, event.freq, duration,
+            attack=duration * 0.35, release=duration * 0.45, detune_cents=4.0,
+        )
     if kind == "engine":
         return 0.75 * thump(t, 90.0, 32.0, decay=2.2, sweep=3.5) + 0.12 * noise_hit(
             t, decay=25.0, seed=event.seed, offset=abs_offset, bright=False
@@ -298,6 +353,8 @@ def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return event.amp * bell(t, event.freq, event.timbre, event.dur / SR)
     if event.kind == "organ":
         return event.amp * organ(t, event.freq, event.dur / SR)
+    if event.kind == "string":
+        return event.amp * strings(t, event.freq, event.dur / SR)
     return event.amp * _pulse_signal(event, t, abs_offset)
 
 
@@ -374,6 +431,8 @@ def _event_blocks(
     if stem == "bells":
         if scene.figure_kind == "organ":
             events = schedule_organ_figures(scene, total_frames, rng)
+        elif scene.figure_kind == "strings":
+            events = schedule_string_swells(scene, total_frames)
         else:
             events = schedule_bells(scene, total_frames, loop_frames, rng)
     elif stem == "pulse":

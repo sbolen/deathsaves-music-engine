@@ -137,6 +137,15 @@ class RenderedScene(unittest.TestCase):
         self.assertEqual(len(events), 2)
         self.assertEqual([event.timbre for event in events], ["chime", "chime"])
 
+    def test_wildspace_is_ambient_and_has_no_bells(self):
+        """Wildspace should be slow string swells and breath, not percussive events."""
+        scene = SCENES["wildspace"]
+        self.assertEqual(scene.figure_kind, "strings")
+        self.assertEqual(scene.bell_density_per_min, 0.0)
+        self.assertEqual(scene.pulse_kind, "breath")
+        self.assertGreater(scene.string_swell_duration_s, scene.string_swell_period_s)
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+
     # -- constraint 4 -------------------------------------------------------
     def test_lfo_rates_never_divide_the_loop(self):
         lengths = (20.0, 58.0, 60.0, 90.0, 600.0, 3600.0, 7200.0)

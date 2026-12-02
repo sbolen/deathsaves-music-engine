@@ -134,6 +134,34 @@ def organ(t: np.ndarray, freq: float, duration: float, detune_cents: float = 4.0
     return sig * env * tremolo
 
 
+STRINGS_HARMONICS = ((1.0, 1.00), (2.0, 0.42), (3.0, 0.24), (4.0, 0.15),
+                     (5.0, 0.09), (6.0, 0.06), (8.0, 0.035))
+
+
+def strings(t: np.ndarray, freq: float, duration: float,
+            detune_cents: float = 6.0, vibrato_hz: float = 0.13,
+            vibrato_cents: float = 3.0) -> np.ndarray:
+    """Slow, detuned string-ensemble swell.  No transient attack."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = duration * 0.28
+    release = duration * 0.38
+    env = np.minimum(t / attack, 1.0) * np.clip((duration - t) / release, 0.0, 1.0)
+    sig = np.zeros_like(t)
+    for cents in (-detune_cents, 0.0, detune_cents):
+        f = freq * 2.0 ** (cents / 1200.0)
+        beta = f * (2.0 ** (vibrato_cents / 1200.0) - 1.0) / max(vibrato_hz, 1e-6)
+        phase = 2.0 * np.pi * f * t + beta * np.sin(
+            2.0 * np.pi * vibrato_hz * t + cents * 0.013
+        )
+        for harmonic, amp in STRINGS_HARMONICS:
+            sig += amp * np.sin(harmonic * phase + 0.21 * harmonic)
+    sig /= 3.0 * sum(amp for _, amp in STRINGS_HARMONICS)
+    return sig * env
+
+
 def pad(t: np.ndarray, freq: float, duration: float, attack: float = 0.45,
         release: float = 0.9, detune_cents: float = 5.0) -> np.ndarray:
     """Slow detuned additive pad used by stingers."""

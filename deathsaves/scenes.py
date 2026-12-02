@@ -22,6 +22,7 @@ SCALES: dict[str, tuple[int, ...]] = {
     "dorian": (0, 2, 3, 5, 7, 9, 10),
     "mixolydian": (0, 2, 4, 5, 7, 9, 10),
     "ionian": (0, 2, 4, 5, 7, 9, 11),
+    "lydian": (0, 2, 4, 6, 7, 9, 11),
 }
 
 #: D2.  The dungeon's home key, and the default tuning for the stinger library.
@@ -99,6 +100,11 @@ class Scene:
     organ_octave: int = 1
     organ_voices: tuple[tuple[int, int, float], ...] = ()
 
+    # String-swell figures: chords are tuples of (scale degree, octave) notes.
+    string_chords: tuple[tuple[tuple[int, int], ...], ...] = ()
+    string_swell_period_s: float = 15.0
+    string_swell_duration_s: float = 20.0
+
     stem_targets: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -116,7 +122,7 @@ class Scene:
             raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
         if self.bell_schedule == "fixed" and not self.bell_times:
             raise ValueError(f"{self.name}: fixed bell schedule needs at least one time")
-        if self.figure_kind not in ("bells", "organ"):
+        if self.figure_kind not in ("bells", "organ", "strings"):
             raise ValueError(f"{self.name}: unknown figure kind {self.figure_kind!r}")
         if self.figure_kind == "organ":
             if not self.organ_pattern or not self.organ_chords or not self.organ_voices:
@@ -124,6 +130,11 @@ class Scene:
             if min(self.organ_chord_duration_s, self.organ_note_period_s,
                    self.organ_note_duration_s) <= 0:
                 raise ValueError(f"{self.name}: organ timings must be positive")
+        if self.figure_kind == "strings":
+            if not self.string_chords:
+                raise ValueError(f"{self.name}: string figures need at least one chord")
+            if min(self.string_swell_period_s, self.string_swell_duration_s) <= 0:
+                raise ValueError(f"{self.name}: string swell timings must be positive")
 
     @property
     def loop_scale(self) -> tuple[int, ...]:
@@ -183,6 +194,11 @@ class Scene:
                     "note_duration_s": self.organ_note_duration_s,
                     "octave": self.organ_octave,
                     "voices": [list(v) for v in self.organ_voices],
+                },
+                "strings": {
+                    "chords": [[list(n) for n in chord] for chord in self.string_chords],
+                    "swell_period_s": self.string_swell_period_s,
+                    "swell_duration_s": self.string_swell_duration_s,
                 },
             },
             "pulse": {
@@ -353,6 +369,45 @@ SCENES: dict[str, Scene] = {
         reverb_wet=0.42,
         stereo_delay_s=0.015,
         stem_targets={"drone": -24.0, "air": -34.0, "bells": -21.0, "pulse": -31.0},
+    ),
+    "wildspace": Scene(
+        name="wildspace",
+        description="Slow string swells and open synth air, breathing quietly between the stars.",
+        root=38,
+        scale_name="lydian",
+        scale=SCALES["lydian"],
+        drone_partials=((0, 1.0), (7, 0.5), (12, 0.3), (14, 0.18), (19, 0.1)),
+        drone_detune_cents=(-3.0, 0.0, 4.0),
+        drone_lowpass_hz=2400.0,
+        breathe_period_s=23.0,
+        breathe_phase=0.11,
+        air_band_hz=(180.0, 3000.0),
+        air_period_s=17.0,
+        air_phase=0.37,
+        bell_timbre="strings",
+        bell_duration_s=20.0,
+        bell_density_per_min=0.0,
+        bell_octaves=(1,),
+        bell_degrees=(0,),
+        figure_kind="strings",
+        string_chords=(
+            ((0, 1), (2, 1), (4, 1), (7, 1)),
+            ((4, 1), (6, 1), (1, 2), (4, 2)),
+            ((5, 1), (0, 2), (2, 2), (5, 2)),
+            ((2, 1), (4, 1), (6, 1), (2, 2)),
+        ),
+        string_swell_period_s=15.0,
+        string_swell_duration_s=20.0,
+        drone_harmonics=((2.0, 0.40), (3.0, 0.25), (4.0, 0.18), (5.0, 0.10), (6.0, 0.08), (8.0, 0.05)),
+        pulse_kind="breath",
+        pulse_period_s=20.0,
+        pulse_density_per_min=3.0,
+        tilt_hz=2500.0,
+        tilt_order=4,
+        reverb_decay_s=5.0,
+        reverb_wet=0.48,
+        stereo_delay_s=0.018,
+        stem_targets={"drone": -24.0, "air": -33.0, "bells": -21.0, "pulse": -32.0},
     ),
     "boss_lair": Scene(
         name="boss_lair",

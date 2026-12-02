@@ -54,7 +54,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, seven parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, eight parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`.
 
@@ -65,6 +65,7 @@ RMS targets all live in `deathsaves/scenes.py`.
 | `night_travel` | E2 Dorian | 1.8 kHz, 4th order | walking hoof | Wide wind, a chime far off the path. |
 | `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
 | `astral_sea` | A2 Aeolian | 2.4 kHz, 4th order | organ arpeggios + clockwork | Interlocking organ arpeggios, low astral drone, steam and clockwork. No bells. |
+| `wildspace` | D2 Lydian | 2.5 kHz, 4th order | string swells + slow breath | Slow string swells, open synth air, a low breathing drone. No bells. |
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
 | `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
 
@@ -74,7 +75,7 @@ Every scene renders four stable stems:
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs, or interlocking organ arpeggios for Astral Sea. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs, interlocking organ arpeggios for Astral Sea, or slow string swells for Wildspace. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, or war drums. |
 
 ## Output layout
@@ -208,7 +209,7 @@ to one that does not.
 ```
 python3 dungeon_ambience.py [options]
 
-  --scene NAME        dungeon | tavern | night_travel | camp | astral_sea | boss_lair | combat | all
+  --scene NAME        dungeon | tavern | night_travel | camp | astral_sea | wildspace | boss_lair | combat | all
   --length DUR        loop length in seconds, or 10m / 2h (default 58)
   --seed N            reproducibility seed (default 11)
   --out DIR           output directory (default renders)
@@ -290,7 +291,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Seven presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Eight presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twelve one-shots tuned to the dungeon scale.
