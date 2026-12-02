@@ -23,6 +23,7 @@ SCALES: dict[str, tuple[int, ...]] = {
     "mixolydian": (0, 2, 4, 5, 7, 9, 10),
     "ionian": (0, 2, 4, 5, 7, 9, 11),
     "lydian": (0, 2, 4, 6, 7, 9, 11),
+    "whole_tone": (0, 2, 4, 6, 8, 10),
 }
 
 #: D2.  The dungeon's home key, and the default tuning for the stinger library.
@@ -439,6 +440,44 @@ SCENES: dict[str, Scene] = {
         transition_fade_s=6.0,
         transition_filter=False,
         stem_targets={"drone": -24.0, "air": -33.0, "bells": -21.0, "pulse": -32.0},
+    ),
+    "feywild": Scene(
+        name="feywild",
+        description=(
+            "Eternal twilight in the Feywild: glassy chimes, wild magic, and a "
+            "shimmering whole-tone drone over clear, moving air."
+        ),
+        root=42,
+        scale_name="whole_tone",
+        scale=SCALES["whole_tone"],
+        drone_partials=((0, 1.0), (2, 0.45), (4, 0.30), (6, 0.18), (12, 0.22), (18, 0.10)),
+        drone_detune_cents=(-4.0, 0.0, 5.0),
+        drone_lowpass_hz=1800.0,
+        breathe_period_s=26.0,
+        breathe_phase=0.09,
+        air_band_hz=(160.0, 2600.0),
+        air_period_s=19.0,
+        air_phase=0.61,
+        bell_timbre="crystal",
+        bell_duration_s=6.0,
+        bell_density_per_min=9.0,
+        bell_octaves=(2, 3),
+        bell_degrees=(0, 1, 2, 3, 4, 5),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.35), (3.0, 0.20), (4.0, 0.14), (5.0, 0.09), (6.0, 0.06), (8.0, 0.04)),
+        pulse_kind="breath",
+        pulse_period_s=17.0,
+        pulse_density_per_min=3.0,
+        tilt_hz=2400.0,
+        tilt_order=4,
+        reverb_decay_s=5.2,
+        reverb_wet=0.50,
+        stereo_delay_s=0.017,
+        game_state="exploration",
+        intensity=0.20,
+        transition_fade_s=5.5,
+        transition_filter=True,
+        stem_targets={"drone": -23.0, "air": -30.0, "bells": -22.0, "pulse": -32.0},
     ),
     "boss_lair": Scene(
         name="boss_lair",

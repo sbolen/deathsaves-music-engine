@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the static player's audio:
-#   - 60 s mixes for all six scenes (MP3)
-#   - the six stingers (MP3)
+#   - 60 s mixes for all scenes (MP3)
+#   - the full stinger library (MP3)
 #   - a 30 s dungeon stem set (MP3) for the browser crossfader
 #   - a trimmed manifest that only points at files the site actually serves
 set -euo pipefail

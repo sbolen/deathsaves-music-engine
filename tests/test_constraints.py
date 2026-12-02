@@ -146,6 +146,17 @@ class RenderedScene(unittest.TestCase):
         self.assertGreater(scene.string_swell_duration_s, scene.string_swell_period_s)
         self.assertLessEqual(scene.tilt_hz, 2500.0)
 
+    def test_feywild_is_ethereal_and_wild(self):
+        """Feywild should shimmer: crystal chimes, whole-tone tuning, breath pulse."""
+        scene = SCENES["feywild"]
+        self.assertEqual(scene.scale_name, "whole_tone")
+        self.assertEqual(scene.figure_kind, "bells")
+        self.assertEqual(scene.bell_timbre, "crystal")
+        self.assertGreater(scene.bell_density_per_min, 0.0)
+        self.assertEqual(scene.pulse_kind, "breath")
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+        self.assertTrue(scene.transition_filter)
+
     def test_scene_transition_hints(self):
         """The player needs game-state/intensity hints and per-scene overrides."""
         for name, scene in SCENES.items():

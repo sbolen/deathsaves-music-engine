@@ -55,7 +55,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, eight parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, nine parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -69,6 +69,7 @@ not affect the rendered audio.
 | `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
 | `astral_sea` | A2 Aeolian | 2.4 kHz, 4th order | organ arpeggios + clockwork | Interlocking organ arpeggios, low astral drone, steam and clockwork. No bells. |
 | `wildspace` | D2 Lydian | 2.5 kHz, 4th order | string swells + slow breath | Slow string swells, open synth air, a low breathing drone. No bells. |
+| `feywild` | F♯2 Whole-tone | 2.4 kHz, 4th order | crystal chimes + slow breath | Eternal twilight, wild magic, clear moving air: glassy chimes over a shimmering whole-tone drone. |
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
 | `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
 
@@ -78,7 +79,7 @@ Every scene renders four stable stems:
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs, interlocking organ arpeggios for Astral Sea, or slow string swells for Wildspace. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal, interlocking organ arpeggios for Astral Sea, or slow string swells for Wildspace. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, or war drums. |
 
 ## Output layout
@@ -165,7 +166,7 @@ table can have combat-keyed stingers.
    targets, then clamps at a −0.9 dBFS peak ceiling. A 60 s preview and a 2 h
    bed therefore aim at the same loudness; the ceiling can pull an unusually
    peaky long render down a few dB rather than let it clip.
-3. `Scene.tilt_hz` / `tilt_order`: 1.7–2.3 kHz, 4th order for the five ambient
+3. `Scene.tilt_hz` / `tilt_order`: 1.7–2.5 kHz, 4th order for the ambient
    scenes; 7 kHz, 2nd order for combat. The test compares absolute 2–8 kHz band
    level, not just a ratio.
 4. `Scene.resolve_lfos()` calls `dsp.resolve_lfo_rate()`, which nudges any rate
@@ -212,7 +213,7 @@ to one that does not.
 ```
 python3 dungeon_ambience.py [options]
 
-  --scene NAME        dungeon | tavern | night_travel | camp | astral_sea | wildspace | boss_lair | combat | all
+  --scene NAME        dungeon | tavern | night_travel | camp | astral_sea | wildspace | feywild | boss_lair | combat | all
   --length DUR        loop length in seconds, or 10m / 2h (default 58)
   --seed N            reproducibility seed (default 11)
   --out DIR           output directory (default renders)
@@ -296,7 +297,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Eight presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Nine presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twelve one-shots tuned to the dungeon scale.
