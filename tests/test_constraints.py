@@ -146,6 +146,17 @@ class RenderedScene(unittest.TestCase):
         self.assertGreater(scene.string_swell_duration_s, scene.string_swell_period_s)
         self.assertLessEqual(scene.tilt_hz, 2500.0)
 
+    def test_scene_transition_hints(self):
+        """The player needs game-state/intensity hints and per-scene overrides."""
+        for name, scene in SCENES.items():
+            self.assertTrue(scene.game_state, name)
+            self.assertGreaterEqual(scene.intensity, 0.0, name)
+            self.assertLessEqual(scene.intensity, 1.0, name)
+        self.assertEqual(SCENES["combat"].transition_fade_s, 3.0)
+        self.assertTrue(SCENES["combat"].transition_filter)
+        self.assertEqual(SCENES["wildspace"].transition_fade_s, 6.0)
+        self.assertFalse(SCENES["wildspace"].transition_filter)
+
     # -- constraint 4 -------------------------------------------------------
     def test_lfo_rates_never_divide_the_loop(self):
         lengths = (20.0, 58.0, 60.0, 90.0, 600.0, 3600.0, 7200.0)

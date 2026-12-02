@@ -159,6 +159,13 @@ def main(argv: list[str] | None = None) -> int:
                 "description": scene.description,
                 "root_midi": scene.root,
                 "scale": scene.scale_name,
+                "scale_intervals": list(scene.scale),
+                "game_state": scene.game_state,
+                "intensity": scene.intensity,
+                "transition": {
+                    "fade_seconds": scene.transition_fade_s,
+                    "filter_sweep": scene.transition_filter,
+                },
                 "spectral_tilt_hz": scene.tilt_hz,
                 "length_seconds": result.length_seconds,
                 "seed": result.seed,

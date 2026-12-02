@@ -105,6 +105,13 @@ class Scene:
     string_swell_period_s: float = 15.0
     string_swell_duration_s: float = 20.0
 
+    # Player transition hints. The site uses these plus key/intensity distance
+    # to choose a crossfade policy; they are not baked into the audio.
+    game_state: str = "exploration"
+    intensity: float = 0.5
+    transition_fade_s: float | None = None
+    transition_filter: bool | None = None
+
     stem_targets: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -135,6 +142,8 @@ class Scene:
                 raise ValueError(f"{self.name}: string figures need at least one chord")
             if min(self.string_swell_period_s, self.string_swell_duration_s) <= 0:
                 raise ValueError(f"{self.name}: string swell timings must be positive")
+        if not 0.0 <= self.intensity <= 1.0:
+            raise ValueError(f"{self.name}: intensity must be between 0 and 1")
 
     @property
     def loop_scale(self) -> tuple[int, ...]:
@@ -165,6 +174,12 @@ class Scene:
             "root_midi": self.root,
             "scale": self.scale_name,
             "scale_intervals": list(self.scale),
+            "game_state": self.game_state,
+            "intensity": self.intensity,
+            "transition": {
+                "fade_seconds": self.transition_fade_s,
+                "filter_sweep": self.transition_filter,
+            },
             "drone_partials": [list(p) for p in self.drone_partials],
             "drone_detune_cents": list(self.drone_detune_cents),
             "drone_harmonics": [list(h) for h in self.drone_harmonics],
@@ -243,6 +258,8 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=3.4,
         reverb_wet=0.42,
         stereo_delay_s=0.011,
+        game_state="exploration",
+        intensity=0.30,
         stem_targets={"drone": -20.0, "air": -31.0, "bells": -29.0, "pulse": -28.0},
     ),
     "tavern": Scene(
@@ -272,6 +289,8 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=1.8,
         reverb_wet=0.28,
         stereo_delay_s=0.009,
+        game_state="social",
+        intensity=0.20,
         stem_targets={"drone": -21.0, "air": -33.0, "bells": -27.0, "pulse": -26.0},
     ),
     "night_travel": Scene(
@@ -301,6 +320,8 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=4.5,
         reverb_wet=0.50,
         stereo_delay_s=0.014,
+        game_state="travel",
+        intensity=0.25,
         stem_targets={"drone": -22.0, "air": -28.0, "bells": -32.0, "pulse": -30.0},
     ),
     "camp": Scene(
@@ -330,6 +351,8 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=1.6,
         reverb_wet=0.25,
         stereo_delay_s=0.008,
+        game_state="rest",
+        intensity=0.10,
         stem_targets={"drone": -23.0, "air": -30.0, "bells": -31.0, "pulse": -28.0},
     ),
     "astral_sea": Scene(
@@ -368,6 +391,10 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=4.2,
         reverb_wet=0.42,
         stereo_delay_s=0.015,
+        game_state="travel",
+        intensity=0.15,
+        transition_fade_s=6.0,
+        transition_filter=False,
         stem_targets={"drone": -24.0, "air": -34.0, "bells": -21.0, "pulse": -31.0},
     ),
     "wildspace": Scene(
@@ -407,6 +434,10 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=5.0,
         reverb_wet=0.48,
         stereo_delay_s=0.018,
+        game_state="travel",
+        intensity=0.10,
+        transition_fade_s=6.0,
+        transition_filter=False,
         stem_targets={"drone": -24.0, "air": -33.0, "bells": -21.0, "pulse": -32.0},
     ),
     "boss_lair": Scene(
@@ -436,6 +467,10 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=5.0,
         reverb_wet=0.55,
         stereo_delay_s=0.016,
+        game_state="boss",
+        intensity=0.90,
+        transition_fade_s=4.5,
+        transition_filter=True,
         stem_targets={"drone": -19.0, "air": -32.0, "bells": -27.0, "pulse": -25.0},
     ),
     "combat": Scene(
@@ -468,6 +503,10 @@ SCENES: dict[str, Scene] = {
         reverb_decay_s=1.4,
         reverb_wet=0.22,
         stereo_delay_s=0.012,
+        game_state="combat",
+        intensity=1.00,
+        transition_fade_s=3.0,
+        transition_filter=True,
         stem_targets={"drone": -21.0, "air": -34.0, "bells": -34.0, "pulse": -19.0},
     ),
 }

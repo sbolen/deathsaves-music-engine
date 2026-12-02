@@ -32,13 +32,8 @@ function el(tag, className, text) {
 }
 
 // ---------------------------------------------------------------------------
-// Bed player
+// Bed player: two streaming decks + equal-power crossfade
 // ---------------------------------------------------------------------------
-
-const bed = new Audio();
-bed.loop = true; // every scene mix is loop-safe by construction
-bed.preload = "none";
-let selectedScene = null;
 
 const playerBar = $("#player-bar");
 const bedToggle = $("#bed-toggle");
@@ -47,6 +42,16 @@ const bedMeta = $("#bed-meta");
 const bedSeek = $("#bed-seek");
 const bedTime = $("#bed-time");
 const bedVolume = $("#bed-volume");
+
+let selectedScene = null;
+let bedMaster = null;
+let bedMasterLevel = Number(bedVolume.value);
+let deckA = null;
+let deckB = null;
+let activeDeck = null;
+let transitionState = null;
+let transitionToken = 0;
+let sceneRequestToken = 0;
 
 function activeCard(name) {
   $$(".scene-card").forEach((card) => {
@@ -57,7 +62,7 @@ function activeCard(name) {
 }
 
 function updateBedButton() {
-  const playing = !bed.paused && !bed.ended;
+  const playing = Boolean(activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended);
   bedToggle.textContent = playing ? "❚❚" : "▶";
   bedToggle.setAttribute("aria-label", playing ? "Pause" : "Play");
 }
@@ -66,69 +71,318 @@ function showBed() {
   playerBar.hidden = false;
 }
 
+function updateBedProgress(deck) {
+  const duration = deck.audio.duration || (selectedScene ? selectedScene.length_seconds : 0);
+  if (duration > 0 && Number.isFinite(duration)) {
+    bedSeek.value = String(Math.round((deck.audio.currentTime / duration) * 1000));
+  }
+  bedTime.textContent = formatTime(deck.audio.currentTime);
+}
+
+function makeDeck(ctx) {
+  const audio = new Audio();
+  audio.loop = true; // every mix is loop-safe by construction
+  audio.preload = "auto";
+  audio.volume = 1;
+  const source = ctx.createMediaElementSource(audio);
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 20000;
+  filter.Q.value = 0.7;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(bedMaster);
+  const deck = { audio, source, filter, gain };
+  audio.addEventListener("timeupdate", () => {
+    if (deck === activeDeck) updateBedProgress(deck);
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    if (deck === activeDeck) bedTime.textContent = formatTime(0);
+  });
+  audio.addEventListener("play", () => {
+    if (deck === activeDeck) updateBedButton();
+  });
+  audio.addEventListener("pause", () => {
+    if (deck === activeDeck) updateBedButton();
+  });
+  return deck;
+}
+
+function initBedGraph(ctx) {
+  if (bedMaster) return;
+  bedMaster = ctx.createGain();
+  bedMaster.gain.value = bedMasterLevel;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -2;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.25;
+  bedMaster.connect(limiter);
+  limiter.connect(ctx.destination);
+  deckA = makeDeck(ctx);
+  deckB = makeDeck(ctx);
+}
+
+function scenePitchClasses(scene) {
+  const intervals = Array.isArray(scene.scale_intervals) ? scene.scale_intervals : [];
+  const root = Number(scene.root_midi) || 0;
+  return new Set(intervals.map((i) => (((root + Number(i)) % 12) + 12) % 12));
+}
+
+function transitionPolicy(from, to) {
+  const hint = to.transition || {};
+  const fromIntensity = Number(from?.intensity ?? 0.5);
+  const toIntensity = Number(to?.intensity ?? 0.5);
+  const jump = toIntensity - fromIntensity;
+  const fromPitch = from ? scenePitchClasses(from) : new Set();
+  const toPitch = scenePitchClasses(to);
+  let shared = 0;
+  toPitch.forEach((pc) => {
+    if (fromPitch.has(pc)) shared += 1;
+  });
+  const overlap = shared / Math.max(1, Math.min(fromPitch.size || 1, toPitch.size || 1));
+  const rootDelta = from
+    ? Math.abs((((Number(to.root_midi) - Number(from.root_midi)) % 12) + 12) % 12)
+    : 0;
+  const distant = Boolean(from) && (overlap < 0.55 || [1, 6, 11].includes(rootDelta));
+
+  let fade = hint.fade_seconds;
+  let filter = hint.filter_sweep;
+  if (fade == null) {
+    if (jump > 0.5) fade = 3.0;
+    else if (jump < -0.3) fade = 6.0;
+    else if (from && from.game_state && from.game_state === to.game_state) fade = 3.5;
+    else fade = 4.5;
+    if (distant && jump <= 0.5) fade = Math.max(fade, 6.5);
+  }
+  if (filter == null) filter = jump > 0.35 || (distant && Math.abs(jump) <= 0.35);
+  return {
+    fade: Math.max(1.2, Math.min(10, Number(fade))),
+    filter: Boolean(filter),
+  };
+}
+
+function equalPowerCurves(steps = 64) {
+  const out = new Float32Array(steps);
+  const inc = new Float32Array(steps);
+  for (let i = 0; i < steps; i += 1) {
+    const x = i / (steps - 1);
+    out[i] = Math.cos((x * Math.PI) / 2);
+    inc[i] = Math.sin((x * Math.PI) / 2);
+  }
+  return { out, inc };
+}
+
+function finishTransition() {
+  if (!transitionState || !audioCtx) return;
+  const { outgoing, incoming, timer } = transitionState;
+  clearTimeout(timer);
+  transitionToken += 1;
+  if (incoming) {
+    incoming.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    incoming.gain.gain.value = 1;
+    incoming.filter.frequency.value = 20000;
+  }
+  if (outgoing) {
+    outgoing.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    outgoing.gain.gain.value = 0;
+    outgoing.filter.frequency.value = 20000;
+    outgoing.audio.pause();
+    outgoing.audio.currentTime = 0;
+  }
+  transitionState = null;
+}
+
+function startCrossfade(outgoing, incoming, policy) {
+  const ctx = audioCtx;
+  const now = ctx.currentTime + 0.02;
+  const duration = policy.fade;
+  const { out, inc } = equalPowerCurves();
+  const outgoingStart = outgoing ? Math.max(0, outgoing.gain.gain.value) : 0;
+  const outCurve = out.map((v) => v * outgoingStart);
+
+  if (outgoing) {
+    outgoing.gain.gain.cancelScheduledValues(now);
+    outgoing.gain.gain.setValueCurveAtTime(outCurve, now, duration);
+    outgoing.filter.frequency.cancelScheduledValues(now);
+    outgoing.filter.frequency.setValueAtTime(20000, now);
+    if (policy.filter) {
+      outgoing.filter.frequency.exponentialRampToValueAtTime(700, now + duration);
+    }
+  }
+
+  incoming.gain.gain.cancelScheduledValues(now);
+  incoming.gain.gain.setValueCurveAtTime(inc, now, duration);
+  incoming.filter.frequency.cancelScheduledValues(now);
+  incoming.filter.frequency.setValueAtTime(policy.filter ? 700 : 20000, now);
+  if (policy.filter) {
+    incoming.filter.frequency.exponentialRampToValueAtTime(20000, now + duration);
+  }
+
+  const token = ++transitionToken;
+  const timer = setTimeout(() => {
+    if (token !== transitionToken) return;
+    if (outgoing) {
+      outgoing.audio.pause();
+      outgoing.audio.currentTime = 0;
+      outgoing.gain.gain.cancelScheduledValues(ctx.currentTime);
+      outgoing.gain.gain.value = 0;
+      outgoing.filter.frequency.value = 20000;
+    }
+    incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+    incoming.gain.gain.value = 1;
+    incoming.filter.frequency.value = 20000;
+    transitionState = null;
+  }, duration * 1000 + 80);
+  transitionState = { outgoing, incoming, timer };
+}
+
+function fadeInDeck(deck, policy) {
+  const ctx = audioCtx;
+  const now = ctx.currentTime + 0.02;
+  const duration = Math.min(3, policy.fade);
+  const { inc } = equalPowerCurves();
+  deck.gain.gain.cancelScheduledValues(now);
+  deck.gain.gain.setValueCurveAtTime(inc, now, duration);
+  deck.filter.frequency.cancelScheduledValues(now);
+  deck.filter.frequency.setValueAtTime(20000, now);
+  const token = ++transitionToken;
+  const timer = setTimeout(() => {
+    if (token !== transitionToken) return;
+    deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+    deck.gain.gain.value = 1;
+    deck.filter.frequency.value = 20000;
+    transitionState = null;
+  }, duration * 1000 + 80);
+  transitionState = { outgoing: null, incoming: deck, timer };
+}
+
+function pauseBed() {
+  finishTransition();
+  if (!audioCtx) return;
+  [deckA, deckB].forEach((deck) => {
+    if (!deck) return;
+    if (deck !== activeDeck) {
+      deck.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+      deck.gain.gain.value = 0;
+      deck.filter.frequency.value = 20000;
+    }
+    deck.audio.pause();
+  });
+  if (activeDeck) activeDeck.gain.gain.value = 1;
+  updateBedButton();
+}
+
 async function playScene(scene) {
-  if (selectedScene && selectedScene.name === scene.name) {
-    if (bed.paused) {
+  const ctx = ensureContext();
+  if (ctx.state === "suspended") {
+    try { await ctx.resume(); } catch (_) { /* gesture failure is silent */ }
+  }
+
+  if (selectedScene && selectedScene.name === scene.name && activeDeck) {
+    finishTransition();
+    if (activeDeck.audio.paused) {
       stopStems();
-      try { await bed.play(); } catch (_) { /* gesture / decode failure */ }
+      try { await activeDeck.audio.play(); } catch (_) { /* gesture failure is silent */ }
     } else {
-      bed.pause();
+      activeDeck.audio.pause();
     }
     updateBedButton();
     return;
   }
 
   stopStems();
+  finishTransition();
+  const previousScene = selectedScene;
+  const previousDeck = activeDeck;
+  const incoming = activeDeck === deckA ? deckB : deckA;
+  const request = ++sceneRequestToken;
+
+  // A rapid second selection can leave a previous request's deck playing at
+  // gain 0.  Stop it before reusing the other deck.
+  if (previousDeck && previousDeck !== incoming && previousDeck.gain.gain.value <= 0.001) {
+    previousDeck.audio.pause();
+    previousDeck.audio.currentTime = 0;
+  }
+
   selectedScene = scene;
+  activeDeck = incoming;
+  incoming.audio.pause();
+  incoming.audio.currentTime = 0;
+  incoming.audio.src = `${AUDIO}${scene.mix}`;
+  incoming.audio.load();
+  incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+  incoming.gain.gain.value = 0;
+  incoming.filter.frequency.value = 20000;
+
   activeCard(scene.name);
   showBed();
   bedTitle.textContent = titleCase(scene.name);
   bedMeta.textContent = `${noteName(scene.root_midi)} ${titleCase(scene.scale)} · ${Math.round(scene.length_seconds)}s loop`;
-  bed.src = `${AUDIO}${scene.mix}`;
-  bed.load();
+  bedSeek.value = "0";
+  bedTime.textContent = "0:00";
+  updateBedButton();
+
   try {
-    await bed.play();
+    await incoming.audio.play();
+    if (request !== sceneRequestToken) return;
+    const policy = transitionPolicy(previousScene, scene);
+    if (
+      previousDeck
+      && previousDeck !== incoming
+      && !previousDeck.audio.paused
+      && previousDeck.gain.gain.value > 0.001
+    ) {
+      startCrossfade(previousDeck, incoming, policy);
+    } else {
+      fadeInDeck(incoming, policy);
+    }
+    updateBedButton();
   } catch (_) {
-    // Most browsers only allow this from a gesture; the button is a gesture.
+    if (request !== sceneRequestToken) return;
+    if (previousDeck && previousScene) {
+      selectedScene = previousScene;
+      activeDeck = previousDeck;
+      activeCard(previousScene.name);
+      bedTitle.textContent = titleCase(previousScene.name);
+      bedMeta.textContent = `${noteName(previousScene.root_midi)} ${titleCase(previousScene.scale)} · ${Math.round(previousScene.length_seconds)}s loop`;
+    } else {
+      // Keep the first selection audible if the browser blocked the initial
+      // play(); the player-bar button can retry from a clean gain.
+      incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+      incoming.gain.gain.value = 1;
+    }
     updateBedButton();
   }
-  updateBedButton();
 }
 
 bedToggle.addEventListener("click", () => {
-  if (!selectedScene) return;
-  if (bed.paused) {
+  if (!selectedScene || !activeDeck) return;
+  if (transitionState) finishTransition();
+  if (activeDeck.audio.paused) {
     stopStems(); // one bed at a time
-    bed.play().catch(() => {});
+    activeDeck.audio.play().catch(() => {});
   } else {
-    bed.pause();
+    activeDeck.audio.pause();
   }
   updateBedButton();
 });
 
-bed.addEventListener("play", updateBedButton);
-bed.addEventListener("pause", updateBedButton);
-bed.addEventListener("timeupdate", () => {
-  const duration = bed.duration || (selectedScene ? selectedScene.length_seconds : 0);
-  if (duration > 0 && Number.isFinite(duration)) {
-    bedSeek.value = String(Math.round((bed.currentTime / duration) * 1000));
-  }
-  bedTime.textContent = formatTime(bed.currentTime);
-});
-bed.addEventListener("loadedmetadata", () => {
-  bedTime.textContent = formatTime(0);
-});
-
 bedSeek.addEventListener("input", () => {
-  if (bed.duration && Number.isFinite(bed.duration)) {
-    bed.currentTime = (Number(bedSeek.value) / 1000) * bed.duration;
+  if (activeDeck && activeDeck.audio.duration && Number.isFinite(activeDeck.audio.duration)) {
+    activeDeck.audio.currentTime = (Number(bedSeek.value) / 1000) * activeDeck.audio.duration;
   }
 });
 
 bedVolume.addEventListener("input", () => {
-  bed.volume = Number(bedVolume.value);
+  bedMasterLevel = Number(bedVolume.value);
+  if (bedMaster && audioCtx) {
+    bedMaster.gain.setTargetAtTime(bedMasterLevel, audioCtx.currentTime, 0.03);
+  }
 });
-bed.volume = Number(bedVolume.value);
 
 // ---------------------------------------------------------------------------
 // Stem mixer
@@ -156,6 +410,7 @@ function ensureContext() {
     stemMaster = audioCtx.createGain();
     stemMaster.gain.value = Number(stemMasterSlider.value);
     stemMaster.connect(audioCtx.destination);
+    initBedGraph(audioCtx);
   }
   return audioCtx;
 }
@@ -224,7 +479,7 @@ async function startStems() {
     if (!stemBuffers) await loadStems();
 
     // One bed at a time: pause the scene player rather than layering two mixes.
-    if (!bed.paused) bed.pause();
+    pauseBed();
     stopStems();
 
     const startAt = ctx.currentTime + 0.08;

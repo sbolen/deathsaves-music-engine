@@ -56,7 +56,9 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 One engine, eight parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
-RMS targets all live in `deathsaves/scenes.py`.
+RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
+`intensity`, and optional `transition` hints used by the site player; they do
+not affect the rendered audio.
 
 | Scene | Root / scale | Tilt | Rhythm | Character |
 |---|---|---|---|---|
@@ -263,9 +265,11 @@ For Cloudflare Pages, see `DEPLOY.md`. The repo includes
 with ffmpeg, and deploys `site/` with Wrangler once the
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist. `site/_headers`
 sets cache policy and security headers; the live Cloudflare zone uses a Page
-Rule to send `www` to the apex (`site/_redirects` is a fallback). The site is
-live at <https://deathsaves.rip> and is plain static files, so any static host
-works.
+Rule to send `www` to the apex (`site/_redirects` is a fallback). The player
+uses two streaming decks and an equal-power crossfade; scene metadata
+(`game_state`, `intensity`, and optional `transition` hints) chooses the fade
+length and a lowpass sweep for distant keys. The site is live at
+<https://deathsaves.rip> and is plain static files, so any static host works.
 
 ## Interpreter gotcha
 

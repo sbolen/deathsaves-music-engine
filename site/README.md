@@ -51,9 +51,12 @@ re-running the build is enough to update the track list.
 
 ## What the page does
 
-- **Scenes** — one `<audio>` element, `loop = true`, source swapped from the
-  manifest. Every mix is already loop-safe in the WAV master; the MP3 preview
-  inherits the same fold.
+- **Scenes** — two streaming decks, `loop = true`, with an equal-power
+  crossfade between them. Scene metadata (`game_state`, `intensity`, and
+  optional `transition` hints) chooses a short fade plus lowpass sweep for
+  distant/high-intensity changes, or a longer fade for calming/far-key shifts.
+  Every mix is already loop-safe in the WAV master; the MP3 preview inherits
+  the same fold.
 - **Stems** — the four dungeon stems are fetched, decoded with
   `AudioContext.decodeAudioData`, and started from one `currentTime` with a
   `loop = true` buffer source per stem. Faders and mutes drive per-stem
