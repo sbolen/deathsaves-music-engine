@@ -1447,7 +1447,10 @@ h1 em {
   color: var(--faint);
   font-size: 0.8rem;
 }
-.site-footer p { margin: 8px 0 0; max-width: 44ch; }
+.site-footer p { margin: 8px 0 0; }
+.site-footer .footer-tagline { max-width: none; }
+.site-footer .footer-tagline a { color: var(--highlight); text-decoration: none; }
+.site-footer .footer-tagline a:hover { text-decoration: underline; }
 .site-footer .license-line { margin-top: 6px; font-size: 0.78rem; color: var(--faint); }
 .site-footer .license-line a { color: var(--highlight); text-decoration: none; }
 .site-footer .license-line a:hover { text-decoration: underline; }
@@ -1536,6 +1539,9 @@ h1 em {
   .build-grid { grid-template-columns: 1fr; }
   .player-bar { grid-template-columns: 42px minmax(0, 1fr) 150px 120px; }
   .player-seek { grid-column: 1 / -1; order: 4; }
+  /* Stack the footer before the tagline runs out of room. */
+  .site-footer { flex-direction: column; gap: 18px; }
+  .footer-links { gap: 16px; }
 }
 
 @media (max-width: 720px) {
