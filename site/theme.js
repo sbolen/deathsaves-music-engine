@@ -78,7 +78,27 @@
     select.value = root.dataset.theme;
     syncControls();
 
-    select.addEventListener("change", () => apply(select.value, true));
+    // Chrome restores form controls from history (and the bfcache restores the
+    // older page state), which can leave the dropdown showing a stale theme.
+    // Only persist genuine interaction, and re-read the saved theme whenever
+    // the page is shown again.
+    let engaged = false;
+    const engage = () => { engaged = true; };
+    select.addEventListener("pointerdown", engage);
+    select.addEventListener("keydown", engage);
+    select.addEventListener("focus", engage);
+    select.addEventListener("change", () => {
+      if (!engaged) {
+        syncControls();
+        return;
+      }
+      apply(select.value, true);
+    });
+
+    window.addEventListener("pageshow", () => {
+      engaged = false;
+      apply(readSaved(), false);
+    });
 
     select.closest(".theme-bar")?.classList.add("is-ready");
   }
