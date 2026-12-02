@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 PY="${PY:-.venv/bin/python}"
 OUT="site/audio"
 
-if [ ! -x "$PY" ]; then
-  echo "error: $PY not found. Run: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt" >&2
+if ! command -v "$PY" >/dev/null 2>&1; then
+  echo "error: Python interpreter '$PY' not found. Run: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt, or set PY=..." >&2
   exit 1
 fi
 

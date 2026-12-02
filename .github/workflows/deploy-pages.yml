@@ -39,10 +39,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run engine tests
-        run: make test PY=python
+        run: make test PY=python3
 
       - name: Build site audio
-        run: make site PY=python
+        run: make site PY=python3
 
       - name: Verify built site
         run: |
