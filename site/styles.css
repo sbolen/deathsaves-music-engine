@@ -312,13 +312,12 @@ h1 em {
   padding: 76px 0;
   border-top: 1px solid var(--line-soft);
 }
-.section-head { max-width: 760px; margin-bottom: 38px; }
+.section-head { max-width: none; margin-bottom: 38px; }
 .section-head h2 {
   font-size: clamp(2rem, 3.8vw, 3.1rem);
 }
 .section-lede {
   color: var(--muted);
-  max-width: 62ch;
   margin: 16px 0 0;
 }
 
