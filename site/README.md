@@ -104,8 +104,9 @@ each mapped to an OpenColor hue:
   fills the native **Theme Alignment** dropdown (Default first), and stores the
   choice in `localStorage` under `deathsaves-theme`.
 - `app.js` reads `--viz-low`, `--viz-mid`, and `--viz-high` for the EQ canvas
-  gradient and clears its palette cache on the `themechange` and `modechange`
-  events.
+  gradient. On `themechange` and `modechange` it clears the palette cache and
+  repaints immediately, so the resting meter follows even while playback is
+  paused.
 - The **sun / moon** control next to Theme Alignment switches color mode. The
   active icon uses `--accent`; the inactive icon uses `--muted`. The choice is
   stored under `deathsaves-mode` and applied as `data-mode` before first paint.

@@ -435,13 +435,14 @@ function vizPalette() {
 }
 
 // theme.js dispatches these after switching palettes or color mode. Drop the
-// cached canvas colors so the next frame picks up the new spectrum gradient.
-document.addEventListener("themechange", () => {
+// cached canvas colors and repaint once so the resting meter updates even
+// when playback (and therefore the animation loop) is stopped.
+function refreshVisualizerPalette() {
   vizPaletteCache = null;
-});
-document.addEventListener("modechange", () => {
-  vizPaletteCache = null;
-});
+  startVisualizer();
+}
+document.addEventListener("themechange", refreshVisualizerPalette);
+document.addEventListener("modechange", refreshVisualizerPalette);
 
 function visualizationActive() {
   return Boolean(
