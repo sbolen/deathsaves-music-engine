@@ -96,8 +96,10 @@ each mapped to an OpenColor hue:
 | Chaotic Evil | red |
 
 - Palettes live in `styles.css` as `--accent`, `--highlight`, `--glow`, and
-  `--viz-*` tokens on `[data-theme]` selectors. Body text is tinted with the
-  hue; the default palette keeps the warm ember/gold values.
+  `--viz-*` tokens on `[data-theme]` selectors. Body text is faintly tinted with
+  the hue; secondary copy uses neutral OpenColor gray-5 (`#adb5bd`) on dark so
+  the page keeps its color mostly in the accents. The default palette keeps the
+  warm ember/gold values.
 - `theme.js` runs in `<head>`, applies the saved theme before first paint,
   fills the native **Theme Alignment** dropdown (Default first), and stores the
   choice in `localStorage` under `deathsaves-theme`.
@@ -112,6 +114,9 @@ each mapped to an OpenColor hue:
   accents in light mode; the dark-mode shade-3/4 accents stay on the dark
   background. Surfaces, borders, code blocks, and the player bar switch through
   the same tokens.
+- Mode changes cross-fade the whole page with the View Transitions API where
+  available. Browsers without it get a short background veil, and
+  `prefers-reduced-motion` users get an instant swap.
 - The d20 logo is `images/d20.svg`, used as a CSS mask and filled with
   `--accent`, followed by the **DeathSaves.rip** wordmark in Sorts Mill Goudy.
 - Contrast is checked against the darkest panel in dark mode (`#1c1c22`) and the

@@ -28,6 +28,9 @@
   ];
   const ids = new Set(THEMES.map((theme) => theme.id));
   const root = document.documentElement;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let modeTransitioning = false;
+  let modeToken = 0;
 
   function readSaved() {
     try {
@@ -68,8 +71,7 @@
     }
   }
 
-  function applyMode(mode, persist) {
-    const value = MODES.has(mode) ? mode : DEFAULT_MODE;
+  function commitMode(value, persist) {
     root.dataset.mode = value;
     if (persist) {
       try {
@@ -83,6 +85,68 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = value === "light" ? "#f8f9fa" : "#0a0a0c";
     document.dispatchEvent(new CustomEvent("modechange", { detail: { mode: value, theme: root.dataset.theme } }));
+  }
+
+  // Cross-fade the page through a veil for browsers without View Transitions.
+  // The opaque midpoint hides the palette swap, so gradients and cards cannot
+  // flash between modes.
+  function transitionWithVeil(value, persist) {
+    modeTransitioning = true;
+    const token = ++modeToken;
+    const veil = document.createElement("div");
+    veil.className = "mode-veil";
+    veil.setAttribute("aria-hidden", "true");
+    veil.style.backgroundColor = value === "light" ? "#f8f9fa" : "#09090b";
+    document.body.append(veil);
+    window.requestAnimationFrame(() => veil.classList.add("is-on"));
+    window.setTimeout(() => {
+      // A newer toggle superseded this fade; do not overwrite its choice.
+      if (token !== modeToken) {
+        veil.remove();
+        return;
+      }
+      commitMode(value, persist);
+      window.requestAnimationFrame(() => veil.classList.remove("is-on"));
+      window.setTimeout(() => {
+        veil.remove();
+        modeTransitioning = false;
+      }, 220);
+    }, 170);
+  }
+
+  function applyMode(mode, persist, animate = false) {
+    const value = MODES.has(mode) ? mode : DEFAULT_MODE;
+    if (!animate || value === root.dataset.mode) {
+      commitMode(value, persist);
+      return;
+    }
+    if (modeTransitioning) {
+      // Let the newest choice win and cancel any delayed veil commit.
+      modeToken += 1;
+      for (const veil of document.querySelectorAll(".mode-veil")) veil.remove();
+      modeTransitioning = false;
+      commitMode(value, persist);
+      return;
+    }
+    if (reduceMotion.matches) {
+      commitMode(value, persist);
+      return;
+    }
+    if (typeof document.startViewTransition !== "function") {
+      transitionWithVeil(value, persist);
+      return;
+    }
+
+    modeTransitioning = true;
+    try {
+      const transition = document.startViewTransition(() => commitMode(value, persist));
+      transition.finished.finally(() => {
+        modeTransitioning = false;
+      });
+    } catch {
+      modeTransitioning = false;
+      commitMode(value, persist);
+    }
   }
 
   function apply(id, persist) {
@@ -137,7 +201,7 @@
     });
 
     for (const button of document.querySelectorAll(".mode-button")) {
-      button.addEventListener("click", () => applyMode(button.dataset.mode, true));
+      button.addEventListener("click", () => applyMode(button.dataset.mode, true, true));
     }
     syncModeButtons();
 

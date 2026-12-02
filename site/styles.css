@@ -75,7 +75,7 @@
   --viz-mid: #c9a86a;
   --viz-high: #f0d9a8;
   --text: #e9e4d7;
-  --muted: #a49d8e;
+  --muted: #adb5bd; /* OpenColor gray-5: neutral body copy on dark */
   --faint: #9d887c;
   --line: #2a2a32;
   --line-soft: #202027;
@@ -204,14 +204,12 @@
    4.5:1 on the panel surface. */
 :root:not([data-mode="light"])[data-theme]:not([data-theme="default"]) {
   --text: #f1f3f5;
-  --muted: #adb5bd;
   --faint: #868e96;
 }
 
 @supports (color: color-mix(in srgb, red, blue)) {
   :root:not([data-mode="light"])[data-theme]:not([data-theme="default"]) {
     --text: color-mix(in srgb, var(--accent) 8%, #f1f3f5);
-    --muted: color-mix(in srgb, var(--accent) 35%, #adb5bd);
     --faint: color-mix(in srgb, var(--accent) 30%, #868e96);
   }
 }
@@ -575,6 +573,24 @@ a { color: inherit; }
   width: 16px;
   height: 16px;
 }
+
+/* Cross-fade the whole page when switching light/dark. theme.js uses the
+   View Transitions API when available and a background veil otherwise. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: ease;
+}
+.mode-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 170ms ease;
+}
+.mode-veil.is-on { opacity: 1; }
+
 .theme-bar-label {
   flex: none;
   color: var(--faint);
@@ -1571,4 +1587,7 @@ h1 em {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 0.001ms !important; }
+  .mode-veil { display: none; }
 }
