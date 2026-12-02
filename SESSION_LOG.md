@@ -4,8 +4,9 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `d93cdd6` (hit / miss / saving throw stingers)
-- **State:** 20 tests passing; new stingers built locally, not yet deployed
+- **Latest feature commit:** `5c0b57b` (Sorts Mill Goudy typeface);
+  stinger commit `d93cdd6`
+- **State:** clean working tree, deployed, 20 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -116,9 +117,10 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy after the Feywild work: run `46889926528`
-  (4m50s, including deploy). Previous crossfade deploy: run `46810945652`
-  (14m20s).
+- Latest successful deploy: run `46901336160` (5m26s) for the typeface and
+  stinger work. The stinger-only run `46901263260` was cancelled by the
+  later typeface push's concurrency group. Previous deploys: Feywild
+  `46889926528` (4m50s), crossfades `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -265,5 +267,13 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   in-scale pitches. 20 tests pass.
 - `make site` rebuilt locally with 15 stinger MP3s; the site manifest lists
   `hit`, `miss`, and `saving_throw` after `crit_fail`.
-- Commit `d93cdd6`. Not yet pushed or deployed.
-- Unrelated uncommitted typeface work in the working tree was left untouched.
+- Commit `d93cdd6`; log commit `df43806`. The stinger-only deploy run
+  `46901263260` was superseded and cancelled when commit `5c0b57b`
+  (Sorts Mill Goudy typeface) landed on `main`; its run `46901336160`
+  (5m26s, success) deployed both changes.
+- Live verification: `/audio/manifest.json` lists 15 stingers including
+  `hit` (1.6 s), `miss` (1.6 s), and `saving_throw` (2.2 s); all three
+  MP3s return 200 with `audio/mpeg`; the page fallback count is 15;
+  `/fonts/sortsmillgoudy-regular.woff2` returns 200.
+- The typeface work was committed concurrently as `5c0b57b`; the two
+  features shipped together.
