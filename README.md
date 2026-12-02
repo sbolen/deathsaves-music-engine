@@ -208,7 +208,7 @@ to one that does not.
 ```
 python3 dungeon_ambience.py [options]
 
-  --scene NAME        dungeon | tavern | night_travel | camp | boss_lair | combat | all
+  --scene NAME        dungeon | tavern | night_travel | camp | astral_sea | boss_lair | combat | all
   --length DUR        loop length in seconds, or 10m / 2h (default 58)
   --seed N            reproducibility seed (default 11)
   --out DIR           output directory (default renders)
