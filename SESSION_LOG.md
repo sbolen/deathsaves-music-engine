@@ -5,8 +5,7 @@
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** `5232ca2` (Feywild scene)
-- **State:** clean working tree, 19 tests passing; Feywild built into the
-  local site audio, not yet deployed
+- **State:** clean working tree, deployed, 19 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -115,8 +114,9 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy after the crossfade work: run `46810945652`
-  (14m20s, including deploy).
+- Latest successful deploy after the Feywild work: run `46889926528`
+  (4m50s, including deploy). Previous crossfade deploy: run `46810945652`
+  (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -215,5 +215,10 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   is present in `site/audio/manifest.json` with its transition hints.
 - 19 tests pass; `test_feywild_is_ethereal_and_wild` locks the scene's
   whole-tone/crystal/breath character and the ≤2.5 kHz tilt.
-- Commit `5232ca2`. Not pushed or deployed; deploy when the new preview
-  should go live (`make deploy` or the GitHub Actions workflow).
+- Commit `5232ca2`; log commit `4770bac`. Pushed to `main` and deployed by
+  GitHub Actions run `46889926528` (4m50s, success).
+- Live verification: `https://deathsaves.rip` returns 200; `www` returns a
+  301 to the apex; `/audio/manifest.json` lists 9 scenes with `feywild`
+  (F♯2 whole-tone, 5.5 s filter transition); `/audio/feywild/mix.mp3`
+  returns 200 (1,441,375 bytes, `audio/mpeg`); the page's fallback scene
+  count is 9.
