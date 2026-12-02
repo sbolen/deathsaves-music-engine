@@ -53,10 +53,11 @@ jobs:
           import json
           from pathlib import Path
 
+          from deathsaves.scenes import SCENES
           from deathsaves.stingers import STINGERS
 
           manifest = json.loads(Path("site/audio/manifest.json").read_text())
-          assert len(manifest["scenes"]) == 6, manifest["scenes"]
+          assert len(manifest["scenes"]) == len(SCENES), manifest["scenes"]
           assert len(manifest["stingers"]["stingers"]) == len(STINGERS), (
               len(manifest["stingers"]["stingers"]),
               len(STINGERS),

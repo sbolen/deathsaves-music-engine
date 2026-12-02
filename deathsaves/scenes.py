@@ -87,6 +87,18 @@ class Scene:
     bell_times: tuple[float, ...] = ()
     bell_fixed_notes: tuple[tuple[int, int], ...] = ()
 
+    # Organ / figure controls. figure_kind="organ" repurposes the bells stem as
+    # the scene's arpeggio figures instead of a bell cloud.
+    drone_harmonics: tuple[tuple[float, float], ...] = ((2.0, 0.25),)
+    figure_kind: str = "bells"
+    organ_pattern: tuple[int, ...] = ()
+    organ_chords: tuple[tuple[int, ...], ...] = ()
+    organ_chord_duration_s: float = 8.0
+    organ_note_period_s: float = 0.30
+    organ_note_duration_s: float = 0.48
+    organ_octave: int = 1
+    organ_voices: tuple[tuple[int, int, float], ...] = ()
+
     stem_targets: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -104,6 +116,14 @@ class Scene:
             raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
         if self.bell_schedule == "fixed" and not self.bell_times:
             raise ValueError(f"{self.name}: fixed bell schedule needs at least one time")
+        if self.figure_kind not in ("bells", "organ"):
+            raise ValueError(f"{self.name}: unknown figure kind {self.figure_kind!r}")
+        if self.figure_kind == "organ":
+            if not self.organ_pattern or not self.organ_chords or not self.organ_voices:
+                raise ValueError(f"{self.name}: organ figures need pattern, chords, and voices")
+            if min(self.organ_chord_duration_s, self.organ_note_period_s,
+                   self.organ_note_duration_s) <= 0:
+                raise ValueError(f"{self.name}: organ timings must be positive")
 
     @property
     def loop_scale(self) -> tuple[int, ...]:
@@ -136,6 +156,7 @@ class Scene:
             "scale_intervals": list(self.scale),
             "drone_partials": [list(p) for p in self.drone_partials],
             "drone_detune_cents": list(self.drone_detune_cents),
+            "drone_harmonics": [list(h) for h in self.drone_harmonics],
             "drone_lowpass_hz": self.drone_lowpass_hz,
             "lfo_periods_s": {
                 "breathe": self.breathe_period_s,
@@ -151,6 +172,18 @@ class Scene:
                 "schedule": self.bell_schedule,
                 "times": list(self.bell_times),
                 "fixed_notes": [list(n) for n in self.bell_fixed_notes],
+            },
+            "figures": {
+                "kind": self.figure_kind,
+                "organ": {
+                    "pattern": list(self.organ_pattern),
+                    "chords": [list(c) for c in self.organ_chords],
+                    "chord_duration_s": self.organ_chord_duration_s,
+                    "note_period_s": self.organ_note_period_s,
+                    "note_duration_s": self.organ_note_duration_s,
+                    "octave": self.organ_octave,
+                    "voices": [list(v) for v in self.organ_voices],
+                },
             },
             "pulse": {
                 "kind": self.pulse_kind,
@@ -282,6 +315,44 @@ SCENES: dict[str, Scene] = {
         reverb_wet=0.25,
         stereo_delay_s=0.008,
         stem_targets={"drone": -23.0, "air": -30.0, "bells": -31.0, "pulse": -28.0},
+    ),
+    "astral_sea": Scene(
+        name="astral_sea",
+        description="Interlocking organ arpeggios over a low astral drone; steam and clockwork in the dark.",
+        root=45,
+        scale_name="aeolian",
+        scale=SCALES["aeolian"],
+        drone_partials=((0, 1.0), (7, 0.55), (12, 0.30), (19, 0.12)),
+        drone_detune_cents=(-3.0, 0.0, 4.0),
+        drone_lowpass_hz=1600.0,
+        breathe_period_s=19.0,
+        breathe_phase=0.17,
+        air_band_hz=(70.0, 1600.0),
+        air_period_s=13.0,
+        air_phase=0.43,
+        bell_timbre="organ",
+        bell_duration_s=0.48,
+        bell_density_per_min=0.0,
+        bell_octaves=(1,),
+        bell_degrees=(0,),
+        figure_kind="organ",
+        organ_pattern=(0, 1, 2, 3, 1, 2, 4, 2),
+        organ_chords=((0, 2, 4), (5, 0, 2), (2, 4, 6), (6, 1, 3)),
+        organ_chord_duration_s=8.0,
+        organ_note_period_s=0.30,
+        organ_note_duration_s=0.48,
+        organ_octave=1,
+        organ_voices=((0, 0, 0.55), (5, 1, 0.30), (3, 0, 0.18)),
+        drone_harmonics=((2.0, 0.45), (3.0, 0.30), (4.0, 0.20), (6.0, 0.12), (8.0, 0.08)),
+        pulse_kind="clockwork",
+        pulse_period_s=2.5,
+        pulse_density_per_min=24.0,
+        tilt_hz=2400.0,
+        tilt_order=4,
+        reverb_decay_s=4.2,
+        reverb_wet=0.42,
+        stereo_delay_s=0.015,
+        stem_targets={"drone": -24.0, "air": -34.0, "bells": -21.0, "pulse": -31.0},
     ),
     "boss_lair": Scene(
         name="boss_lair",

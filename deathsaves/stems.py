@@ -15,7 +15,7 @@ import numpy as np
 from . import SAMPLE_RATE, STEM_SEEDS
 from .dsp import block_ranges, hz, lfo, osc_sin
 from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
-from .instruments import bell, noise_hit, thump, wood
+from .instruments import bell, noise_hit, organ, thump, wood
 from .scenes import Scene, note_midi
 
 SR = SAMPLE_RATE
@@ -99,6 +99,47 @@ def schedule_bells(
     return events
 
 
+def schedule_organ_figures(
+    scene: Scene,
+    total_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Interlocking organ arpeggios over a slow chord progression."""
+    if (
+        total_frames <= 0
+        or not scene.organ_pattern
+        or not scene.organ_chords
+        or not scene.organ_voices
+    ):
+        return []
+    period = scene.organ_note_period_s
+    total_s = total_frames / SR
+    duration = max(1, int(round(scene.organ_note_duration_s * SR)))
+    events: list[Event] = []
+    step = 0
+    while step * period < total_s:
+        start_s = step * period
+        chord_index = int(start_s // scene.organ_chord_duration_s) % len(scene.organ_chords)
+        chord = scene.organ_chords[chord_index]
+        for phase_offset, octave_offset, gain in scene.organ_voices:
+            pattern_index = scene.organ_pattern[(step + phase_offset) % len(scene.organ_pattern)]
+            degree = chord[pattern_index % len(chord)]
+            octave = scene.organ_octave + octave_offset + pattern_index // len(chord)
+            events.append(
+                Event(
+                    start=int(round(start_s * SR)),
+                    dur=duration,
+                    kind="organ",
+                    amp=float(gain),
+                    freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                    timbre="organ",
+                    seed=0,
+                )
+            )
+        step += 1
+    return events
+
+
 def _event(kind: str, start_s: float, dur_s: float, amp: float,
            rng: np.random.Generator) -> Event:
     return Event(
@@ -151,6 +192,22 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
                 events.append(_event("war_snare", start + period * 0.75, 0.16, 0.55, rng))
             t += period
             beat += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "clockwork":
+        period = max(scene.pulse_period_s, 0.5)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            jitter = float(rng.normal(0.0, 0.01))
+            start = max(0.0, t + jitter)
+            events.append(_event("engine", start, 0.9, 0.7, rng))
+            if index % 2 == 1:
+                events.append(_event("valve", start + period * 0.55, 0.12, 0.35, rng))
+            if index % 4 == 3:
+                events.append(_event("valve", start + period * 0.8, 0.10, 0.20, rng))
+            t += period
+            index += 1
         return sorted(events, key=lambda e: e.start)
 
     period = max(scene.pulse_period_s, 0.05)
@@ -211,6 +268,14 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         )
     if kind == "gong":
         return 0.8 * bell(t, 73.4, "gong", 5.0)
+    if kind == "engine":
+        return 0.75 * thump(t, 90.0, 32.0, decay=2.2, sweep=3.5) + 0.12 * noise_hit(
+            t, decay=25.0, seed=event.seed, offset=abs_offset, bright=False
+        )
+    if kind == "valve":
+        return 0.35 * noise_hit(t, decay=55.0, seed=event.seed, offset=abs_offset) + 0.15 * wood(
+            t, seed=event.seed, offset=abs_offset
+        )
     if kind == "war_kick":
         return thump(t, 110.0, 36.0, decay=7.0, sweep=11.0) + 0.35 * thump(
             t, 55.0, 30.0, decay=4.0, sweep=6.0
@@ -231,6 +296,8 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
 def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
     if event.kind == "bell":
         return event.amp * bell(t, event.freq, event.timbre, event.dur / SR)
+    if event.kind == "organ":
+        return event.amp * organ(t, event.freq, event.dur / SR)
     return event.amp * _pulse_signal(event, t, abs_offset)
 
 
@@ -272,10 +339,11 @@ def _drone_blocks(scene: Scene, total_frames: int, seed: int, lfos: dict[str, fl
         sig = np.zeros(n, dtype=np.float64)
         for i, ((interval, gain), cents) in enumerate(voices):
             freq = hz(scene.root + interval) * 2.0 ** (cents / 1200.0)
-            sig += gain * (
-                osc_sin(freq, start, n, phases[i, 0])
-                + 0.25 * osc_sin(2.0 * freq, start, n, phases[i, 1])
-            )
+            voice = osc_sin(freq, start, n, phases[i, 0])
+            for harmonic, hgain in scene.drone_harmonics:
+                hphase = phases[i, 1] + 0.07 * max(0.0, harmonic - 2.0)
+                voice = voice + hgain * osc_sin(harmonic * freq, start, n, hphase)
+            sig += gain * voice
         sig /= 3.0
         breath = 0.55 + 0.45 * lfo(lfos["breathe_hz"], start, n, scene.breathe_phase)
         sig *= breath
@@ -304,7 +372,10 @@ def _event_blocks(
     stream = STEM_SEEDS[stem]
     rng = np.random.default_rng(np.random.SeedSequence([int(seed), stream]))
     if stem == "bells":
-        events = schedule_bells(scene, total_frames, loop_frames, rng)
+        if scene.figure_kind == "organ":
+            events = schedule_organ_figures(scene, total_frames, rng)
+        else:
+            events = schedule_bells(scene, total_frames, loop_frames, rng)
     elif stem == "pulse":
         events = schedule_pulses(scene, total_frames, rng)
     else:

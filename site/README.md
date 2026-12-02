@@ -15,7 +15,7 @@ make site
 
 That renders:
 
-- `audio/{scene}/mix.mp3` — 60 s previews of all six scenes;
+- `audio/{scene}/mix.mp3` — 60 s previews of all scenes;
 - `audio/stingers/*.mp3` — the stinger library;
 - `audio/dungeon-demo/stems/*.mp3` — a 30 s four-stem set for the browser
   crossfader;

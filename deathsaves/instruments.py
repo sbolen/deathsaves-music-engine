@@ -104,6 +104,36 @@ def brass(t: np.ndarray, freq: float, duration: float, bright: float = 0.45,
     return sig * env
 
 
+# Additive drawbars for the Astral Sea organ.  The detuned pair gives it the
+# ensemble chorus; the tremolo is applied in the envelope.
+ORGAN_HARMONICS = ((1.0, 1.00), (2.0, 0.50), (3.0, 0.32), (4.0, 0.22),
+                   (6.0, 0.14), (8.0, 0.09), (10.0, 0.05))
+
+
+def organ(t: np.ndarray, freq: float, duration: float, detune_cents: float = 4.0,
+          tremolo_hz: float = 5.2, tremolo_depth: float = 0.08) -> np.ndarray:
+    """Additive pipe-organ voice for interlocking arpeggios."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    det = 2.0 ** (float(detune_cents) / 1200.0)
+    sig = np.zeros_like(t)
+    for ratio, amp in ORGAN_HARMONICS:
+        sig += amp * 0.5 * (
+            np.sin(2.0 * np.pi * freq * ratio * det * t)
+            + np.sin(2.0 * np.pi * freq * ratio / det * t + 0.37 * ratio)
+        )
+    sig /= sum(amp for _, amp in ORGAN_HARMONICS)
+    attack = 0.012
+    release = min(0.14, max(0.02, duration * 0.3))
+    env = np.minimum(t / attack, 1.0) * np.clip((duration - t) / release, 0.0, 1.0)
+    tremolo = 1.0 - tremolo_depth + tremolo_depth * (
+        0.5 + 0.5 * np.sin(2.0 * np.pi * tremolo_hz * t + 0.4)
+    )
+    return sig * env * tremolo
+
+
 def pad(t: np.ndarray, freq: float, duration: float, attack: float = 0.45,
         release: float = 0.9, detune_cents: float = 5.0) -> np.ndarray:
     """Slow detuned additive pad used by stingers."""
