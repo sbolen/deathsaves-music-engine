@@ -1,6 +1,6 @@
 # Cloudflare Pages headers.
 # Audio files are stable-named, so keep the browser cache short; manifests,
-# HTML, and app.js revalidate so a deploy is visible immediately.
+# HTML, app.js, and theme.js revalidate so a deploy is visible immediately.
 /audio/*
   Cache-Control: public, max-age=3600
 
@@ -20,6 +20,9 @@
   Cache-Control: no-cache
 
 /app.js
+  Cache-Control: no-cache
+
+/theme.js
   Cache-Control: no-cache
 
 /styles.css

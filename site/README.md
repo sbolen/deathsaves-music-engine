@@ -76,6 +76,42 @@ re-running the build is enough to update the track list.
   outline pill so it reads as project information rather than another player
   section.
 
+## Themes
+
+Every page carries a theme selector under the header navigation. There are ten
+palettes: Default (the original ember/gold scheme) plus the nine alignments,
+each mapped to an OpenColor hue:
+
+| Theme | OpenColor hue |
+|---|---|
+| Default | ember / gold (original) |
+| Lawful Good | teal |
+| Neutral Good | green |
+| Chaotic Good | lime |
+| Lawful Neutral | indigo |
+| True Neutral | blue |
+| Chaotic Neutral | cyan |
+| Lawful Evil | grape |
+| Neutral Evil | pink |
+| Chaotic Evil | red |
+
+- Palettes live in `styles.css` as `--accent`, `--highlight`, `--glow`, and
+  `--viz-*` tokens on `[data-theme]` selectors. Body text is tinted with the
+  hue; the default palette keeps the warm ember/gold values.
+- `theme.js` runs in `<head>`, applies the saved theme before first paint,
+  fills the native **Theme Alignment** dropdown (Default first), and stores the
+  choice in `localStorage` under `deathsaves-theme`.
+- `app.js` reads `--viz-low`, `--viz-mid`, and `--viz-high` for the EQ canvas
+  gradient and clears its palette cache on the `themechange` event.
+- Contrast is checked against the lightest panel surface (`#1c1c22`): accent,
+  muted, faint, highlight, and body text are all at least 4.5:1; borders and
+  the visualizer are at least 3:1. Lighthouse accessibility scores 100 on the
+  home and about pages for the themes sampled (default, lawful neutral,
+  chaotic good, chaotic evil).
+- The Theme Alignment control sits under the nav, right-aligned, and is hidden
+  until `theme.js` fills it, so the page still reads normally with JavaScript
+  disabled (using the default theme).
+
 ## Notes
 
 - The stem crossfader is a demo: MP3 decoder padding can introduce a few

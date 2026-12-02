@@ -426,13 +426,19 @@ function vizPalette() {
   if (!vizPaletteCache) {
     const styles = getComputedStyle(document.documentElement);
     vizPaletteCache = {
-      low: styles.getPropertyValue("--ember-soft").trim() || "#a85a2c",
-      mid: styles.getPropertyValue("--gold").trim() || "#c9a86a",
-      high: "#f0d9a8",
+      low: styles.getPropertyValue("--viz-low").trim() || "#a85a2c",
+      mid: styles.getPropertyValue("--viz-mid").trim() || "#c9a86a",
+      high: styles.getPropertyValue("--viz-high").trim() || "#f0d9a8",
     };
   }
   return vizPaletteCache;
 }
+
+// theme.js dispatches this after switching palettes. Drop the cached canvas
+// colors so the next frame picks up the new spectrum gradient.
+document.addEventListener("themechange", () => {
+  vizPaletteCache = null;
+});
 
 function visualizationActive() {
   return Boolean(

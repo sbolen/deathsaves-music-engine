@@ -8,10 +8,12 @@
   <meta property="og:title" content="About — DeathSaves.rip">
   <meta property="og:description" content="Scenes, stems, stingers, and the engine behind the table. Plus the build story and a running changelog.">
   <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=2026-12-02b">
+  <script src="theme.js?v=2026-12-02d"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-02d">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -27,6 +29,15 @@
       <a class="nav-about" href="about.html" aria-current="page">About</a>
     </nav>
   </header>
+
+  <div class="theme-bar">
+    <label class="theme-bar-label" for="theme-select">Theme Alignment</label>
+    <span class="theme-swatch" id="theme-swatch" aria-hidden="true"></span>
+    <span class="theme-select-wrap">
+      <select class="theme-select" id="theme-select" name="theme"></select>
+      <span class="theme-chevron" aria-hidden="true"></span>
+    </span>
+  </div>
 
   <main id="main">
     <section class="about-hero" id="top">
@@ -395,6 +406,15 @@
       </div>
 
       <ol class="changelog">
+        <li>
+          <time datetime="2026-12-02">2026-12-02</time>
+          <h3>Alignment themes</h3>
+          <p>Added a theme selector under the navigation with ten OpenColor
+          palettes: Default plus the nine alignments. The choice
+          recolors type, buttons, graph lines, and the EQ meter, and is
+          remembered on the device. Every palette clears WCAG 2.2 AA contrast
+          on the dark background.</p>
+        </li>
         <li>
           <time datetime="2026-12-02">2026-12-02</time>
           <h3>About page &amp; development notes</h3>
