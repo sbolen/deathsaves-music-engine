@@ -253,6 +253,24 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   so returning visitors can keep old assets for up to four hours after a
   deploy. Fingerprinted or `?v=` asset URLs remain the durable fix.
 
+## 2026-12-02 — Theme-aware EQ meter
+
+- Fixed the player EQ so palette and light/dark changes repaint the resting
+  meter. The draw loop stops when playback pauses, so clearing the cached
+  `--viz-*` colors alone left the default gradient on the canvas. The
+  `themechange` and `modechange` handlers now clear the cache and request a
+  frame immediately.
+- Versioned `app.js` as `app.js?v=2026-12-02i` in `index.html`. The apex zone's
+  four-hour cache on the bare asset URL was letting returning browsers run the
+  pre-theme palette code.
+- Commit `37b4ebd`; GitHub Actions run `46926022768` (4m5s, success) built and
+  deployed the site.
+- Verified locally: all 10 palettes × both modes produce 20 distinct canvas
+  colors, and paused theme switches repaint immediately. Live verification:
+  the HTML references `app.js?v=2026-12-02i`, the live JS contains the repaint
+  hook, and switching to light mode while paused changed the meter from
+  `22,186,136` to `12,109,80`; no console errors.
+
 ## 2026-12-02 — Hit, miss, and saving throw stingers
 
 - Added three common attack/save one-shots. All use the standard stinger
