@@ -4,8 +4,9 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `f7ce18d` (crossfades)
-- **State:** clean working tree, deployed, 18 tests passing
+- **Latest feature commit:** `5232ca2` (Feywild scene)
+- **State:** clean working tree, 19 tests passing; Feywild built into the
+  local site audio, not yet deployed
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +18,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (18 tests, ~40 s).
+4. `.venv/bin/python -m unittest discover -v` (19 tests, ~40 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -26,7 +27,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 
 ## Product snapshot
 
-### Scenes (8)
+### Scenes (9)
 
 | Scene | Key | Character | Figures/rhythm |
 |---|---|---|---|
@@ -36,6 +37,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 | `camp` | C2 Ionian | Safe fire, low murmur | Chimes + fire crackle |
 | `astral_sea` | A2 Aeolian | Interlocking organ arpeggios, steam/clockwork | 3-voice organ over Am–F–C–G, clockwork pulse; **no bells** |
 | `wildspace` | D2 Lydian | Slow string swells, open synth air | 3-voice strings over Dadd9–A–Bm–F♯m, breath sub; **no bells/hard strikes** |
+| `feywild` | F♯2 Whole-tone | Eternal twilight, wild magic, clear air | Crystal chimes over whole-tone drone, slow breath |
 | `boss_lair` | C♯2 Phrygian dominant | Enormous breathing, deep gong | Gong drum, low gong |
 | `combat` | F2 Phrygian | Dark, percussive war drums, two distant chimes | Heavy kick/tom/snare; exactly 2 fixed chimes |
 
@@ -66,6 +68,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 `tests/test_constraints.py` locks these in, plus:
 - combat has exactly two fixed chimes,
 - wildspace uses string figures, zero bell density, breath pulse,
+- feywild uses whole-tone tuning, crystal chimes, and a breath pulse,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
 - `sum(stems) == mix`.
@@ -86,7 +89,8 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   - Defaults: short/no-filter for same-state, longer for calming or far-key
     shifts, filtered short fade for high-intensity/distant-key entries.
   - Current examples: camp→combat = **3 s + filter**; astral_sea→wildspace =
-    **6 s, no filter**; combat→camp = **6.5 s, no filter**.
+    **6 s, no filter**; combat→camp = **6.5 s, no filter**; any→feywild =
+    **5.5 s + filter** (a veil-crossing sweep).
 - There is a `DynamicsCompressorNode` safety limiter on the bed bus.
 - Stems and stingers remain separate from the crossfade graph; starting stems
   pauses the bed, resuming the bed stops stems.
@@ -139,6 +143,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 | `17b2e3e` | Astral Sea CLI docs |
 | `846ab73` | Wildspace string-swell scene |
 | `f7ce18d` | Two-deck equal-power crossfades + transition policy |
+| `5232ca2` | Feywild whole-tone crystal-chime scene |
 
 ## Commands
 
@@ -147,7 +152,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (18)
+# tests (19)
 make test
 # or:
 .venv/bin/python -m unittest discover -v
@@ -196,3 +201,19 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Never record secrets/tokens. Record secret names and where they live.
 - If a feature changes the live site, note the verification steps and the
   relevant commit.
+
+## 2026-12-02 — Feywild scene
+
+- Added the `feywild` scene, keyed to the Plane of Faerie: F♯2 whole-tone,
+  crystal chimes, slow breath pulse, 5.2 s reverb, 2.4 kHz / 4th-order tilt,
+  and a 5.5 s filter-sweep transition. `game_state=exploration`,
+  `intensity=0.20`; stem targets `drone -23`, `air -30`, `bells -22`,
+  `pulse -32` dBFS.
+- Added the shared `whole_tone` scale and a `crystal` bell timbre, so the
+  scene is a parameter set like the others — no new script or generator.
+- Rebuilt `site/audio` locally: 9 scene mixes + 12 stingers, and `feywild`
+  is present in `site/audio/manifest.json` with its transition hints.
+- 19 tests pass; `test_feywild_is_ethereal_and_wild` locks the scene's
+  whole-tone/crystal/breath character and the ≤2.5 kHz tilt.
+- Commit `5232ca2`. Not pushed or deployed; deploy when the new preview
+  should go live (`make deploy` or the GitHub Actions workflow).
