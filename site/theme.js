@@ -10,7 +10,10 @@
   "use strict";
 
   const STORAGE_KEY = "deathsaves-theme";
+  const MODE_KEY = "deathsaves-mode";
   const DEFAULT_THEME = "default";
+  const DEFAULT_MODE = "dark";
+  const MODES = new Set(["light", "dark"]);
   const THEMES = [
     { id: "default", label: "Default" },
     { id: "lawful-good", label: "Lawful Good" },
@@ -35,6 +38,15 @@
     }
   }
 
+  function readMode() {
+    try {
+      const saved = window.localStorage.getItem(MODE_KEY);
+      return MODES.has(saved) ? saved : DEFAULT_MODE;
+    } catch {
+      return DEFAULT_MODE;
+    }
+  }
+
   function syncControls() {
     const select = document.getElementById("theme-select");
     if (select && select.value !== root.dataset.theme) {
@@ -43,7 +55,34 @@
     // Reusing the theme selector on the swatch previews that palette's
     // --accent / --highlight without duplicating hex values here.
     const swatch = document.getElementById("theme-swatch");
-    if (swatch) swatch.dataset.theme = root.dataset.theme;
+    if (swatch) {
+      swatch.dataset.theme = root.dataset.theme;
+      swatch.dataset.mode = root.dataset.mode || DEFAULT_MODE;
+    }
+  }
+
+  function syncModeButtons() {
+    const mode = root.dataset.mode || DEFAULT_MODE;
+    for (const button of document.querySelectorAll(".mode-button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    }
+  }
+
+  function applyMode(mode, persist) {
+    const value = MODES.has(mode) ? mode : DEFAULT_MODE;
+    root.dataset.mode = value;
+    if (persist) {
+      try {
+        window.localStorage.setItem(MODE_KEY, value);
+      } catch {
+        // Private browsing can refuse storage; the mode still applies.
+      }
+    }
+    syncModeButtons();
+    syncControls();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = value === "light" ? "#f8f9fa" : "#0a0a0c";
+    document.dispatchEvent(new CustomEvent("modechange", { detail: { mode: value, theme: root.dataset.theme } }));
   }
 
   function apply(id, persist) {
@@ -60,7 +99,9 @@
     document.dispatchEvent(new CustomEvent("themechange", { detail: { theme } }));
   }
 
-  // Do this before the stylesheet paints to avoid a flash of the default theme.
+  // Do this before the stylesheet paints to avoid a flash of the default
+  // theme or color mode.
+  applyMode(readMode(), false);
   apply(readSaved(), false);
 
   function buildSelector() {
@@ -95,8 +136,14 @@
       apply(select.value, true);
     });
 
+    for (const button of document.querySelectorAll(".mode-button")) {
+      button.addEventListener("click", () => applyMode(button.dataset.mode, true));
+    }
+    syncModeButtons();
+
     window.addEventListener("pageshow", () => {
       engaged = false;
+      applyMode(readMode(), false);
       apply(readSaved(), false);
     });
 

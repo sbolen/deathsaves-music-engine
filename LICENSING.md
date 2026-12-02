@@ -7,7 +7,7 @@ friction for DMs and streamers.
 | Material | License | File |
 |---|---|---|
 | Python package, CLI, tests, build scripts | MIT | `LICENSE` |
-| Site HTML, CSS, JavaScript | MIT | `LICENSE` |
+| Site HTML, CSS, JavaScript, and artwork (`site/images/`) | MIT | `LICENSE` |
 | Documentation and README | MIT | `LICENSE` |
 | Demo MP3s, mixes, stems, stingers, generated audio | CC0 1.0 Universal | `LICENSE-AUDIO` |
 | Sorts Mill Goudy typeface (`site/fonts/`) | SIL Open Font License 1.1 | `site/fonts/OFL.txt` |

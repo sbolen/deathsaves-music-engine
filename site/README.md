@@ -102,15 +102,26 @@ each mapped to an OpenColor hue:
   fills the native **Theme Alignment** dropdown (Default first), and stores the
   choice in `localStorage` under `deathsaves-theme`.
 - `app.js` reads `--viz-low`, `--viz-mid`, and `--viz-high` for the EQ canvas
-  gradient and clears its palette cache on the `themechange` event.
-- Contrast is checked against the lightest panel surface (`#1c1c22`): accent,
-  muted, faint, highlight, and body text are all at least 4.5:1; borders and
-  the visualizer are at least 3:1. Lighthouse accessibility scores 100 on the
-  home and about pages for the themes sampled (default, lawful neutral,
-  chaotic good, chaotic evil).
-- The Theme Alignment control sits under the nav, right-aligned, and is hidden
-  until `theme.js` fills it, so the page still reads normally with JavaScript
-  disabled (using the default theme).
+  gradient and clears its palette cache on the `themechange` and `modechange`
+  events.
+- The **sun / moon** control next to Theme Alignment switches color mode. The
+  active icon uses `--accent`; the inactive icon uses `--muted`. The choice is
+  stored under `deathsaves-mode` and applied as `data-mode` before first paint.
+- Light mode uses the OpenColor gray family for the page (`#f8f9fa`, `#f1f3f5`,
+  `#e9ecef` — gray-0/1/2). Each palette has a second set of darker shade-8/9
+  accents in light mode; the dark-mode shade-3/4 accents stay on the dark
+  background. Surfaces, borders, code blocks, and the player bar switch through
+  the same tokens.
+- The d20 logo is `images/d20.svg`, used as a CSS mask and filled with
+  `--accent`, followed by the **DeathSaves.rip** wordmark in Sorts Mill Goudy.
+- Contrast is checked against the darkest panel in dark mode (`#1c1c22`) and the
+  darkest page stop in light mode (`#e9ecef`): accent, muted, faint, highlight,
+  and body text are at least 4.5:1 in both modes; visualizer graphics are at
+  least 3:1. Lighthouse accessibility scores 100 on the home and about pages in
+  both light and dark modes.
+- The mode and Theme Alignment controls sit under the nav, right-aligned, and
+  stay hidden until `theme.js` fills them, so the page still reads normally with
+  JavaScript disabled (default dark theme).
 
 ## Notes
 

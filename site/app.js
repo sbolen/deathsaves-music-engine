@@ -434,9 +434,12 @@ function vizPalette() {
   return vizPaletteCache;
 }
 
-// theme.js dispatches this after switching palettes. Drop the cached canvas
-// colors so the next frame picks up the new spectrum gradient.
+// theme.js dispatches these after switching palettes or color mode. Drop the
+// cached canvas colors so the next frame picks up the new spectrum gradient.
 document.addEventListener("themechange", () => {
+  vizPaletteCache = null;
+});
+document.addEventListener("modechange", () => {
   vizPaletteCache = null;
 });
 
