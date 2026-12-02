@@ -69,6 +69,7 @@ function updateBedButton() {
 
 function showBed() {
   playerBar.hidden = false;
+  measureVisualizer();
 }
 
 function updateBedProgress(deck) {
@@ -103,6 +104,7 @@ function makeDeck(ctx) {
   });
   audio.addEventListener("play", () => {
     if (deck === activeDeck) updateBedButton();
+    startVisualizer();
   });
   audio.addEventListener("pause", () => {
     if (deck === activeDeck) updateBedButton();
@@ -121,7 +123,7 @@ function initBedGraph(ctx) {
   limiter.attack.value = 0.003;
   limiter.release.value = 0.25;
   bedMaster.connect(limiter);
-  limiter.connect(ctx.destination);
+  limiter.connect(masterAnalyser);
   deckA = makeDeck(ctx);
   deckB = makeDeck(ctx);
 }
@@ -385,10 +387,158 @@ bedVolume.addEventListener("input", () => {
 });
 
 // ---------------------------------------------------------------------------
+// EQ visualizer — passive spectrum tap on the master output
+// ---------------------------------------------------------------------------
+
+const vizCanvas = $("#bed-visualizer");
+const vizCtx = vizCanvas ? vizCanvas.getContext("2d") : null;
+const VIZ_BARS = 28;
+const VIZ_MIN_HZ = 45;
+const VIZ_MAX_HZ = 14000;
+const vizLevels = new Float32Array(VIZ_BARS);
+const vizMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+let vizData = null;
+let vizRAF = 0;
+let vizLastFrame = 0;
+let vizPaletteCache = null;
+let vizWidth = 0;
+let vizHeight = 0;
+let vizDpr = 1;
+
+// Measure on layout changes instead of every animation frame. Reading
+// clientWidth/clientHeight per frame forced style work under the fixed bar.
+function measureVisualizer() {
+  if (!vizCanvas) return;
+  vizWidth = vizCanvas.clientWidth;
+  vizHeight = vizCanvas.clientHeight;
+  vizDpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!vizWidth || !vizHeight) return;
+  const pixelWidth = Math.round(vizWidth * vizDpr);
+  const pixelHeight = Math.round(vizHeight * vizDpr);
+  if (vizCanvas.width !== pixelWidth || vizCanvas.height !== pixelHeight) {
+    vizCanvas.width = pixelWidth;
+    vizCanvas.height = pixelHeight;
+  }
+  startVisualizer();
+}
+
+function vizPalette() {
+  if (!vizPaletteCache) {
+    const styles = getComputedStyle(document.documentElement);
+    vizPaletteCache = {
+      low: styles.getPropertyValue("--ember-soft").trim() || "#a85a2c",
+      mid: styles.getPropertyValue("--gold").trim() || "#c9a86a",
+      high: "#f0d9a8",
+    };
+  }
+  return vizPaletteCache;
+}
+
+function visualizationActive() {
+  return Boolean(
+    stemPlaying
+    || performance.now() < visualizerHoldUntil
+    || (activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended)
+  );
+}
+
+function startVisualizer() {
+  if (!vizCtx || vizRAF) return;
+  vizRAF = requestAnimationFrame(drawVisualizer);
+}
+
+function drawVisualizer(now) {
+  vizRAF = 0;
+  if (!vizCtx) return;
+
+  // Respect reduced motion by updating the meter a few times a second
+  // instead of every frame.
+  if (vizMotionQuery.matches && now - vizLastFrame < 160) {
+    vizRAF = requestAnimationFrame(drawVisualizer);
+    return;
+  }
+  vizLastFrame = now;
+
+  const width = vizWidth;
+  const height = vizHeight;
+  if (!width || !height) return; // player bar is hidden
+  vizCtx.setTransform(vizDpr, 0, 0, vizDpr, 0, 0);
+  vizCtx.clearRect(0, 0, width, height);
+
+  if (masterAnalyser) {
+    if (!vizData || vizData.length !== masterAnalyser.frequencyBinCount) {
+      vizData = new Uint8Array(masterAnalyser.frequencyBinCount);
+    }
+    masterAnalyser.getByteFrequencyData(vizData);
+  }
+
+  const nyquist = audioCtx ? audioCtx.sampleRate / 2 : 24000;
+  const span = VIZ_MAX_HZ / VIZ_MIN_HZ;
+  const palette = vizPalette();
+  const slot = width / VIZ_BARS;
+  const barWidth = Math.max(1.5, slot * 0.62);
+  const radius = Math.min(barWidth / 2, 2.5);
+
+  const gradient = vizCtx.createLinearGradient(0, height, 0, 0);
+  gradient.addColorStop(0, palette.low);
+  gradient.addColorStop(0.6, palette.mid);
+  gradient.addColorStop(1, palette.high);
+  vizCtx.fillStyle = gradient;
+
+  let peak = 0;
+  for (let i = 0; i < VIZ_BARS; i += 1) {
+    const f0 = VIZ_MIN_HZ * Math.pow(span, i / VIZ_BARS);
+    const f1 = VIZ_MIN_HZ * Math.pow(span, (i + 1) / VIZ_BARS);
+    let target = 0;
+    if (vizData) {
+      const lastBin = vizData.length - 1;
+      const lo = Math.max(1, Math.min(lastBin, Math.round((f0 / nyquist) * lastBin)));
+      const hi = Math.max(lo, Math.min(lastBin, Math.round((f1 / nyquist) * lastBin)));
+      let value = 0;
+      for (let bin = lo; bin <= hi; bin += 1) value = Math.max(value, vizData[bin]);
+      // The bed is dark by design, so lift the upper bands a little.
+      target = Math.min(1, (value / 255) * (1 + (i / VIZ_BARS) * 0.8));
+    }
+
+    const smoothing = target > vizLevels[i] ? 0.55 : 0.16;
+    vizLevels[i] += (target - vizLevels[i]) * smoothing;
+    if (vizLevels[i] < 0.001) vizLevels[i] = 0;
+    peak = Math.max(peak, vizLevels[i]);
+
+    const x = i * slot + (slot - barWidth) / 2;
+    const barHeight = Math.max(1.5, vizLevels[i] * (height - 3));
+    vizCtx.globalAlpha = vizLevels[i] > 0.001 ? 1 : 0.35;
+    vizCtx.beginPath();
+    if (typeof vizCtx.roundRect === "function") {
+      vizCtx.roundRect(x, height - barHeight, barWidth, barHeight, radius);
+    } else {
+      vizCtx.rect(x, height - barHeight, barWidth, barHeight);
+    }
+    vizCtx.fill();
+  }
+  vizCtx.globalAlpha = 1;
+
+  // Idle down to a quiet rest state (levels are zeroed below 0.001), then
+  // stop scheduling frames.
+  if (visualizationActive() || peak > 0) {
+    vizRAF = requestAnimationFrame(drawVisualizer);
+  }
+}
+
+window.addEventListener("resize", measureVisualizer);
+if (typeof ResizeObserver === "function") {
+  new ResizeObserver(measureVisualizer).observe(vizCanvas);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) startVisualizer();
+});
+
+// ---------------------------------------------------------------------------
 // Stem mixer
 // ---------------------------------------------------------------------------
 
 let audioCtx = null;
+let masterAnalyser = null;
 let stemManifest = null;
 let stemBuffers = null;
 let stemMaster = null;
@@ -407,9 +557,18 @@ function ensureContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) throw new Error("Web Audio is not available in this browser.");
     audioCtx = new Ctx();
+    // One passive tap on the master output feeds the player-bar visualizer.
+    // AnalyserNode passes audio through untouched, so both the bed (via the
+    // limiter) and the stem mixer land here before the speakers.
+    masterAnalyser = audioCtx.createAnalyser();
+    masterAnalyser.fftSize = 512;
+    masterAnalyser.smoothingTimeConstant = 0.78;
+    masterAnalyser.minDecibels = -90;
+    masterAnalyser.maxDecibels = -20;
+    masterAnalyser.connect(audioCtx.destination);
     stemMaster = audioCtx.createGain();
     stemMaster.gain.value = Number(stemMasterSlider.value);
-    stemMaster.connect(audioCtx.destination);
+    stemMaster.connect(masterAnalyser);
     initBedGraph(audioCtx);
   }
   return audioCtx;
@@ -496,6 +655,7 @@ async function startStems() {
       return source;
     });
     stemPlaying = true;
+    startVisualizer();
     stemToggle.setAttribute("aria-pressed", "true");
     stemToggle.innerHTML = '<span class="icon" aria-hidden="true">❚❚</span> Pause stems';
     stemHint.textContent = "Move a fader. The loop is seamless.";
@@ -536,12 +696,52 @@ stemMasterSlider.addEventListener("input", () => {
 // Stingers
 // ---------------------------------------------------------------------------
 
+// One-shot stingers are plain Audio elements so they can overlap and retrigger.
+// Each is tapped into masterAnalyser at play time so the EQ meter sees them too.
+const stingerSources = new Set();
+let visualizerHoldUntil = 0;
+
+function releaseStingerSource(source) {
+  if (!stingerSources.has(source)) return;
+  try { source.disconnect(); } catch (_) { /* already disconnected */ }
+  stingerSources.delete(source);
+}
+
+function playStinger(audio, durationSeconds) {
+  let ctx = null;
+  try {
+    ctx = ensureContext();
+  } catch (_) {
+    // No Web Audio: let the element play straight to the output.
+  }
+  if (ctx) {
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    try {
+      const source = ctx.createMediaElementSource(audio);
+      source.connect(masterAnalyser);
+      stingerSources.add(source);
+      const release = () => releaseStingerSource(source);
+      audio.addEventListener("ended", release);
+      audio.addEventListener("error", release);
+      // Safety net for a playback that never starts or never reports ended.
+      setTimeout(release, (Math.max(1.5, Number(durationSeconds) || 2) + 15) * 1000);
+    } catch (_) {
+      // If the tap cannot be created, the element still plays normally.
+    }
+  }
+  audio.play().catch(() => { /* gesture failure is silent */ });
+}
+
 function hitStinger(button, entry) {
   const file = entry.file_mp3 || entry.file;
   if (!file) return;
   const audio = new Audio(`${AUDIO}stingers/${file}`);
   audio.volume = 0.95;
-  audio.play().catch(() => { /* gesture failure is silent */ });
+  const duration = Math.max(1.5, Number(entry.duration_seconds) || 2);
+  playStinger(audio, duration);
+  // Keep the meter loop alive through the hit, then let it idle down.
+  visualizerHoldUntil = performance.now() + (duration + 0.35) * 1000;
+  startVisualizer();
   button.classList.add("firing");
   clearTimeout(button._firingTimer);
   button._firingTimer = setTimeout(() => button.classList.remove("firing"), 280);

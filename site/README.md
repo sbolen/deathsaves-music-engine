@@ -63,9 +63,13 @@ re-running the build is enough to update the track list.
   `GainNode`s. This is the Foundry/Roll20 workflow in miniature.
 - **Stingers** — each button creates a fresh `Audio` element so a DM can
   retrigger or overlap a hit. Peak-normalised to −0.9 dBFS so they cut through
-  the bed.
+  the bed. Each is also routed through the shared `AnalyserNode`, so the player
+  bar meter reacts to stingers.
 - **Player bar** — appears after the first scene selection; loops the bed and
-  pauses the stem mixer so two beds never play at once.
+  pauses the stem mixer so two beds never play at once. Its EQ visualizer is a
+  canvas fed by a single `AnalyserNode` tapping the master output, so it shows
+  the bed or the stems with a log-spaced 28-band spectrum. The draw loop idles
+  down and stops when nothing is playing.
 
 ## Notes
 
