@@ -685,8 +685,9 @@ h1, h2, h3 {
 
 h1 {
   font-size: clamp(2.7rem, 6.4vw, 5.6rem);
-  max-width: 12ch;
+  max-width: none;
 }
+.hero-headline-line { white-space: nowrap; }
 h1 em {
   color: var(--highlight);
   font-style: italic;
@@ -1582,6 +1583,16 @@ h1 em {
   .player-viz { height: 34px; }
   .volume-label { display: none; }
   .site-footer { flex-direction: column; padding: 32px 18px 48px; }
+}
+
+@media (max-width: 400px) {
+  .hero h1 { font-size: clamp(2.1rem, 10.5vw, 2.7rem); }
+}
+
+/* At extreme zoom or ultra-narrow widths, let the headline wrap rather than
+   overflow the viewport. */
+@media (max-width: 300px) {
+  .hero-headline-line { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
