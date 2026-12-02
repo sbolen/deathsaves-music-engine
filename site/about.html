@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — DeathSaves.rip</title>
+  <meta name="description" content="How DeathSaves.rip works: what a scene is, how to use the four stems, how to fire stingers, how the site was built, and how to follow development on GitHub.">
+  <meta property="og:title" content="About — DeathSaves.rip">
+  <meta property="og:description" content="Scenes, stems, stingers, and the engine behind the table. Plus the build story and a running changelog.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="index.html" aria-label="DeathSaves.rip home">DeathSaves<span>.rip</span></a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="index.html#scenes">Scenes</a>
+      <a href="index.html#stems">Stems</a>
+      <a href="index.html#stingers">Stingers</a>
+      <a href="index.html#build">Build</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a class="nav-about" href="about.html" aria-current="page">About</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="about-hero" id="top">
+      <div class="about-hero-copy">
+        <p class="eyebrow">About the project</p>
+        <h1>A score,<br><em>not a playlist.</em></h1>
+        <p class="lede">
+          DeathSaves.rip is a small generative music engine for the tabletop:
+          loop-safe scenes, four stems you can crossfade, and stingers that land
+          on the dice. This page is the long version — what each part is for, how
+          it was built, and where it is going.
+        </p>
+      </div>
+
+      <aside class="hero-card about-hero-card" aria-label="At a glance">
+        <div class="card-glyph" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2>At a glance</h2>
+        <dl class="mini-stats">
+          <div><dt>Scenes</dt><dd>9 parameter sets</dd></div>
+          <div><dt>Stems</dt><dd>4 per scene</dd></div>
+          <div><dt>Stingers</dt><dd>15 one-shots</dd></div>
+          <div><dt>Samples</dt><dd>0</dd></div>
+          <div><dt>Licenses</dt><dd>MIT code · CC0 audio</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <nav class="about-jump" aria-label="On this page">
+      <a href="#scene">What is a scene</a>
+      <a href="#using-stems">Using stems</a>
+      <a href="#using-stingers">Using stingers</a>
+      <a href="#how-it-was-made">How it was made</a>
+      <a href="#development">Development &amp; changelog</a>
+    </nav>
+
+    <section class="section" id="scene">
+      <div class="section-head">
+        <p class="eyebrow">01 — Scenes</p>
+        <h2>What is a scene?</h2>
+        <p class="section-lede">
+          A scene is one continuous, loop-safe piece of ambience, plus the rules
+          for how it behaves. It is not a track that ends and restarts: the engine
+          folds the tail over the head, so an hour of the dungeon is the same
+          file playing round and round without a click, a dip, or a fade.
+        </p>
+      </div>
+
+      <div class="about-columns">
+        <div class="about-prose">
+          <p>
+            Every scene is a parameter set on the same engine: root and scale,
+            drone intervals, breath and wind periods, bell or figure density,
+            pulse pattern, spectral tilt, reverb, and the four-stem balance.
+            Adding a scene means adding parameters, not a new script.
+          </p>
+          <p>
+            There are nine right now — dungeon, tavern, night travel, camp, astral
+            sea, wildspace, feywild, boss lair, and combat. Each has its own key
+            and character. The dungeon is cold stone and a slow heartbeat; the
+            tavern is warm room and plucked strings; the astral sea trades bells
+            for interlocking organ arpeggios.
+          </p>
+          <p>
+            Scenes also carry a game state and an intensity value. The site uses
+            those to choose the crossfade length and whether to sweep a lowpass
+            filter when you switch. That metadata does not change the rendered
+            audio; it just makes the handoff musical.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>Anatomy of a scene</h3>
+          <dl class="anatomy">
+            <div>
+              <dt>Key &amp; scale</dt>
+              <dd>Root note and scale. Every pitched figure stays inside it.</dd>
+            </div>
+            <div>
+              <dt>Drone</dt>
+              <dd>Additive root, fifth, and octave bed, slowly breathing.</dd>
+            </div>
+            <div>
+              <dt>Air</dt>
+              <dd>Wind, room tone, or fire, filtered to a scene-specific band.</dd>
+            </div>
+            <div>
+              <dt>Figures</dt>
+              <dd>Bells, plucks, chimes, gongs, organs, or string swells.</dd>
+            </div>
+            <div>
+              <dt>Pulse</dt>
+              <dd>Heartbeat, stomp, hoof, crackle, or war drums.</dd>
+            </div>
+            <div>
+              <dt>Space &amp; mix</dt>
+              <dd>Reverb, spectral tilt, loop length, and per-stem loudness.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="about-callout">
+        <p>
+          <strong>Why the rolloff?</strong> Every scene except combat rolls off
+          hard above roughly 2–2.5 kHz, the band where speech lives, so a DM can
+          talk over the music without fighting it. Combat is the deliberate bright
+          exception at 7 kHz.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="using-stems">
+      <div class="section-head">
+        <p class="eyebrow">02 — Stems</p>
+        <h2>How to use stems.</h2>
+        <p class="section-lede">
+          Stems are the same scene split into four independent tracks. They are
+          individually loop-safe, reverb-matched, and loudness-normalised, which
+          is what lets you crossfade danger in and out without a seam or a level
+          jump.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="about-table">
+          <thead>
+            <tr>
+              <th scope="col">Stem</th>
+              <th scope="col">What's in it</th>
+              <th scope="col">When to move it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Drone</td>
+              <td>The root, fifth, and octave bed, with a slow breathing LFO.</td>
+              <td>The foundation. Bring it up for scale, down when the room needs space.</td>
+            </tr>
+            <tr>
+              <td>Air</td>
+              <td>Wind, room tone, or fire, filtered to the scene's band.</td>
+              <td>Raise it for travel and weather; pull it down for a quiet conversation.</td>
+            </tr>
+            <tr>
+              <td>Bells</td>
+              <td>Scale-locked figures: bells, plucks, chimes, gongs, organs, or strings.</td>
+              <td>Sparkle, wonder, or dread. Mute it for a sparser dungeon.</td>
+            </tr>
+            <tr>
+              <td>Pulse</td>
+              <td>Heartbeat, stomp, hoof, crackle, gong drum, or war drums.</td>
+              <td>The tempo of danger. Bring it in when the party is under pressure.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ol class="steps">
+        <li>
+          <strong>Render the WAV stems with the engine.</strong> The MP3s on this
+          site are previews; the engine's WAV stems are the ones to use in a VTT.
+        </li>
+        <li>
+          <strong>Load all four onto separate tracks.</strong> Foundry, Roll20,
+          and any DAW can take them. Each stem is a complete, loop-safe file.
+        </li>
+        <li>
+          <strong>Start them on the same clock and loop them.</strong> They are
+          reverb-matched and share the same loop length, so they stay aligned.
+        </li>
+        <li>
+          <strong>Ride the faders, not the master.</strong> Pull the pulse out for
+          a safe room; push the bells up when the party is not. The sum stays the
+          scene's intended mix.
+        </li>
+      </ol>
+
+      <div class="about-callout">
+        <p>
+          <strong>Why it works:</strong> per-stem loudness is measured before
+          summing, so <code>sum(stems) == mix</code> within 16-bit rounding. Every
+          stem gets the same reverb and tilt processing on its own, which is why a
+          mute never leaves a hole in the tail.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="using-stingers">
+      <div class="section-head">
+        <p class="eyebrow">03 — Stingers</p>
+        <h2>How to use stingers.</h2>
+        <p class="section-lede">
+          A stinger is a short one-shot for a table event: 1–4 seconds, peak
+          normalised so it cuts through the bed, and tuned to the same scale as
+          the scene. Bind them to hotkeys and hit them after the roll resolves.
+        </p>
+      </div>
+
+      <div class="about-columns">
+        <ol class="steps">
+          <li>
+            <strong>Pick the event, not the mood.</strong> Natural 20, critical
+            failure, a hit or a miss, a failed death save, a boss reveal. The
+            library is organised around mechanics.
+          </li>
+          <li>
+            <strong>Bind it to a hotkey or soundboard.</strong> Each stinger is a
+            separate file, so it can overlap or retrigger without cutting off the
+            previous hit.
+          </li>
+          <li>
+            <strong>Fire after the result.</strong> The stinger confirms the
+            moment; it should not play over the dice math. Give it a little headroom
+            above the bed and let it ring.
+          </li>
+          <li>
+            <strong>Re-key the whole library if you want.</strong> The default is
+            the dungeon's D Phrygian. <code>--tune-to combat</code> (or any other
+            scene) renders the set in that scene's root and scale.
+          </li>
+        </ol>
+
+        <div class="about-card">
+          <h3>In the library</h3>
+          <p class="about-card-lede">Fifteen one-shots cover the common beats:</p>
+          <ul class="stinger-chips">
+            <li>Natural 20</li>
+            <li>Critical failure</li>
+            <li>Hit</li>
+            <li>Miss</li>
+            <li>Saving throw</li>
+            <li>Finishing blow</li>
+            <li>Failed death save</li>
+            <li>Succeeded death save</li>
+            <li>Perception check</li>
+            <li>Roll for initiative</li>
+            <li>Boss reveal</li>
+            <li>Lair action</li>
+            <li>Party wipe</li>
+            <li>Level up</li>
+            <li>Legendary recharge</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="about-callout">
+        <p>
+          <strong>They share the scene's tuning.</strong> All pitched material is
+          generated through the scene's scale, so a stinger never clashes with the
+          bed. Every file is deterministic, peak-normalised to −0.9 dBFS, and
+          free of samples or third-party recordings.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="how-it-was-made">
+      <div class="section-head">
+        <p class="eyebrow">04 — Build</p>
+        <h2>How the site was made.</h2>
+        <p class="section-lede">
+          The audio is generated, not recorded. The site is hand-written, not
+          generated by a framework. Both choices exist for the same reason: the
+          project should be small enough to understand and clean enough to license.
+        </p>
+      </div>
+
+      <div class="about-prose about-prose-wide">
+        <p>
+          The engine is a Python package built on numpy and scipy. Every sound
+          starts as an oscillator or a noise source — there are no sample
+          libraries, no ML models, and no third-party recordings in the signal
+          path. A scene is a parameter set, and one streaming renderer turns it
+          into a 60-second preview, a ten-minute loop, or a two-hour stream bed.
+          Long renders work block by block, so memory stays flat.
+        </p>
+        <p>
+          The page itself is plain HTML, CSS, and JavaScript with no framework and
+          no build step. It reads a JSON manifest written by the renderer, plays
+          scene mixes through two streaming decks with an equal-power crossfade,
+          and runs the four-stem mixer through the Web Audio API. A single
+          <code>AnalyserNode</code> on the master output feeds the EQ meter in the
+          player bar, so it follows the bed, the stems, and the stingers.
+        </p>
+        <p>
+          A build script renders the 60-second scene previews, the 30-second stem
+          demo, and the stinger library, then trims the manifest and removes the
+          WAV intermediates. GitHub Actions runs the test suite, builds the audio,
+          and deploys the static folder to Cloudflare Pages. The typeface is Sorts
+          Mill Goudy, self-hosted under the SIL Open Font License.
+        </p>
+      </div>
+
+      <div class="build-notes about-stack">
+        <article>
+          <h3>The engine</h3>
+          <p>Python, numpy, and scipy. Nine parameter sets, one renderer, deterministic seeds, and a CLI that can render a preview or a two-hour bed.</p>
+        </article>
+        <article>
+          <h3>The render path</h3>
+          <p>Equal-power tail fold, per-stem RMS targets, speech-band tilt, non-integer LFO periods, and convolution reverb before the loop fold.</p>
+        </article>
+        <article>
+          <h3>The player</h3>
+          <p>Vanilla JavaScript and the Web Audio API. Two decks for scene crossfades, four buffer sources for stems, and one-shot Audio elements for stingers.</p>
+        </article>
+        <article>
+          <h3>The pipeline</h3>
+          <p>Tests, audio build, and deploy run in GitHub Actions. Cloudflare Pages serves the static site and caches the generated audio at the edge.</p>
+        </article>
+        <article>
+          <h3>The license</h3>
+          <p>Code is MIT. Rendered audio is CC0. The typeface is OFL. Nothing in the signal path can trigger a Content ID claim.</p>
+        </article>
+        <article>
+          <h3>The source</h3>
+          <p>The full engine, tests, build scripts, and site live in one public repository, so a published track can be rebuilt from its scene, seed, and length.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="development">
+      <div class="section-head">
+        <p class="eyebrow">05 — Development</p>
+        <h2>Follow along. Break things.</h2>
+        <p class="section-lede">
+          DeathSaves.rip is developed in the open. The commit history is the real
+          changelog; the issue tracker is where scenes, stingers, stem workflows,
+          and bugs get requested. If something is missing from your table, say so.
+        </p>
+      </div>
+
+      <div class="follow-grid">
+        <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine">
+          <span class="follow-kicker">Source</span>
+          <h3>Repository</h3>
+          <p>The engine, the site, the tests, and the build scripts. Star it to keep it handy.</p>
+        </a>
+        <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine/issues">
+          <span class="follow-kicker">Requests &amp; bugs</span>
+          <h3>Issues</h3>
+          <p>Ask for a scene, a mechanic stinger, a different stem split, or report something that sounds wrong.</p>
+        </a>
+        <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine/commits/main.atom">
+          <span class="follow-kicker">Feed</span>
+          <h3>Commit history</h3>
+          <p>Follow the Atom feed for every change, or browse the log when you want the full story.</p>
+        </a>
+      </div>
+
+      <div class="about-cta">
+        <div>
+          <h3>Have a scene in mind?</h3>
+          <p>Open an issue with the place, the mood, and the mechanic it needs to support.</p>
+        </div>
+        <div class="about-cta-actions">
+          <a class="button primary" href="https://github.com/sbolen/deathsaves-music-engine/issues/new">Open an issue</a>
+          <a class="button ghost" href="https://github.com/sbolen/deathsaves-music-engine">Browse the source</a>
+        </div>
+      </div>
+
+      <div class="changelog-head">
+        <h3>Running changelog</h3>
+        <p>A hand-kept summary. The <a href="https://github.com/sbolen/deathsaves-music-engine/commits/main">commit log</a> is the source of truth.</p>
+      </div>
+
+      <ol class="changelog">
+        <li>
+          <time datetime="2026-12-02">2026-12-02</time>
+          <h3>About page &amp; development notes</h3>
+          <p>Added a permanent About page with the scene, stem, and stinger guides, the build story, and this changelog. The header now separates About from the player sections.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-02">2026-12-02</time>
+          <h3>Type and stinger polish</h3>
+          <p>Switched the serif to a self-hosted Sorts Mill Goudy. Added hit, miss, and saving throw stingers, bringing the library to fifteen.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-02">2026-12-02</time>
+          <h3>EQ meter in the player bar</h3>
+          <p>A canvas spectrum meter now taps the master output, so it follows scenes, stems, and stingers. It idles to a dim rest state and respects reduced motion.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-01">2026-12-01</time>
+          <h3>Feywild scene</h3>
+          <p>Added a whole-tone crystal-chime scene with a slow breath pulse and a filter-sweep transition for crossing the veil.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-01">2026-12-01</time>
+          <h3>Scene crossfades</h3>
+          <p>Two streaming decks now crossfade with equal-power curves. Scene metadata chooses a short filtered fade for danger or a longer, softer one for calmer shifts.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-01">2026-12-01</time>
+          <h3>Wildspace &amp; Astral Sea</h3>
+          <p>Added slow string swells and interlocking organ arpeggios. Both are still four-stem scenes; the historical <code>bells</code> stem holds the figures.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-01">2026-12-01</time>
+          <h3>More table mechanics</h3>
+          <p>Added perception check and roll-for-initiative stingers, then reworked combat into a darker, drum-driven scene with two fixed chimes.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-01">2026-12-01</time>
+          <h3>Launch</h3>
+          <p>Initial procedural engine, four-stem export, stinger library, split MIT/CC0 licensing, and the static player on Cloudflare Pages.</p>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <span class="wordmark small">DeathSaves<span>.rip</span></span>
+      <p>Procedural ambience for the table. Built with numpy and scipy.</p>
+      <p class="license-line">
+        Code <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE">MIT</a>
+        · Audio <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE-AUDIO">CC0</a>
+      </p>
+    </div>
+    <div class="footer-links">
+      <a href="index.html#scenes">Scenes</a>
+      <a href="index.html#stems">Stems</a>
+      <a href="index.html#stingers">Stingers</a>
+      <a href="index.html#build">Build</a>
+      <a href="about.html" aria-current="page">About</a>
+    </div>
+  </footer>
+</body>
+</html>

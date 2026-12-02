@@ -251,6 +251,8 @@ scale / determinism, byte-identical re-renders, and a 10-minute render under
 - a four-stem crossfader for the dungeon preview, loaded through the Web Audio
   API and started from the same clock so the stems stay in sync;
 - one button per stinger, designed for a DM to hit from a tablet;
+- an About page (`about.html`) with guides to scenes, stems, and stingers, the
+  build story, and a running changelog;
 - the constraint and licensing story, because that is the differentiator.
 
 Build the audio and serve it locally:

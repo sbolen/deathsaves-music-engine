@@ -70,6 +70,11 @@ re-running the build is enough to update the track list.
   canvas fed by a single `AnalyserNode` tapping the master output, so it shows
   the bed or the stems with a log-spaced 28-band spectrum. The draw loop idles
   down and stops when nothing is playing.
+- **About** — `about.html` is a separate static page. It explains what a scene
+  is, how to use the stems and stingers, how the engine and site were built, and
+  how to follow development on GitHub. The header links to it with a separated
+  outline pill so it reads as project information rather than another player
+  section.
 
 ## Notes
 
