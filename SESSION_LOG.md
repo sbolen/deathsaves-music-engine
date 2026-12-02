@@ -1,0 +1,198 @@
+# Session log — DeathSaves.rip
+
+- **Last updated:** 2026-12-02
+- **Repository:** https://github.com/sbolen/deathsaves-music-engine
+- **Live site:** https://deathsaves.rip
+- **Branch:** `main`
+- **Latest feature commit:** `f7ce18d` (crossfades)
+- **State:** clean working tree, deployed, 18 tests passing
+
+This is the durable memory for long/compacted sessions. Start here after a
+context compaction or a new session. The README and `DEPLOY.md` remain the
+authoritative product/deployment docs; this file records what was done, why,
+and what is still open.
+
+## Recovery checklist
+
+1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
+2. Read this file, `README.md`, and `DEPLOY.md`.
+3. `git log --oneline -12` and `git status -sb`.
+4. `.venv/bin/python -m unittest discover -v` (18 tests, ~40 s).
+5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
+6. Check https://deathsaves.rip and https://www.deathsaves.rip.
+7. If deployment/account work is needed, see the Cloudflare section below.
+
+Do not put API tokens or secret values in this file. Secret names only.
+
+## Product snapshot
+
+### Scenes (8)
+
+| Scene | Key | Character | Figures/rhythm |
+|---|---|---|---|
+| `dungeon` | D2 Phrygian | Cold stone, slow breath, distant bells | Sparse bells + heartbeat |
+| `tavern` | G2 Mixolydian | Warm room, fire, plucked strings | Plucks + stomp/wood click |
+| `night_travel` | E2 Dorian | Open road, wide wind | Chimes + walking hoof |
+| `camp` | C2 Ionian | Safe fire, low murmur | Chimes + fire crackle |
+| `astral_sea` | A2 Aeolian | Interlocking organ arpeggios, steam/clockwork | 3-voice organ over Am–F–C–G, clockwork pulse; **no bells** |
+| `wildspace` | D2 Lydian | Slow string swells, open synth air | 3-voice strings over Dadd9–A–Bm–F♯m, breath sub; **no bells/hard strikes** |
+| `boss_lair` | C♯2 Phrygian dominant | Enormous breathing, deep gong | Gong drum, low gong |
+| `combat` | F2 Phrygian | Dark, percussive war drums, two distant chimes | Heavy kick/tom/snare; exactly 2 fixed chimes |
+
+**Stems:** every scene still renders four stable stems: `drone`, `air`,
+`bells`, `pulse`. For `astral_sea` the `bells` stem holds organ arpeggios; for
+`wildspace` it holds slow string swells. The filename is historical; the
+manifest's `figures.kind` says what is actually in it.
+
+### Stingers (12)
+
+`nat20`, `crit_fail`, `finishing_blow` (“How would you like to do this?”),
+`failed_death_save`, `succeeded_death_save`, `perception_check`,
+`roll_for_initiative`, `boss_reveal`, `lair_action`, `party_wipe`, `level_up`,
+`recharge_legendary_action`.
+
+All are 1–4 s, peak-normalized to −0.9 dBFS, deterministic, and generated in
+the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
+
+### Engine constraints (still enforced)
+
+1. Seamless loop by equal-power tail fold, not fade-out/in.
+2. Per-stem RMS targets, measured before summing.
+3. Speech-band rolloff: non-combat scenes ≤2.5 kHz, 4th order; combat is the
+   deliberate 7 kHz exception.
+4. LFO rates nudged so they do not divide the loop cleanly.
+5. Convolution reverb runs **before** the loop fold.
+
+`tests/test_constraints.py` locks these in, plus:
+- combat has exactly two fixed chimes,
+- wildspace uses string figures, zero bell density, breath pulse,
+- scene transition/game-state metadata,
+- byte-identical same-seed renders,
+- `sum(stems) == mix`.
+
+`tests/test_streaming.py` renders 10 minutes under a bounded RSS budget.
+
+## Player / site
+
+- Static site in `site/`, built audio in `site/audio/` (generated and gitignored).
+- Scene player is now **two streaming Web Audio decks**:
+  `Audio → MediaElementSource → BiquadFilter(lowpass) → GainNode → master → limiter`.
+- Scene changes use an **equal-power crossfade** (`cos/sin` curves). The
+  lowpass sweeps from 20 kHz to 700 Hz on the outgoing deck and 700 Hz to
+  20 kHz on the incoming deck when the transition policy calls for it.
+- Transition policy is data-driven from scene metadata:
+  - `game_state`, `intensity`, optional `transition.fade_seconds` /
+    `transition.filter_sweep`.
+  - Defaults: short/no-filter for same-state, longer for calming or far-key
+    shifts, filtered short fade for high-intensity/distant-key entries.
+  - Current examples: camp→combat = **3 s + filter**; astral_sea→wildspace =
+    **6 s, no filter**; combat→camp = **6.5 s, no filter**.
+- There is a `DynamicsCompressorNode` safety limiter on the bed bus.
+- Stems and stingers remain separate from the crossfade graph; starting stems
+  pauses the bed, resuming the bed stops stems.
+- Stinger buttons are outside the bed crossfade, so one-shots cut through.
+
+## Cloudflare / deployment
+
+- Account: **Stephen Bolen**, account ID `747d59206e260d8cad71f0cbcc730464`.
+- Cloudflare Pages project: **`deathsaves`**, subdomain
+  `deathsaves.pages.dev`, project ID `31a202fc-adb9-4248-a2f8-b513be44e18e`.
+- Zone: **`deathsaves.rip`**, zone ID `812c893efe27eb7e0710a357f3469386`,
+  already on Cloudflare nameservers `lily.ns.cloudflare.com` /
+  `ben.ns.cloudflare.com`.
+- DNS: proxied CNAMEs for `deathsaves.rip` and `www.deathsaves.rip` to
+  `deathsaves.pages.dev`. Existing MX/TXT records were preserved.
+- `www` is handled by a zone **Page Rule**:
+  `www.deathsaves.rip/*` → `https://deathsaves.rip/$1`, 301.
+  The `www` Pages custom domain is intentionally not used because it stayed
+  stuck in verification.
+- GitHub Actions workflow: `.github/workflows/deploy-pages.yml`.
+  It installs ffmpeg + Python deps, runs tests, builds `site/audio`, uploads an
+  artifact, and deploys `site/` with Wrangler when the secrets exist.
+- GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
+  `CLOUDFLARE_ACCOUNT_ID`.
+- Latest successful deploy after the crossfade work: run `46810945652`
+  (14m20s, including deploy).
+- The Pages project is **Direct Upload**, not Git integration. Cloudflare's
+  build image does not list ffmpeg, so GitHub Actions builds the audio and
+  Wrangler uploads `site/`.
+- `site/_headers` sets audio cache (1 h), no-cache manifests, and security
+  headers. `app.js` is still observed at Cloudflare's default
+  `max-age=14400` (4 h), despite the no-cache rule; returning browsers may
+  need a hard refresh. A build-version query on the script tag is the likely
+  next fix if this becomes annoying.
+- Audio caching is acceptable per the owner. The manifest is no-cache.
+
+## Timeline of this build
+
+| Commit | What |
+|---|---|
+| `60f9116` | Initial procedural engine, README constraints, site |
+| `8cd61ad` | Split licensing: MIT code, CC0 rendered audio |
+| `deca6a9` | Cloudflare Pages GitHub Actions deploy scaffold |
+| `f754af5` | Fix CI build interpreter check |
+| `27f4b29` | Document live Cloudflare deployment |
+| `436f327` | Four table-mechanic stingers |
+| `eb3b3bb` | Perception check + roll for initiative |
+| `7bfed40` | Darker, drum-driven combat; two fixed chimes |
+| `eb054b2` | Astral Sea organ scene |
+| `17b2e3e` | Astral Sea CLI docs |
+| `846ab73` | Wildspace string-swell scene |
+| `f7ce18d` | Two-deck equal-power crossfades + transition policy |
+
+## Commands
+
+```bash
+# Python
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+# tests (18)
+make test
+# or:
+.venv/bin/python -m unittest discover -v
+
+# one scene / all scenes
+.venv/bin/python dungeon_ambience.py --scene combat --length 60 --mp3 --out renders
+.venv/bin/python dungeon_ambience.py --all --length 60 --stingers --mp3 --out renders
+
+# site audio
+make site
+
+# local site
+python3 -m http.server -d site 8000
+
+# deploy manually with Wrangler (already logged in locally)
+make deploy
+
+# GitHub Actions
+gh workflow run deploy-pages.yml --repo sbolen/deathsaves-music-engine
+gh run list --repo sbolen/deathsaves-music-engine --limit 3
+gh secret list --repo sbolen/deathsaves-music-engine   # names only
+```
+
+## Known issues / next candidates
+
+- `app.js` cache header is 4 h in production despite `_headers` no-cache.
+  Add a version query (`app.js?v=<build>`) or purge the cache if instant JS
+  updates matter.
+- Crossfade policy handles distant keys with a filter sweep, but an optional
+  automatic transition stinger (e.g. `roll_for_initiative` on combat entry)
+  is not implemented. A UI toggle would be the next step.
+- No scene prefetch on hover/focus yet; the incoming deck loads after the
+  selection. Files are ~1.4 MB, so it is usually quick.
+- Loudness: peak ceiling can make a very peaky long render a few dB quieter
+  than a short preview; a linked limiter is the next step if exact parity is
+  required.
+- Licensing is MIT for code and CC0 for rendered audio; keep that split when
+  adding assets.
+- `bells` is a historical stem name. If renaming ever happens, update the
+  manifest, site, tests, and README together.
+
+## Session log policy
+
+- Append new dated entries below; do not rewrite old decisions.
+- Record commit hashes, deployment run IDs, and any owner decisions.
+- Never record secrets/tokens. Record secret names and where they live.
+- If a feature changes the live site, note the verification steps and the
+  relevant commit.

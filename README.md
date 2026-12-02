@@ -14,8 +14,9 @@ trigger a Content ID claim.
 | `synth_sketch.py` | First proof: 25 s lo-fi piece, Fmaj7–Dm7–B♭maj7–C at 84 BPM. Fixed composition, not parameterized. Historical reference only. |
 | `deathsaves_dungeon_loop.mp3` | Rendered demo from the dungeon scene. |
 | `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
-| `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons. |
+| `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
+| `SESSION_LOG.md` | Durable build/session log for compaction recovery: current state, decisions, commits, deployment IDs, open issues. |
 | `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
 
 ## License
