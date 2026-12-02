@@ -183,6 +183,34 @@ def _recharge_legendary_action(root: int, scale: tuple[int, ...], seed: int) -> 
     return out
 
 
+def _perception_check(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.8)
+    # A hush, a held low drone, and two high attention pings.
+    _add(out, noise_hit(_t(1.2), decay=3.0, seed=seed, offset=801, bright=False), 0.02, 0.10)
+    _add(out, pad(_t(1.6), note_hz(root, scale, 0, 1), 1.6, attack=0.05, release=0.8), 0.0, 0.16)
+    _add(out, bell(_t(1.1), note_hz(root, scale, 0, 4), "chime", 1.1), 0.02, 0.35)
+    _add(out, bell(_t(0.9), note_hz(root, scale, 4, 3), "chime", 0.9), 0.22, 0.20)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 7, 2), "bell", 1.0), 0.05, 0.16)
+    return out
+
+
+def _roll_for_initiative(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    # Four quick dice ticks, then a kick/snare pulse under a rising Dm motif.
+    for i in range(4):
+        _add(out, noise_hit(_t(0.05), decay=95.0, seed=seed, offset=901 + i * 7),
+             0.0 + 0.06 * i, 0.12 + 0.02 * i)
+    _add(out, thump(_t(0.8), 120.0, 42.0, decay=10.0, sweep=14.0), 0.0, 0.65)
+    _add(out, noise_hit(_t(0.22), decay=30.0, seed=seed, offset=951), 0.18, 0.35)
+    _add(out, thump(_t(0.8), 120.0, 42.0, decay=10.0, sweep=14.0), 0.36, 0.55)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.0), f, "bell", 1.0), 0.02 + 0.10 * i, 0.30)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 0), 1.8, attack=0.01, release=0.9), 0.0, 0.20)
+    _add(out, bell(_t(0.8), note_hz(root, scale, 0, 4), "chime", 0.8), 0.45, 0.14)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Registry / rendering
 # ---------------------------------------------------------------------------
@@ -223,6 +251,16 @@ STINGERS: dict[str, StingerSpec] = {
         "succeeded_death_save", "Succeeded death save",
         "A held fifth and a relieved rise, with a soft breath.",
         2.4, (0, 4, 7), _succeeded_death_save,
+    ),
+    "perception_check": StingerSpec(
+        "perception_check", "Perception check",
+        "High attention ping, hush, and a low listening drone.",
+        1.8, (0, 4, 7), _perception_check,
+    ),
+    "roll_for_initiative": StingerSpec(
+        "roll_for_initiative", "Roll for initiative",
+        "Dice ticks, kick and snare, rising Dm motif.",
+        2.2, (0, 2, 4, 7), _roll_for_initiative,
     ),
     "boss_reveal": StingerSpec(
         "boss_reveal", "Boss reveal",

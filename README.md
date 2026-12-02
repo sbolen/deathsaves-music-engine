@@ -119,6 +119,8 @@ the default is the dungeon's D Phrygian.
 | `finishing_blow` | 2.6 s | How would you like to do this? | Impact, descending Phrygian line, bright finishing shimmer. |
 | `failed_death_save` | 2.6 s | Failed death save | Slowing heartbeat, low minor-second gong cluster. |
 | `succeeded_death_save` | 2.4 s | Succeeded death save | Held fifth, relieved rise, soft breath. |
+| `perception_check` | 1.8 s | Perception check | High attention ping, hush, low listening drone. |
+| `roll_for_initiative` | 2.2 s | Roll for initiative | Dice ticks, kick and snare, rising Dm motif. |
 | `boss_reveal` | 3.6 s | Boss reveal | Sub swell, stacked brass against the ♭2, deep gong and timpani. |
 | `lair_action` | 3.2 s | Lair action | Sub swell, minor-second gong cluster, deep rumble. |
 | `party_wipe` | 4.0 s | Party wipe | Descending Phrygian bell line into a low gong. |
@@ -290,7 +292,7 @@ warns and keeps the WAVs.
 1. **Scene presets** — done. Six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
-4. **Stinger library** — done. Ten one-shots tuned to the dungeon scale.
+4. **Stinger library** — done. Twelve one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner
