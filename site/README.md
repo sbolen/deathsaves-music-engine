@@ -81,6 +81,9 @@ re-running the build is enough to update the track list.
 - The stem crossfader is a demo: MP3 decoder padding can introduce a few
   milliseconds at the loop point. The engine's WAV/FLAC stems are the ones to
   use in a VTT.
+- `styles.css` is linked with a `?v=` query. Cloudflare serves the bare file from
+  a four-hour edge cache despite `_headers`, so bump the version on both pages
+  whenever the stylesheet changes.
 - The page works without JavaScript for reading, but not for playback.
 - Sorts Mill Goudy is the serif face (`fonts/*.woff2`, converted from the
   upstream TTFs). It is loaded locally, so the page makes no font CDN request.
