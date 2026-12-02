@@ -19,6 +19,7 @@ from deathsaves.dsp import equal_power_crossfade, resolve_lfo_rate, to_rms_gain
 from deathsaves.render import render_scene
 from deathsaves.reverb import StreamingConvolver, make_ir
 from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
+from deathsaves.stems import schedule_bells
 from deathsaves.stingers import STINGERS, build_stinger
 from deathsaves.wavio import read_wav_stereo
 
@@ -123,6 +124,18 @@ class RenderedScene(unittest.TestCase):
                 self.assertGreater(scene.tilt_hz, 6000.0)
             else:
                 self.assertLessEqual(scene.tilt_hz, 2500.0)
+
+    def test_combat_has_two_fixed_chimes(self):
+        """Combat should punctuate with two chimes, not a bell cloud."""
+        combat = SCENES["combat"]
+        self.assertEqual(combat.bell_schedule, "fixed")
+        self.assertEqual(len(combat.bell_times), 2)
+        loop = 60 * SR
+        events = schedule_bells(
+            combat, loop + int(6 * SR), loop, np.random.default_rng(3)
+        )
+        self.assertEqual(len(events), 2)
+        self.assertEqual([event.timbre for event in events], ["chime", "chime"])
 
     # -- constraint 4 -------------------------------------------------------
     def test_lfo_rates_never_divide_the_loop(self):

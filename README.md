@@ -65,7 +65,7 @@ targets all live in `deathsaves/scenes.py`.
 | `night_travel` | E2 Dorian | 1.8 kHz, 4th order | walking hoof | Wide wind, a chime far off the path. |
 | `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
-| `combat` | F2 Aeolian | 7.0 kHz, 2nd order | war drums | Driving drums, brighter metal — the deliberate speech-band exception. |
+| `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
 
 Every scene renders four stable stems:
 

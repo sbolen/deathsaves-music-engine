@@ -37,12 +37,45 @@ class Event:
 # ---------------------------------------------------------------------------
 
 
-def schedule_bells(scene: Scene, total_frames: int, rng: np.random.Generator) -> list[Event]:
-    """Poisson bell events over the *total* render, including the loop tail."""
-    density = scene.bell_density_per_min / 60.0
-    if density <= 0 or total_frames <= 0:
+def schedule_bells(
+    scene: Scene,
+    total_frames: int,
+    loop_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Schedule bell/chime hits for either a Poisson cloud or fixed moments."""
+    if total_frames <= 0:
         return []
-    events: list[Event] = []
+    duration = max(1, int(round(scene.bell_duration_s * SR)))
+
+    if scene.bell_schedule == "fixed":
+        events: list[Event] = []
+        for i, fraction in enumerate(scene.bell_times):
+            frame = int(round(float(fraction) * loop_frames))
+            if frame >= total_frames:
+                continue
+            if scene.bell_fixed_notes:
+                degree, octave = scene.bell_fixed_notes[i % len(scene.bell_fixed_notes)]
+            else:
+                degree = int(rng.choice(scene.bell_degrees))
+                octave = int(rng.choice(scene.bell_octaves))
+            events.append(
+                Event(
+                    start=frame,
+                    dur=duration,
+                    kind="bell",
+                    amp=float(rng.uniform(0.05, 0.16)),
+                    freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                    timbre=scene.bell_timbre,
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+        return events
+
+    density = scene.bell_density_per_min / 60.0
+    if density <= 0:
+        return []
+    events = []
     t = float(rng.exponential(1.0 / density))
     while True:
         frame = int(round(t * SR))
@@ -54,7 +87,7 @@ def schedule_bells(scene: Scene, total_frames: int, rng: np.random.Generator) ->
         events.append(
             Event(
                 start=frame,
-                dur=max(1, int(round(scene.bell_duration_s * SR))),
+                dur=duration,
                 kind="bell",
                 amp=float(rng.uniform(0.05, 0.16)),
                 freq=freq,
@@ -104,13 +137,17 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             jitter = float(rng.normal(0.0, 0.004))
             start = t + jitter
             if beat % 4 in (0, 2):
-                events.append(_event("war_kick", start, 0.34, 1.0 if beat % 8 == 0 else 0.78, rng))
+                events.append(_event("war_kick", start, 0.42, 1.0 if beat % 8 == 0 else 0.82, rng))
+                # A low tom answers the kick on the "and".
+                events.append(_event("war_tom", start + period * 0.5, 0.30, 0.42, rng))
             else:
-                events.append(_event("war_snare", start, 0.22, 0.85, rng))
-            events.append(_event("war_hat", start + period * 0.5, 0.07, 0.38, rng))
+                events.append(_event("war_snare", start, 0.24, 0.82, rng))
+                # One sparse metallic tick per bar instead of a hat wash.
+                if beat % 4 == 3:
+                    events.append(_event("war_hat", start + period * 0.5, 0.06, 0.16, rng))
             if beat % 8 == 7:
-                # A little fill across the last beat of the phrase.
-                events.append(_event("war_snare", start + period * 0.5, 0.16, 0.45, rng))
+                # A tom/snare answer across the last beat of the phrase.
+                events.append(_event("war_tom", start + period * 0.5, 0.22, 0.55, rng))
                 events.append(_event("war_snare", start + period * 0.75, 0.16, 0.55, rng))
             t += period
             beat += 1
@@ -175,10 +212,16 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
     if kind == "gong":
         return 0.8 * bell(t, 73.4, "gong", 5.0)
     if kind == "war_kick":
-        return thump(t, 128.0, 46.0, decay=9.0, sweep=15.0)
+        return thump(t, 110.0, 36.0, decay=7.0, sweep=11.0) + 0.35 * thump(
+            t, 55.0, 30.0, decay=4.0, sweep=6.0
+        )
+    if kind == "war_tom":
+        return 0.82 * thump(t, 150.0, 68.0, decay=13.0, sweep=15.0) + 0.18 * noise_hit(
+            t, decay=50.0, seed=event.seed, offset=abs_offset, bright=False
+        )
     if kind == "war_snare":
-        return 0.72 * noise_hit(t, decay=30.0, seed=event.seed, offset=abs_offset) + 0.22 * thump(
-            t, 250.0, 170.0, decay=26.0, sweep=20.0
+        return 0.72 * noise_hit(t, decay=28.0, seed=event.seed, offset=abs_offset) + 0.25 * thump(
+            t, 230.0, 150.0, decay=24.0, sweep=18.0
         )
     if kind == "war_hat":
         return 0.55 * noise_hit(t, decay=70.0, seed=event.seed, offset=abs_offset)
@@ -251,11 +294,17 @@ def _air_blocks(scene: Scene, total_frames: int, seed: int, lfos: dict[str, floa
         yield (shaped * move * 0.5).astype(np.float32)
 
 
-def _event_blocks(scene: Scene, total_frames: int, seed: int, stem: str):
+def _event_blocks(
+    scene: Scene,
+    total_frames: int,
+    seed: int,
+    stem: str,
+    loop_frames: int,
+):
     stream = STEM_SEEDS[stem]
     rng = np.random.default_rng(np.random.SeedSequence([int(seed), stream]))
     if stem == "bells":
-        events = schedule_bells(scene, total_frames, rng)
+        events = schedule_bells(scene, total_frames, loop_frames, rng)
     elif stem == "pulse":
         events = schedule_pulses(scene, total_frames, rng)
     else:
@@ -275,11 +324,12 @@ def generate_stem_blocks(
 ):
     """Yield the raw (pre-normalisation) stem, one block at a time."""
     lfos = scene.resolve_lfos(loop_seconds)
+    loop_frames = int(round(loop_seconds * SR))
     if stem == "drone":
         yield from _drone_blocks(scene, total_frames, seed, lfos)
     elif stem == "air":
         yield from _air_blocks(scene, total_frames, seed, lfos)
     elif stem in ("bells", "pulse"):
-        yield from _event_blocks(scene, total_frames, seed, stem)
+        yield from _event_blocks(scene, total_frames, seed, stem, loop_frames)
     else:
         raise ValueError(f"unknown stem {stem!r}")

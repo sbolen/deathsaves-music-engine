@@ -80,6 +80,13 @@ class Scene:
     reverb_wet: float
     stereo_delay_s: float
 
+    # Bell scheduling. "poisson" scatters events at bell_density_per_min.
+    # "fixed" places one event per bell_times fraction of the loop; fixed_notes
+    # supplies (scale degree, octave) pairs when a scene needs exact chimes.
+    bell_schedule: str = "poisson"
+    bell_times: tuple[float, ...] = ()
+    bell_fixed_notes: tuple[tuple[int, int], ...] = ()
+
     stem_targets: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -93,6 +100,10 @@ class Scene:
             raise ValueError(f"{self.name}: missing stem targets for {missing}")
         if self.tilt_hz > 8000:
             raise ValueError(f"{self.name}: spectral tilt above 8 kHz defeats constraint 3")
+        if self.bell_schedule not in ("poisson", "fixed"):
+            raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
+        if self.bell_schedule == "fixed" and not self.bell_times:
+            raise ValueError(f"{self.name}: fixed bell schedule needs at least one time")
 
     @property
     def loop_scale(self) -> tuple[int, ...]:
@@ -137,6 +148,9 @@ class Scene:
                 "density_per_min": self.bell_density_per_min,
                 "octaves": list(self.bell_octaves),
                 "degrees": list(self.bell_degrees),
+                "schedule": self.bell_schedule,
+                "times": list(self.bell_times),
+                "fixed_notes": [list(n) for n in self.bell_fixed_notes],
             },
             "pulse": {
                 "kind": self.pulse_kind,
@@ -300,32 +314,35 @@ SCENES: dict[str, Scene] = {
     ),
     "combat": Scene(
         name="combat",
-        description="Driving drums and brighter metal. The one scene mixed above 2 kHz on purpose.",
+        description="Driving war drums, a low dissonant drone, and two distant chimes. Dark, percussive, relentless.",
         root=41,
-        scale_name="aeolian",
-        scale=SCALES["aeolian"],
-        drone_partials=((0, 1.0), (7, 0.60), (12, 0.40), (19, 0.15)),
+        scale_name="phrygian",
+        scale=SCALES["phrygian"],
+        drone_partials=((-12, 0.28), (0, 1.0), (1, 0.20), (7, 0.55), (12, 0.35), (13, 0.14)),
         drone_detune_cents=(-8.0, 0.0, 9.0),
-        drone_lowpass_hz=1400.0,
-        breathe_period_s=8.0,
+        drone_lowpass_hz=1000.0,
+        breathe_period_s=7.0,
         breathe_phase=0.05,
-        air_band_hz=(200.0, 4500.0),
-        air_period_s=5.0,
+        air_band_hz=(60.0, 1200.0),
+        air_period_s=4.0,
         air_phase=0.29,
-        bell_timbre="clang",
-        bell_duration_s=2.5,
-        bell_density_per_min=12.0,
-        bell_octaves=(2, 3),
-        bell_degrees=(0, 2, 3, 4, 6),
+        bell_timbre="chime",
+        bell_duration_s=4.0,
+        bell_density_per_min=0.0,
+        bell_octaves=(2,),
+        bell_degrees=(0, 5),
+        bell_schedule="fixed",
+        bell_times=(0.24, 0.71),
+        bell_fixed_notes=((0, 2), (5, 2)),
         pulse_kind="war",
         pulse_period_s=0.5,
         pulse_density_per_min=120.0,
         tilt_hz=7000.0,
         tilt_order=2,
-        reverb_decay_s=1.2,
+        reverb_decay_s=1.4,
         reverb_wet=0.22,
         stereo_delay_s=0.012,
-        stem_targets={"drone": -22.0, "air": -30.0, "bells": -27.0, "pulse": -20.0},
+        stem_targets={"drone": -21.0, "air": -34.0, "bells": -34.0, "pulse": -19.0},
     ),
 }
 
