@@ -1,0 +1,285 @@
+"""Stem generation, block by block.
+
+Four stable stems per scene: ``drone``, ``air``, ``bells``, ``pulse``.  Each
+generator yields a sequence of blocks and never needs the whole render in
+memory.  Event stems are scheduled once and then evaluated as pure functions
+of absolute time, so a bell that crosses a block boundary is sample-identical
+to one that does not.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import SAMPLE_RATE, STEM_SEEDS
+from .dsp import block_ranges, hz, lfo, osc_sin
+from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
+from .instruments import bell, noise_hit, thump, wood
+from .scenes import Scene, note_midi
+
+SR = SAMPLE_RATE
+
+
+@dataclass(frozen=True)
+class Event:
+    start: int          # absolute frame
+    dur: int            # frames
+    kind: str
+    amp: float
+    freq: float = 0.0
+    timbre: str = ""
+    seed: int = 0
+
+
+# ---------------------------------------------------------------------------
+# Scheduling
+# ---------------------------------------------------------------------------
+
+
+def schedule_bells(scene: Scene, total_frames: int, rng: np.random.Generator) -> list[Event]:
+    """Poisson bell events over the *total* render, including the loop tail."""
+    density = scene.bell_density_per_min / 60.0
+    if density <= 0 or total_frames <= 0:
+        return []
+    events: list[Event] = []
+    t = float(rng.exponential(1.0 / density))
+    while True:
+        frame = int(round(t * SR))
+        if frame >= total_frames:
+            break
+        degree = int(rng.choice(scene.bell_degrees))
+        octave = int(rng.choice(scene.bell_octaves))
+        freq = hz(note_midi(scene.root, scene.scale, degree, octave))
+        events.append(
+            Event(
+                start=frame,
+                dur=max(1, int(round(scene.bell_duration_s * SR))),
+                kind="bell",
+                amp=float(rng.uniform(0.05, 0.16)),
+                freq=freq,
+                timbre=scene.bell_timbre,
+                seed=int(rng.integers(0, 2**31 - 1)),
+            )
+        )
+        t += float(rng.exponential(1.0 / density))
+    return events
+
+
+def _event(kind: str, start_s: float, dur_s: float, amp: float,
+           rng: np.random.Generator) -> Event:
+    return Event(
+        start=max(0, int(round(start_s * SR))),
+        dur=max(1, int(round(dur_s * SR))),
+        kind=kind,
+        amp=float(amp),
+        seed=int(rng.integers(0, 2**31 - 1)),
+    )
+
+
+def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -> list[Event]:
+    """Rhythm/transient events.  Jitter keeps them from sounding quantised."""
+    total_s = total_frames / SR
+    kind = scene.pulse_kind
+    events: list[Event] = []
+
+    if kind == "crackle":
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.10, float(rng.uniform(0.15, 0.9)), rng))
+            t += float(rng.exponential(1.0 / density))
+        # Periodically a larger piece of wood settles in the fire.
+        t = float(rng.uniform(2.0, 6.0))
+        while t < total_s:
+            events.append(_event("pop", t, 0.55, float(rng.uniform(0.35, 0.7)), rng))
+            t += float(rng.uniform(5.0, 11.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "war":
+        period = scene.pulse_period_s
+        t = float(rng.uniform(0.0, period))
+        beat = 0
+        while t < total_s:
+            jitter = float(rng.normal(0.0, 0.004))
+            start = t + jitter
+            if beat % 4 in (0, 2):
+                events.append(_event("war_kick", start, 0.34, 1.0 if beat % 8 == 0 else 0.78, rng))
+            else:
+                events.append(_event("war_snare", start, 0.22, 0.85, rng))
+            events.append(_event("war_hat", start + period * 0.5, 0.07, 0.38, rng))
+            if beat % 8 == 7:
+                # A little fill across the last beat of the phrase.
+                events.append(_event("war_snare", start + period * 0.5, 0.16, 0.45, rng))
+                events.append(_event("war_snare", start + period * 0.75, 0.16, 0.55, rng))
+            t += period
+            beat += 1
+        return sorted(events, key=lambda e: e.start)
+
+    period = max(scene.pulse_period_s, 0.05)
+    t = float(rng.uniform(0.0, period))
+    index = 0
+    while t < total_s:
+        jitter = float(rng.normal(0.0, 0.007))
+        start = max(0.0, t + jitter)
+        if kind == "heartbeat":
+            events.append(_event("heartbeat", start, 1.1, 1.0, rng))
+        elif kind == "stomp":
+            events.append(_event("stomp", start, 0.55, 1.0, rng))
+            if index % 2 == 1:
+                events.append(_event("wood", start + period * 0.52, 0.16, 0.30, rng))
+        elif kind == "hoof":
+            events.append(_event("hoof", start, 0.42, 1.0, rng))
+            events.append(_event("hoof", start + 0.11, 0.36, 0.62, rng))
+        elif kind == "gong_drum":
+            events.append(_event("gong_drum", start, 3.2, 1.0, rng))
+            events.append(_event("gong", start + 0.04, 5.0, 0.55, rng))
+        else:
+            raise ValueError(f"{scene.name}: unknown pulse kind {kind!r}")
+        t += period
+        index += 1
+    return sorted(events, key=lambda e: e.start)
+
+
+# ---------------------------------------------------------------------------
+# Event synthesis
+# ---------------------------------------------------------------------------
+
+
+def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
+    kind = event.kind
+    if kind == "heartbeat":
+        return thump(t, 68.0, 34.0, decay=6.5, sweep=9.0)
+    if kind == "stomp":
+        return thump(t, 108.0, 44.0, decay=9.0, sweep=12.0) + 0.15 * wood(
+            t, seed=event.seed, offset=abs_offset
+        )
+    if kind == "wood":
+        return wood(t, seed=event.seed, offset=abs_offset)
+    if kind == "hoof":
+        return 0.8 * thump(t, 155.0, 72.0, decay=16.0, sweep=18.0) + 0.22 * noise_hit(
+            t, decay=40.0, seed=event.seed, offset=abs_offset, bright=False
+        )
+    if kind == "crackle":
+        return 0.65 * noise_hit(t, decay=55.0, seed=event.seed, offset=abs_offset) + 0.25 * (
+            np.sin(2.0 * np.pi * 2350.0 * t) * np.exp(-90.0 * t)
+        )
+    if kind == "pop":
+        return 0.7 * thump(t, 190.0, 70.0, decay=12.0, sweep=14.0) + 0.4 * noise_hit(
+            t, decay=35.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "gong_drum":
+        return thump(t, 72.0, 30.0, decay=1.8, sweep=3.0) + 0.45 * bell(
+            t, 55.0, "gong", 3.2
+        )
+    if kind == "gong":
+        return 0.8 * bell(t, 73.4, "gong", 5.0)
+    if kind == "war_kick":
+        return thump(t, 128.0, 46.0, decay=9.0, sweep=15.0)
+    if kind == "war_snare":
+        return 0.72 * noise_hit(t, decay=30.0, seed=event.seed, offset=abs_offset) + 0.22 * thump(
+            t, 250.0, 170.0, decay=26.0, sweep=20.0
+        )
+    if kind == "war_hat":
+        return 0.55 * noise_hit(t, decay=70.0, seed=event.seed, offset=abs_offset)
+    raise ValueError(f"unknown pulse event {kind!r}")
+
+
+def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
+    if event.kind == "bell":
+        return event.amp * bell(t, event.freq, event.timbre, event.dur / SR)
+    return event.amp * _pulse_signal(event, t, abs_offset)
+
+
+def _render_events(
+    block_start: int,
+    n: int,
+    events: list[Event],
+    cursor: int,
+) -> tuple[np.ndarray, int]:
+    out = np.zeros(n, dtype=np.float64)
+    end = block_start + n
+    while cursor < len(events) and events[cursor].start + events[cursor].dur <= block_start:
+        cursor += 1
+    j = cursor
+    while j < len(events) and events[j].start < end:
+        event = events[j]
+        lo = max(0, block_start - event.start)
+        hi = min(event.dur, end - event.start)
+        if hi > lo:
+            t = (lo + np.arange(hi - lo, dtype=np.float64)) / SR
+            at = event.start + lo - block_start
+            out[at:at + (hi - lo)] += _synth_event(event, t, event.start + lo)
+        j += 1
+    return out, cursor
+
+
+# ---------------------------------------------------------------------------
+# Stem generators
+# ---------------------------------------------------------------------------
+
+
+def _drone_blocks(scene: Scene, total_frames: int, seed: int, lfos: dict[str, float]):
+    rng = np.random.default_rng(np.random.SeedSequence([int(seed), STEM_SEEDS["drone"]]))
+    voices = [(p, d) for p in scene.drone_partials for d in scene.drone_detune_cents]
+    phases = rng.uniform(0.0, 1.0, size=(len(voices), 2))
+    low = StreamingSOS(lowpass_sos(scene.drone_lowpass_hz, order=2))
+
+    for start, n in block_ranges(total_frames):
+        sig = np.zeros(n, dtype=np.float64)
+        for i, ((interval, gain), cents) in enumerate(voices):
+            freq = hz(scene.root + interval) * 2.0 ** (cents / 1200.0)
+            sig += gain * (
+                osc_sin(freq, start, n, phases[i, 0])
+                + 0.25 * osc_sin(2.0 * freq, start, n, phases[i, 1])
+            )
+        sig /= 3.0
+        breath = 0.55 + 0.45 * lfo(lfos["breathe_hz"], start, n, scene.breathe_phase)
+        sig *= breath
+        yield low.process(sig).astype(np.float32)
+
+
+def _air_blocks(scene: Scene, total_frames: int, seed: int, lfos: dict[str, float]):
+    rng = np.random.default_rng(np.random.SeedSequence([int(seed), STEM_SEEDS["air"]]))
+    pink = PinkNoise()
+    band = StreamingSOS(bandpass_sos(*scene.air_band_hz, order=2))
+
+    for start, n in block_ranges(total_frames):
+        white = rng.normal(0.0, 1.0, n)
+        shaped = band.process(pink.process(white))
+        move = 0.35 + 0.65 * lfo(lfos["air_hz"], start, n, scene.air_phase)
+        yield (shaped * move * 0.5).astype(np.float32)
+
+
+def _event_blocks(scene: Scene, total_frames: int, seed: int, stem: str):
+    stream = STEM_SEEDS[stem]
+    rng = np.random.default_rng(np.random.SeedSequence([int(seed), stream]))
+    if stem == "bells":
+        events = schedule_bells(scene, total_frames, rng)
+    elif stem == "pulse":
+        events = schedule_pulses(scene, total_frames, rng)
+    else:
+        raise ValueError(stem)
+    cursor = 0
+    for start, n in block_ranges(total_frames):
+        block, cursor = _render_events(start, n, events, cursor)
+        yield block.astype(np.float32)
+
+
+def generate_stem_blocks(
+    scene: Scene,
+    stem: str,
+    total_frames: int,
+    seed: int,
+    loop_seconds: float,
+):
+    """Yield the raw (pre-normalisation) stem, one block at a time."""
+    lfos = scene.resolve_lfos(loop_seconds)
+    if stem == "drone":
+        yield from _drone_blocks(scene, total_frames, seed, lfos)
+    elif stem == "air":
+        yield from _air_blocks(scene, total_frames, seed, lfos)
+    elif stem in ("bells", "pulse"):
+        yield from _event_blocks(scene, total_frames, seed, stem)
+    else:
+        raise ValueError(f"unknown stem {stem!r}")

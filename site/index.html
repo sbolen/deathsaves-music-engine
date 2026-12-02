@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeathSaves.rip — Ambient music for the table</title>
+  <meta name="description" content="Loop-safe tabletop ambience and mechanic-triggered stingers. Four stems per scene, fully synthesized, no samples and no Content ID claims.">
+  <meta property="og:title" content="DeathSaves.rip — Ambient music for the table">
+  <meta property="og:description" content="Loop-safe scenes, four stems each, and stingers that fire on the dice. Fully synthesized.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="DeathSaves.rip home">DeathSaves<span>.rip</span></a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#scenes">Scenes</a>
+      <a href="#stems">Stems</a>
+      <a href="#stingers">Stingers</a>
+      <a href="#build">Build</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <p class="eyebrow">Procedural tabletop ambience</p>
+        <h1>Music for the table.<br><em>Not a loop pack.</em></h1>
+        <p class="lede">
+          Loop-safe scenes, four stems each, and stingers that fire on the dice.
+          Every sound is synthesized from oscillators and noise — no samples, no
+          models, no Content ID claims.
+        </p>
+        <div class="hero-actions">
+          <button class="button primary" id="hero-play" type="button">
+            <span class="icon" aria-hidden="true">▶</span> Play the dungeon
+          </button>
+          <a class="button ghost" href="#stems">Hear the stems</a>
+        </div>
+        <ul class="proof-list" aria-label="Engine facts">
+          <li><strong>6</strong> scenes</li>
+          <li><strong>4</strong> loop-safe stems each</li>
+          <li><strong>6</strong> stingers</li>
+          <li><strong>0</strong> samples</li>
+        </ul>
+      </div>
+
+      <aside class="hero-card" aria-label="How it works">
+        <div class="card-glyph" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2>One shared engine</h2>
+        <p>
+          Each scene is a parameter set: root and scale, drone partials, LFO
+          periods, breath, bell density, percussion, spectral tilt, and space.
+          The renderer is the same for a 60-second preview and a two-hour bed.
+        </p>
+        <dl class="mini-stats">
+          <div><dt>Loop fold</dt><dd>6 s equal-power</dd></div>
+          <div><dt>Speech band</dt><dd>rolled off by scene</dd></div>
+          <div><dt>Master</dt><dd>−0.9 dBFS ceiling</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="section" id="scenes">
+      <div class="section-head">
+        <p class="eyebrow">01 — Scenes</p>
+        <h2>Pick a place. It keeps going.</h2>
+        <p class="section-lede">
+          Every scene loops without a seam, and every scene exports the same four
+          stems. Press play, then leave it alone for an hour.
+        </p>
+      </div>
+      <div class="scene-grid" id="scene-grid" aria-live="polite">
+        <p class="loading">Loading scenes…</p>
+      </div>
+    </section>
+
+    <section class="section stems-section" id="stems">
+      <div class="section-head">
+        <p class="eyebrow">02 — Stems</p>
+        <h2>Crossfade the table.</h2>
+        <p class="section-lede">
+          The dungeon renders as four loop-safe stems. Pull the heartbeat down
+          when the party is safe, bring the bells up when they are not. This is
+          the same mix Foundry and Roll20 get, running in the browser.
+        </p>
+      </div>
+
+      <div class="stem-mixer" id="stem-mixer">
+        <div class="mixer-head">
+          <div>
+            <h3>Dungeon — 30 s stem preview</h3>
+            <p class="muted" id="stem-status">Loads on first play. The stems are individually loop-safe.</p>
+          </div>
+          <button class="button primary" id="stem-toggle" type="button" aria-pressed="false">
+            <span class="icon" aria-hidden="true">▶</span> Start stems
+          </button>
+        </div>
+        <div class="stem-rows" id="stem-rows">
+          <div class="stem-row" data-stem="drone">
+            <span class="stem-name">Drone</span>
+            <span class="stem-note">root + fifth, breathing</span>
+            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Drone level">
+            <button class="mute" type="button" aria-pressed="false" aria-label="Mute drone">M</button>
+          </div>
+          <div class="stem-row" data-stem="air">
+            <span class="stem-name">Air</span>
+            <span class="stem-note">wind / room / fire</span>
+            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Air level">
+            <button class="mute" type="button" aria-pressed="false" aria-label="Mute air">M</button>
+          </div>
+          <div class="stem-row" data-stem="bells">
+            <span class="stem-name">Bells</span>
+            <span class="stem-note">scale-locked events</span>
+            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Bell level">
+            <button class="mute" type="button" aria-pressed="false" aria-label="Mute bells">M</button>
+          </div>
+          <div class="stem-row" data-stem="pulse">
+            <span class="stem-name">Pulse</span>
+            <span class="stem-note">heartbeat, jittered</span>
+            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Pulse level">
+            <button class="mute" type="button" aria-pressed="false" aria-label="Mute pulse">M</button>
+          </div>
+        </div>
+        <p class="mixer-foot">
+          Master <input class="slider master" id="stem-master" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Stem master level">
+          <span class="muted" id="stem-hint">Start the stems, then move a fader.</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="stingers">
+      <div class="section-head">
+        <p class="eyebrow">03 — Stingers</p>
+        <h2>Hit the moment, not a playlist.</h2>
+        <p class="section-lede">
+          Short one-shots keyed to table events, in the same tuning as the bed.
+          Drop them on a hotkey and let the dice do the talking.
+        </p>
+      </div>
+      <div class="stinger-grid" id="stinger-grid" aria-live="polite">
+        <p class="loading">Loading stingers…</p>
+      </div>
+    </section>
+
+    <section class="section build-section" id="build">
+      <div class="section-head">
+        <p class="eyebrow">04 — Build</p>
+        <h2>Your table, your length.</h2>
+        <p class="section-lede">
+          The engine is a Python package. Render a preview, a ten-minute YouTube
+          loop, or a two-hour stream bed. Long renders stream to disk in blocks,
+          so memory stays flat.
+        </p>
+      </div>
+
+      <div class="build-grid">
+        <div class="code-card">
+          <div class="code-head"><span>shell</span><span>DeathSaves.rip engine</span></div>
+          <pre><code><span class="c"># install once</span>
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+<span class="c"># every scene, ten minutes, stems + stingers</span>
+.venv/bin/python dungeon_ambience.py \
+  --all --length 10m --stingers --mp3 --out renders
+
+<span class="c"># a two-hour combat bed, mix only</span>
+.venv/bin/python dungeon_ambience.py \
+  --scene combat --length 2h --no-stems
+
+<span class="c"># regenerate a published track byte-for-byte</span>
+.venv/bin/python dungeon_ambience.py \
+  --scene dungeon --length 58 --seed 11</code></pre>
+        </div>
+
+        <div class="build-notes">
+          <article>
+            <h3>Seeded</h3>
+            <p>Same scene, seed, and length produce byte-identical WAVs. A published track can be rebuilt after a tweak.</p>
+          </article>
+          <article>
+            <h3>Stem-separated</h3>
+            <p><code>sum(stems) == mix</code> within 16-bit rounding. Every stem is loop-safe and reverb-matched on its own.</p>
+          </article>
+          <article>
+            <h3>Speech-aware</h3>
+            <p>Five scenes roll off hard above 2 kHz so a DM can talk over them. Combat is the deliberate bright exception.</p>
+          </article>
+          <article>
+            <h3>Clean licensing</h3>
+            <p>Oscillators and noise only. No sample libraries, no ML models, no third-party audio. Nothing to claim.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>
+      <span class="wordmark small">DeathSaves<span>.rip</span></span>
+      <p>Procedural ambience for the table. Built with numpy and scipy.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#scenes">Scenes</a>
+      <a href="#stems">Stems</a>
+      <a href="#stingers">Stingers</a>
+      <a href="#build">Build</a>
+    </div>
+  </footer>
+
+  <div class="player-bar" id="player-bar" hidden>
+    <button class="player-toggle" id="bed-toggle" type="button" aria-label="Play or pause">▶</button>
+    <div class="player-track">
+      <strong id="bed-title">Dungeon</strong>
+      <span id="bed-meta">D2 Phrygian · loop-safe</span>
+    </div>
+    <div class="player-seek">
+      <input class="slider" id="bed-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
+      <span id="bed-time">0:00</span>
+    </div>
+    <label class="volume-label">
+      <span aria-hidden="true">Vol</span>
+      <input class="slider" id="bed-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+    </label>
+  </div>
+
+  <noscript>
+    <p class="noscript">This player needs JavaScript. The audio files and the engine work without it.</p>
+  </noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>

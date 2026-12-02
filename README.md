@@ -1,0 +1,291 @@
+# DeathSaves.rip — music engine handoff
+
+Procedural, loop-safe tabletop ambience. Everything is synthesized from
+oscillators and noise: no sample libraries, no ML models, no third-party audio.
+That is a licensing feature, not just an implementation detail — nothing here can
+trigger a Content ID claim.
+
+## What exists
+
+| File / directory | What it does |
+|---|---|
+| `deathsaves/` | The engine: scenes, block generators, streaming renderer, reverb, stem export, stingers, CLI. |
+| `dungeon_ambience.py` | Back-compat entry point. `python3 dungeon_ambience.py` renders the 58 s dungeon loop. |
+| `synth_sketch.py` | First proof: 25 s lo-fi piece, Fmaj7–Dm7–B♭maj7–C at 84 BPM. Fixed composition, not parameterized. Historical reference only. |
+| `deathsaves_dungeon_loop.mp3` | Rendered demo from the dungeon scene. |
+| `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
+| `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons. |
+| `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
+
+## Quick start
+
+```
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+# the historical command still works: 58 s dungeon loop + stems
+.venv/bin/python dungeon_ambience.py
+
+# every scene at 10 minutes, plus the stinger library and MP3 previews
+.venv/bin/python dungeon_ambience.py --all --length 10m --mp3 --out renders
+
+# 2-hour combat bed, no stems, no MP3
+.venv/bin/python dungeon_ambience.py --scene combat --length 2h --no-stems
+
+# see what is available
+.venv/bin/python dungeon_ambience.py --list
+```
+
+`--length` is the **loop length** in seconds. Accepts `58`, `58s`, `10m`, `2h`.
+The renderer generates `length + 6 s`, folds the tail over the head, and trims,
+so the delivered file is exactly `length` seconds. Minimum length is 12 s.
+
+## Scenes
+
+One engine, six parameter sets. Root/scale, drone partials, LFO periods, air
+band, bell timbre/density, pulse pattern, spectral tilt, reverb, and per-stem RMS
+targets all live in `deathsaves/scenes.py`.
+
+| Scene | Root / scale | Tilt | Rhythm | Character |
+|---|---|---|---|---|
+| `dungeon` | D2 Phrygian | 2.0 kHz, 4th order | slow heartbeat | Cold stone, distant bells. Built to sit under a DM's voice. |
+| `tavern` | G2 Mixolydian | 2.2 kHz, 4th order | foot stomp + wood click | Warm room, low fire, the odd plucked string. |
+| `night_travel` | E2 Dorian | 1.8 kHz, 4th order | walking hoof | Wide wind, a chime far off the path. |
+| `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
+| `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
+| `combat` | F2 Aeolian | 7.0 kHz, 2nd order | war drums | Driving drums, brighter metal — the deliberate speech-band exception. |
+
+Every scene renders four stable stems:
+
+| Stem | Contents |
+|---|---|
+| `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
+| `air` | Pink noise through a scene-specific band, gusting LFO. |
+| `bells` | Poisson-scheduled bells / plucks / chimes / gongs / clangs from the scene scale. |
+| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, or war drums. |
+
+## Output layout
+
+```
+renders/
+  dungeon/
+    mix.wav                 # 16-bit stereo, loop-safe, loudness-normalised
+    stems/
+      drone.wav             # same processing as the mix; sum(stems) == mix
+      air.wav
+      bells.wav
+      pulse.wav
+    manifest.json           # scene parameters, seed, LFO cycles, constraint notes
+  tavern/
+    ...
+  stingers/
+    nat20.wav
+    crit_fail.wav
+    failed_death_save.wav
+    boss_reveal.wav
+    party_wipe.wav
+    level_up.wav
+    manifest.json
+  manifest.json             # site-friendly index of everything rendered
+```
+
+Stems are individually loop-safe and reverb-matched. That is what lets a DM
+crossfade percussion in and out in Foundry / Roll20 without a seam or a level
+jump. Because reverb and tilt are linear, per-stem processing preserves
+`sum(stems) == mix` (within 16-bit rounding, verified by the test suite).
+
+## Stinger library
+
+Short one-shots for table events, 1–4 s, peak-normalised to −0.9 dBFS so they cut
+through a bed. All pitched material is generated through the scene's scale;
+the default is the dungeon's D Phrygian.
+
+| Stinger | Length | Event | Musical idea |
+|---|---|---|---|
+| `nat20` | 1.8 s | Natural 20 | Rising D–F–A–D arpeggio, bright bell, short riser. |
+| `crit_fail` | 1.7 s | Critical failure | Sour ♭2 descent, detuned brass, low thud. |
+| `failed_death_save` | 2.6 s | Failed death save | Slowing heartbeat, low minor-second gong cluster. |
+| `boss_reveal` | 3.6 s | Boss reveal | Sub swell, stacked brass against the ♭2, deep gong and timpani. |
+| `party_wipe` | 4.0 s | Party wipe | Descending Phrygian bell line into a low gong. |
+| `level_up` | 2.5 s | Level up | Ascending Dm7 bell arpeggio over a warm fifth. |
+
+`--tune-to <scene>` renders the library in that scene's root/scale, so a combat
+table can have combat-keyed stingers.
+
+## Non-obvious constraints — do not "simplify" these away
+
+1. **Seamless loop by crossfade, not by fade-out.** Render `length + XFADE`,
+   then fold the tail back over the head with an equal-power crossfade and trim.
+   A fade-out/fade-in pair produces an audible dip every cycle, which is the
+   single most common failure in ambient loop packs.
+2. **Per-stem RMS targets, not per-stem gain guesses.** Mixing by ear on
+   generated material fails: a pink-noise pad can measure 40 dB below a drone
+   and still look correctly scaled in the code. `rms_gain()` / `to_rms_gain()`
+   in `deathsaves/dsp.py` normalises each stem to a target dBFS before summing.
+3. **Keep energy out of 2–8 kHz.** That band is where human speech sits. The
+   dungeon mix rolls off hard above 2 kHz so a DM can talk over it. Combat
+   scenes are the exception and should be mixed brighter.
+4. **Vary the modulator periods against the loop length.** The drone breathes at
+   1/21 Hz and the wind moves at 1/17 Hz; neither divides the loop cleanly, so
+   cycles don't line up audibly. Integer-ratio LFOs make a loop sound mechanical.
+5. **Reverb before the loop fold.** Convolution tail has to be inside the
+   crossfaded region, otherwise the loop point eats a reverb tail and clicks.
+
+### Where each one lives now
+
+1. `render.py::_process_stem` folds with `dsp.equal_power_crossfade` and
+   `xfade = 6 s`; `render.validate_length` keeps the loop body longer than the
+   fold. The seam test checks the step across the loop point against normal
+   sample-to-sample motion.
+2. `dsp.rms_gain` / `to_rms_gain` measure each raw stem; `Scene.stem_targets`
+   sets the per-stem dBFS targets. The master aims at the power sum of those
+   targets, then clamps at a −0.9 dBFS peak ceiling. A 60 s preview and a 2 h
+   bed therefore aim at the same loudness; the ceiling can pull an unusually
+   peaky long render down a few dB rather than let it clip.
+3. `Scene.tilt_hz` / `tilt_order`: 1.7–2.3 kHz, 4th order for the five ambient
+   scenes; 7 kHz, 2nd order for combat. The test compares absolute 2–8 kHz band
+   level, not just a ratio.
+4. `Scene.resolve_lfos()` calls `dsp.resolve_lfo_rate()`, which nudges any rate
+   that lands within 0.065 of an integer cycle to `integer + 0.37` cycles.
+   The test sweeps every scene at 20 s, 58 s, 60 s, 90 s, 10 min, 1 h, and 2 h.
+5. `render.py::_process_stem` runs the streaming convolver, then the tilt, then
+   the fold. The test puts an impulse at the end of the loop body and checks
+   that its reverb blooms into the head of the folded loop.
+
+## Streaming, memory, and disk
+
+Memory is the constraint on the box (3.7 GB total), not disk. Each stem is
+rendered in two passes:
+
+1. Generate the raw stem block by block into a float32 scratch file and measure
+   its sum of squares.
+2. Re-read the scratch file block by block, apply the RMS gain, streaming
+   convolution reverb, spectral tilt, and loop fold. The folded result is
+   rewritten in place and truncated to the loop length.
+3. After all stems exist, one block-wise pass measures the peak and RMS of the
+   sum, then the mix and stems are written as 16-bit WAV blocks.
+
+No stage allocates a full-length buffer. A 10-minute render peaks around
+**160 MB RSS** including the Python/numpy/scipy interpreter (the test asserts
+under 400 MB); a 2-hour combat render (mix only) completed in **204 s at
+120 MB RSS** and wrote exactly 7200.0 s of stereo audio. Scratch disk is the
+trade: about 1.3 GB per stem per 2 hours of float32 mono, plus the delivered
+WAVs. Use `--temp-dir` to put scratch on a larger volume.
+
+## Reproducibility
+
+Same scene + same seed + same length produces byte-identical WAVs. The test
+renders twice and compares SHA-256 of the mix and every stem. Length is part of
+the input because the fold and the loudness target depend on it: a 60 s render
+is not a prefix of a 2 h render.
+
+Noise is split into stable per-stem streams (`STEM_SEEDS`), the reverb IR has
+its own stream, and transient noise is a hash of the absolute sample index. That
+last part is what makes an event that crosses a block boundary sample-identical
+to one that does not.
+
+## CLI reference
+
+```
+python3 dungeon_ambience.py [options]
+
+  --scene NAME        dungeon | tavern | night_travel | camp | boss_lair | combat | all
+  --length DUR        loop length in seconds, or 10m / 2h (default 58)
+  --seed N            reproducibility seed (default 11)
+  --out DIR           output directory (default renders)
+  --no-stems          write only mix.wav
+  --stingers          also render the stinger library
+  --only-stingers     skip scenes
+  --all               every scene plus stingers
+  --tune-to SCENE     root/scale for the stinger library (default dungeon)
+  --mp3               also transcode mixes and stingers (stems stay WAV)
+  --temp-dir DIR      scratch directory for streaming renders
+  --list              list scenes and stingers
+  --version
+```
+
+Run as a module with `python3 -m deathsaves ...` if you prefer.
+
+## Tests
+
+```
+.venv/bin/python -m unittest discover -v
+```
+
+The suite covers all five constraints, `sum(stems) == mix`, stinger duration /
+scale / determinism, byte-identical re-renders, and a 10-minute render under
+400 MB RSS. The memory test takes about 35 s; the rest takes about 10 s.
+
+## Website
+
+`site/` is a static player that reads `site/audio/manifest.json`. It has:
+
+- one mix per scene, with a play/pause and a volume slider;
+- a four-stem crossfader for the dungeon preview, loaded through the Web Audio
+  API and started from the same clock so the stems stay in sync;
+- one button per stinger, designed for a DM to hit from a tablet;
+- the constraint and licensing story, because that is the differentiator.
+
+Build the audio and serve it locally:
+
+```
+./scripts/build_site_audio.sh     # or: make site
+python3 -m http.server -d site 8000
+# open http://localhost:8000/
+```
+
+`build_site_audio.sh` renders 60 s mixes, the stinger library, and a separate
+30 s dungeon stem set for the crossfader, then trims the manifest and removes
+the large WAV intermediates. Deploy `site/` to DeathSaves.rip (Cloudflare Pages,
+GitHub Pages, Netlify — it is plain static files). See `site/README.md` for the
+player-specific notes.
+
+## Interpreter gotcha
+
+Use the project venv on this machine. `python3` from the OS does not have
+numpy/scipy:
+
+```
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python dungeon_ambience.py
+```
+
+The original Linux handoff used the Hermes bundled interpreter because the
+system `python3` lacked numpy:
+
+```
+/root/.hermes/tools/python-3.14.9+20261021-linux-x64/bin/python3 -m pip install numpy scipy
+/root/.hermes/tools/python-3.14.9+20261021-linux-x64/bin/python3 dungeon_ambience.py
+```
+
+MP3 export uses system `ffmpeg` (`libmp3lame`). If ffmpeg is missing, `--mp3`
+warns and keeps the WAVs.
+
+## Build-out spec — status
+
+1. **Scene presets** — done. Six presets over one engine in `scenes.py`.
+2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
+3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
+4. **Stinger library** — done. Six one-shots tuned to the dungeon scale.
+5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
+
+Still owner decisions, not engine work:
+
+- **Licensing.** The code and renders need an explicit license before publishing
+  (suggested: MIT for code, CC0 for rendered audio). The synthesis has no
+  third-party samples, so either is clean.
+- **Hosting/CDN.** The site is static; audio should go behind a CDN with range
+  requests. MP3 previews are small; WAV stem packs are the large downloads.
+- **Loudness.** Mixes aim at each scene's target (about −17 to −21 dBFS RMS)
+  with a −0.9 dBFS peak ceiling. Long, peaky material can land a few dB under
+  target when the ceiling wins — the 2-hour combat test is the extreme case. If
+  exact parity matters, add a linked limiter (the stem set makes that
+  straightforward) or normalise in the player. Re-check the stinger/bed balance
+  if the site streams through a loudness-normalising player.
+
+## Product notes
+
+The ambience market is commoditized. The differentiation is (a) mechanic-triggered
+stingers, (b) stems for VTT integration, (c) fully original synthesis with clean
+licensing for streamers who monetize.

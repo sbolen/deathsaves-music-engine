@@ -1,0 +1,273 @@
+"""Short mechanic-triggered one-shots, tuned to the dungeon's scale.
+
+Stingers are the brand: nat 20, crit fail, failed death save, boss reveal,
+party wipe, level up.  They are 1-4 s, fully synthesized, and every pitched
+note goes through ``note_midi`` against the same Phrygian scale as the dungeon
+(or whichever scene you ask the CLI to tune them to).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+from . import SAMPLE_RATE, __version__
+from .dsp import frame_count, hz
+from .instruments import bell, brass, noise_hit, pad, riser, thump
+from .reverb import make_ir, reverb_full
+from .scenes import DUNGEON_ROOT, DUNGEON_SCALE, DUNGEON_SCALE_NAME, note_midi
+from .wavio import WavWriter
+
+SR = SAMPLE_RATE
+
+
+def note_hz(root: int, scale: tuple[int, ...], degree: int, octave: int = 0) -> float:
+    return hz(note_midi(root, scale, degree, octave))
+
+
+def _buf(duration: float) -> np.ndarray:
+    return np.zeros(frame_count(duration), dtype=np.float64)
+
+
+def _add(buf: np.ndarray, sig: np.ndarray, at_s: float, amp: float = 1.0) -> None:
+    i = max(0, int(round(at_s * SR)))
+    if i >= len(buf):
+        return
+    n = min(len(sig), len(buf) - i)
+    if n > 0:
+        buf[i:i + n] += np.asarray(sig[:n], dtype=np.float64) * amp
+
+
+def _t(seconds: float) -> np.ndarray:
+    return np.arange(frame_count(seconds), dtype=np.float64) / SR
+
+
+# ---------------------------------------------------------------------------
+# Builders
+# ---------------------------------------------------------------------------
+
+
+def _nat20(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.8)
+    # D4 - F4 - A4 - D5, a rising open arpeggio.  Degree 7 is the octave.
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.3), f, "bell", 1.3), 0.03 + 0.105 * i, 0.55)
+    # A high shimmer and a short bright riser make the moment feel like a win.
+    _add(out, bell(_t(0.95), note_hz(root, scale, 0, 4), "chime", 0.95), 0.46, 0.24)
+    _add(out, riser(_t(0.5), 0.5, seed=seed, offset=0), 0.0, 0.22)
+    _add(out, pad(_t(1.35), note_hz(root, scale, 0, 1), 1.35, attack=0.01, release=0.7), 0.0, 0.22)
+    return out
+
+
+def _crit_fail(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.7)
+    # The b2 is the sour note: D4 -> Eb4 -> A3, all bending downward.
+    line = ((0, 2, 0.00, -70.0), (1, 2, 0.24, -150.0), (4, 1, 0.54, -260.0))
+    for degree, octave, at, bend in line:
+        f = note_hz(root, scale, degree, octave)
+        _add(out, brass(_t(0.9), f, 0.9, bright=0.5, attack=0.01, release=0.45, bend_cents=bend), at, 0.45)
+    _add(out, thump(_t(0.9), 150.0, 38.0, decay=7.0, sweep=10.0), 0.0, 0.8)
+    _add(out, noise_hit(_t(0.20), decay=22.0, seed=seed, offset=17), 0.03, 0.45)
+    _add(out, bell(_t(1.1), note_hz(root, scale, 1, 1), "gong", 1.1), 0.30, 0.30)
+    return out
+
+
+def _failed_death_save(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    # A heartbeat that slows and fades, then a low minor-second cluster.
+    for at, amp in ((0.05, 1.0), (0.50, 0.85), (1.35, 0.62)):
+        _add(out, thump(_t(0.85), 68.0, 32.0, decay=6.0, sweep=8.0), at, 0.85 * amp)
+    for degree in (0, 1):
+        _add(out, bell(_t(1.7), note_hz(root, scale, degree, 1), "gong", 1.7), 0.52, 0.42)
+    _add(out, pad(_t(2.3), note_hz(root, scale, 0, 0), 2.3, attack=0.25, release=1.1), 0.0, 0.22)
+    _add(out, noise_hit(_t(0.6), decay=4.0, seed=seed, offset=71, bright=False), 1.2, 0.10)
+    return out
+
+
+def _boss_reveal(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.6)
+    # Sub swell, then a stacked brass chord with the b2 grinding against D.
+    _add(out, pad(_t(2.8), note_hz(root, scale, 0, -1), 2.8, attack=0.85, release=0.8), 0.0, 0.48)
+    for i, (degree, octave) in enumerate(((0, 0), (4, 0), (0, 1), (1, 1))):
+        _add(
+            out,
+            brass(_t(2.0), note_hz(root, scale, degree, octave), 2.0,
+                  bright=0.58, attack=0.22, release=0.65),
+            0.35 + 0.05 * i,
+            0.26,
+        )
+    _add(out, bell(_t(2.2), note_hz(root, scale, 0, 1), "gong", 2.2), 0.62, 0.62)
+    _add(out, thump(_t(1.5), 78.0, 30.0, decay=1.7, sweep=3.0), 0.66, 0.85)
+    _add(out, riser(_t(0.65), 0.65, seed=seed, offset=131), 0.0, 0.20)
+    return out
+
+
+def _party_wipe(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(4.0)
+    # A descending Phrygian line: D5 down to D4.
+    line = ((7, 2), (6, 2), (5, 2), (4, 2), (3, 2), (2, 2), (1, 2), (0, 2))
+    for i, (degree, octave) in enumerate(line):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.7), f, "bell", 1.7), 0.05 + 0.30 * i, 0.48 - 0.022 * i)
+    _add(out, pad(_t(3.4), note_hz(root, scale, 0, 1), 3.4, attack=0.5, release=1.3), 0.0, 0.26)
+    _add(out, bell(_t(1.8), note_hz(root, scale, 0, 0), "gong", 1.8), 2.25, 0.55)
+    _add(out, noise_hit(_t(1.2), decay=3.0, seed=seed, offset=211, bright=False), 2.2, 0.08)
+    return out
+
+
+def _level_up(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.5)
+    # D4 - F4 - A4 - C5 - D5: a Dm7 arpeggio, entirely inside Phrygian.
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (6, 2), (7, 2))):
+        f = note_hz(root, scale, degree, octave)
+        _add(out, bell(_t(1.2), f, "bell", 1.2), 0.02 + 0.10 * i, 0.46)
+    _add(out, pad(_t(1.9), note_hz(root, scale, 0, 1), 1.9, attack=0.12, release=0.9), 0.0, 0.30)
+    _add(out, pad(_t(1.9), note_hz(root, scale, 4, 1), 1.9, attack=0.18, release=0.9), 0.0, 0.20)
+    _add(out, bell(_t(1.1), note_hz(root, scale, 0, 4), "chime", 1.1), 0.55, 0.22)
+    _add(out, riser(_t(0.45), 0.45, seed=seed, offset=307), 0.0, 0.16)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Registry / rendering
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StingerSpec:
+    name: str
+    event: str
+    description: str
+    duration_s: float
+    degrees: tuple[int, ...]
+    build: Callable[[int, tuple[int, ...], int], np.ndarray]
+
+
+STINGERS: dict[str, StingerSpec] = {
+    "nat20": StingerSpec(
+        "nat20", "Natural 20",
+        "Rising Dm arpeggio, bright bell, short riser.",
+        1.8, (0, 2, 4, 6, 7), _nat20,
+    ),
+    "crit_fail": StingerSpec(
+        "crit_fail", "Critical failure",
+        "Sour b2 descent, detuned brass, low thud.",
+        1.7, (0, 1, 4), _crit_fail,
+    ),
+    "failed_death_save": StingerSpec(
+        "failed_death_save", "Failed death save",
+        "Slowing heartbeat and a low minor-second gong cluster.",
+        2.6, (0, 1), _failed_death_save,
+    ),
+    "boss_reveal": StingerSpec(
+        "boss_reveal", "Boss reveal",
+        "Sub swell, stacked brass against the b2, deep gong and timpani.",
+        3.6, (0, 1, 4), _boss_reveal,
+    ),
+    "party_wipe": StingerSpec(
+        "party_wipe", "Party wipe",
+        "Descending Phrygian bell line into a low gong.",
+        4.0, (0, 1, 2, 3, 4, 5, 6, 7), _party_wipe,
+    ),
+    "level_up": StingerSpec(
+        "level_up", "Level up",
+        "Ascending Dm7 bell arpeggio over a warm fifth.",
+        2.5, (0, 2, 4, 6, 7), _level_up,
+    ),
+}
+
+
+def build_stinger(
+    name: str,
+    *,
+    root: int = DUNGEON_ROOT,
+    scale: tuple[int, ...] = DUNGEON_SCALE,
+    seed: int = 11,
+    reverb_decay_s: float = 3.4,
+    reverb_wet: float = 0.38,
+) -> np.ndarray:
+    """Build one stinger as a stereo float array at -0.9 dBFS peak."""
+    spec = STINGERS[name]
+    mono = spec.build(int(root), tuple(scale), int(seed))
+    ir = make_ir(seed, reverb_decay_s)
+    mono = reverb_full(mono, ir, reverb_wet)
+    mono -= float(np.mean(mono))
+
+    # Trim/pad to the declared duration and fade the very end so one-shots
+    # never click when triggered by a VTT hotkey.
+    n = frame_count(spec.duration_s)
+    if len(mono) < n:
+        mono = np.pad(mono, (0, n - len(mono)))
+    else:
+        mono = mono[:n]
+    fade = min(n, frame_count(0.04))
+    if fade > 1:
+        mono[-fade:] *= np.linspace(1.0, 0.0, fade) ** 1.5
+
+    delay = frame_count(0.011)
+    right = np.concatenate((np.zeros(delay), mono[:-delay])) if delay else mono.copy()
+    left = mono
+    stereo = np.stack([left, 0.78 * left + 0.22 * right], axis=1)
+    peak = float(np.max(np.abs(stereo)))
+    if peak > 0:
+        stereo *= 0.9 / peak
+    return stereo
+
+
+def render_stinger(
+    name: str,
+    out_dir: str | Path,
+    *,
+    root: int = DUNGEON_ROOT,
+    scale: tuple[int, ...] = DUNGEON_SCALE,
+    seed: int = 11,
+) -> Path:
+    stereo = build_stinger(name, root=root, scale=scale, seed=seed)
+    path = Path(out_dir) / f"{name}.wav"
+    with WavWriter(path, channels=2) as writer:
+        writer.write(stereo[:, 0], stereo[:, 1])
+    return path
+
+
+def render_stinger_library(
+    out_dir: str | Path,
+    *,
+    root: int = DUNGEON_ROOT,
+    scale: tuple[int, ...] = DUNGEON_SCALE,
+    scale_name: str = DUNGEON_SCALE_NAME,
+    seed: int = 11,
+    verbose: bool = True,
+) -> dict:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for name, spec in STINGERS.items():
+        path = render_stinger(name, out_dir, root=root, scale=scale, seed=seed)
+        entries.append(
+            {
+                "name": name,
+                "event": spec.event,
+                "description": spec.description,
+                "duration_seconds": spec.duration_s,
+                "scale_degrees": list(spec.degrees),
+                "file": path.name,
+            }
+        )
+        if verbose:
+            print(f"  stinger {name:<18} {spec.duration_s:.1f}s -> {path}", flush=True)
+    manifest = {
+        "generator": "DeathSaves.rip music engine",
+        "version": __version__,
+        "sample_rate": SR,
+        "seed": int(seed),
+        "root_midi": int(root),
+        "scale": scale_name,
+        "scale_intervals": list(scale),
+        "stingers": entries,
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest

@@ -1,0 +1,201 @@
+"""Constraint tests for the DeathSaves.rip engine.
+
+These are regression tests for the five non-obvious constraints in README.md.
+Each one exists because the naive implementation was a real bug.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from deathsaves import SAMPLE_RATE, XFADE_SECONDS
+from deathsaves.dsp import equal_power_crossfade, resolve_lfo_rate, to_rms_gain
+from deathsaves.render import render_scene
+from deathsaves.reverb import StreamingConvolver, make_ir
+from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
+from deathsaves.stingers import STINGERS, build_stinger
+from deathsaves.wavio import read_wav_stereo
+
+SR = SAMPLE_RATE
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _band_dbfs(x: np.ndarray, lo: float, hi: float) -> float:
+    """Absolute RMS level of a frequency band, in dBFS."""
+    x = np.asarray(x, dtype=np.float64)
+    window = np.hanning(len(x))
+    spec = np.fft.rfft(x * window)
+    freqs = np.fft.rfftfreq(len(x), 1.0 / SR)
+    band = np.sum(np.abs(spec[(freqs >= lo) & (freqs <= hi)]) ** 2)
+    total = np.sum(np.abs(spec) ** 2)
+    if total <= 0:
+        return -120.0
+    return float(20.0 * np.log10(np.sqrt(np.mean(x * x)) * np.sqrt(band / total) + 1e-15))
+
+
+class RenderedScene(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="deathsaves-test-"))
+        cls.length = 20.0
+        cls.result = render_scene(
+            "dungeon", cls.length, seed=11, out_dir=cls.tmp / "dungeon", verbose=False
+        )
+        cls.mix = read_wav_stereo(cls.result.mix_path)
+        cls.stems = {
+            name: read_wav_stereo(path)
+            for name, path in cls.result.stem_paths.items()
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    # -- constraint 1 -------------------------------------------------------
+    def test_length_and_files(self):
+        self.assertEqual(len(self.mix), int(self.length * SR))
+        self.assertTrue(self.result.manifest_path.exists())
+        self.assertEqual(set(self.stems), {"drone", "air", "bells", "pulse"})
+        manifest = json.loads(self.result.manifest_path.read_text())
+        for key in ("constraints", "scene", "lfo_cycles", "mix_target_dbfs"):
+            self.assertIn(key, manifest)
+
+    def test_loop_seam_is_continuous(self):
+        """The fold must join the tail to the head, not fade out and in."""
+        for ch in range(2):
+            diff = np.abs(np.diff(self.mix[:, ch]))
+            seam = abs(float(self.mix[0, ch] - self.mix[-1, ch]))
+            interior = float(np.sqrt(np.mean(diff * diff)))
+            # A fade-out/fade-in would leave a large step at the seam; a real
+            # fold leaves a step no bigger than normal sample-to-sample motion.
+            self.assertLess(
+                seam, max(1e-3, 3.0 * interior),
+                f"channel {ch}: seam step {seam:.5f} vs interior rms {interior:.5f}",
+            )
+
+    def test_no_dip_at_the_seam(self):
+        """The crossfade must not collapse toward silence at the loop point."""
+        window = int(0.05 * SR)
+        seam = np.concatenate((self.mix[-window:, 0], self.mix[:window, 0]))
+        seam_rms = float(np.sqrt(np.mean(seam * seam)))
+        overall = float(np.sqrt(np.mean(self.mix[:, 0] ** 2)))
+        self.assertGreater(seam_rms, 0.25 * overall)
+
+    # -- constraint 2 -------------------------------------------------------
+    def test_to_rms_gain_hits_target(self):
+        rng = np.random.default_rng(3)
+        x = rng.normal(0.0, 0.01, 20000)
+        gain = to_rms_gain(x, -24.0)
+        measured = 20.0 * np.log10(np.sqrt(np.mean((x * gain) ** 2)))
+        self.assertAlmostEqual(measured, -24.0, places=6)
+
+    def test_stems_sum_to_the_mix(self):
+        """Stem export is not a remix: sum(stems) must reconstruct mix.wav."""
+        summed = sum(self.stems.values())
+        error = float(np.max(np.abs(summed - self.mix)))
+        self.assertLess(error, 3e-4, f"stem sum deviates from mix by {error:.6f}")
+
+    def test_mix_loudness_matches_scene_target(self):
+        rms_db = 20.0 * np.log10(np.sqrt(np.mean(self.mix ** 2)))
+        self.assertAlmostEqual(rms_db, SCENES["dungeon"].mix_target_dbfs, delta=0.5)
+        self.assertLessEqual(float(np.max(np.abs(self.mix))), 0.9001)
+
+    # -- constraint 3 -------------------------------------------------------
+    def test_combat_is_the_bright_exception(self):
+        combat = render_scene(
+            "combat", 20.0, seed=11, out_dir=self.tmp / "combat", write_stems=False, verbose=False
+        )
+        combat_mix = read_wav_stereo(combat.mix_path)[:, 0]
+        dark_band = _band_dbfs(self.mix[:, 0], 2000.0, 8000.0)
+        bright_band = _band_dbfs(combat_mix, 2000.0, 8000.0)
+        self.assertGreater(bright_band, dark_band + 15.0)
+        for name, scene in SCENES.items():
+            if name == "combat":
+                self.assertGreater(scene.tilt_hz, 6000.0)
+            else:
+                self.assertLessEqual(scene.tilt_hz, 2500.0)
+
+    # -- constraint 4 -------------------------------------------------------
+    def test_lfo_rates_never_divide_the_loop(self):
+        lengths = (20.0, 58.0, 60.0, 90.0, 600.0, 3600.0, 7200.0)
+        for name, scene in SCENES.items():
+            for seconds in lengths:
+                rates = scene.resolve_lfos(seconds)
+                for label, rate in rates.items():
+                    cycles = rate * seconds
+                    frac = abs(cycles - round(cycles))
+                    self.assertGreaterEqual(
+                        frac, 0.06,
+                        f"{name}/{label} at {seconds}s lands {frac:.4f} from an integer cycle",
+                    )
+                self.assertNotAlmostEqual(rates["breathe_hz"], rates["air_hz"], places=6)
+
+    def test_resolve_lfo_rate_nudges_exact_divisions(self):
+        # 21 s LFO over a 42 s loop is exactly 2 cycles: must be nudged.
+        rate = resolve_lfo_rate(21.0, 42.0)
+        self.assertGreater(abs(rate * 42.0 - 2.0), 0.3)
+
+    # -- constraint 5 -------------------------------------------------------
+    def test_reverb_tail_survives_the_fold(self):
+        """An impulse at the end of the loop body must bloom into the head."""
+        xf = int(0.5 * SR)
+        loop = int(1.0 * SR)
+        total = loop + xf
+        ir = make_ir(5, 0.2)
+        dry = np.zeros(total, dtype=np.float64)
+        dry[loop - 1] = 1.0  # last sample of the loop body
+        wet = StreamingConvolver(ir).process(dry)
+        fade_in, fade_out = equal_power_crossfade(xf)
+        folded = wet[:xf] * fade_in + wet[loop:loop + xf] * fade_out
+        # IR pre-delay is 20 ms, so the tail must appear just after that.
+        start = int(0.02 * SR)
+        self.assertGreater(float(np.max(np.abs(folded[start:start + 4000]))), 1e-3)
+        # And the fold must not simply be a fade to silence.
+        self.assertGreater(float(np.sqrt(np.mean(folded[start:] ** 2))), 1e-4)
+
+    # -- reproducibility ----------------------------------------------------
+    def test_same_seed_is_byte_identical(self):
+        a = render_scene("dungeon", 14.0, seed=7, out_dir=self.tmp / "a", verbose=False)
+        b = render_scene("dungeon", 14.0, seed=7, out_dir=self.tmp / "b", verbose=False)
+        self.assertEqual(_sha(a.mix_path), _sha(b.mix_path))
+        for stem in a.stem_paths:
+            self.assertEqual(_sha(a.stem_paths[stem]), _sha(b.stem_paths[stem]))
+
+        c = render_scene("dungeon", 14.0, seed=8, out_dir=self.tmp / "c", verbose=False)
+        self.assertNotEqual(_sha(a.mix_path), _sha(c.mix_path))
+
+    # -- stinger library ----------------------------------------------------
+    def test_stingers_are_short_loud_and_deterministic(self):
+        for name, spec in STINGERS.items():
+            first = build_stinger(name, seed=11)
+            second = build_stinger(name, seed=11)
+            np.testing.assert_array_equal(first, second, err_msg=name)
+            self.assertEqual(first.shape[0], int(round(spec.duration_s * SR)))
+            self.assertGreaterEqual(spec.duration_s, 1.0)
+            self.assertLessEqual(spec.duration_s, 4.0)
+            self.assertLessEqual(float(np.max(np.abs(first))), 0.9001)
+
+    def test_stinger_pitches_are_in_scale(self):
+        scale_pitch_classes = {int(i) % 12 for i in DUNGEON_SCALE}
+        for name, spec in STINGERS.items():
+            for degree in spec.degrees:
+                midi = note_midi(DUNGEON_ROOT, DUNGEON_SCALE, int(degree), 2)
+                self.assertIn((midi - DUNGEON_ROOT) % 12, scale_pitch_classes, name)
+
+    def test_scene_reverb_fits_inside_the_fold(self):
+        for name, scene in SCENES.items():
+            self.assertLess(scene.reverb_decay_s, XFADE_SECONDS, name)
+            self.assertEqual(set(scene.stem_targets), {"drone", "air", "bells", "pulse"}, name)
+
+
+if __name__ == "__main__":
+    unittest.main()
