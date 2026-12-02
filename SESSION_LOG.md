@@ -4,8 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `5232ca2` (Feywild scene)
-- **State:** clean working tree, deployed, 19 tests passing
+- **Latest feature commit:** `d93cdd6` (hit / miss / saving throw stingers)
+- **State:** 20 tests passing; new stingers built locally, not yet deployed
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +17,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (19 tests, ~40 s).
+4. `.venv/bin/python -m unittest discover -v` (20 tests, ~40 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -45,11 +45,12 @@ Do not put API tokens or secret values in this file. Secret names only.
 `wildspace` it holds slow string swells. The filename is historical; the
 manifest's `figures.kind` says what is actually in it.
 
-### Stingers (12)
+### Stingers (15)
 
-`nat20`, `crit_fail`, `finishing_blow` (“How would you like to do this?”),
-`failed_death_save`, `succeeded_death_save`, `perception_check`,
-`roll_for_initiative`, `boss_reveal`, `lair_action`, `party_wipe`, `level_up`,
+`nat20`, `crit_fail`, `hit`, `miss`, `saving_throw`, `finishing_blow`
+(“How would you like to do this?”), `failed_death_save`,
+`succeeded_death_save`, `perception_check`, `roll_for_initiative`,
+`boss_reveal`, `lair_action`, `party_wipe`, `level_up`,
 `recharge_legendary_action`.
 
 All are 1–4 s, peak-normalized to −0.9 dBFS, deterministic, and generated in
@@ -68,6 +69,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 - combat has exactly two fixed chimes,
 - wildspace uses string figures, zero bell density, breath pulse,
 - feywild uses whole-tone tuning, crystal chimes, and a breath pulse,
+- hit / miss / saving_throw stingers exist at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
 - `sum(stems) == mix`.
@@ -144,6 +146,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 | `846ab73` | Wildspace string-swell scene |
 | `f7ce18d` | Two-deck equal-power crossfades + transition policy |
 | `5232ca2` | Feywild whole-tone crystal-chime scene |
+| `d93cdd6` | Hit, miss, and saving throw stingers |
 
 ## Commands
 
@@ -152,7 +155,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (19)
+# tests (20)
 make test
 # or:
 .venv/bin/python -m unittest discover -v
@@ -247,3 +250,20 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Known caveat: the zone sends `max-age=14400` for `styles.css` and `app.js`,
   so returning visitors can keep old assets for up to four hours after a
   deploy. Fingerprinted or `?v=` asset URLs remain the durable fix.
+
+## 2026-12-02 — Hit, miss, and saving throw stingers
+
+- Added three common attack/save one-shots. All use the standard stinger
+  pipeline: D Phrygian by default, 1–4 s, −0.9 dBFS peak, deterministic,
+  scale-locked.
+  - `hit` (1.6 s): low thump, bright crack, D4 clang, confirming A4 fifth.
+  - `miss` (1.6 s): dark air swish, dull thud, descending A4–F4–D4 plucks.
+  - `saving_throw` (2.2 s): three d20 ticks, held D/A fifth, rising D4–G4–A4
+    question with a high D5 shimmer.
+- `tests/test_constraints.py` adds `test_attack_and_save_stingers_exist`; the
+  generic stinger test now covers all 15 for duration, peak, determinism, and
+  in-scale pitches. 20 tests pass.
+- `make site` rebuilt locally with 15 stinger MP3s; the site manifest lists
+  `hit`, `miss`, and `saving_throw` after `crit_fail`.
+- Commit `d93cdd6`. Not yet pushed or deployed.
+- Unrelated uncommitted typeface work in the working tree was left untouched.
