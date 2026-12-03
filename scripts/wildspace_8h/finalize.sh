@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Build a Wildspace master from the lossless audio and a seamless visual loop.
+# Video is always stream-copied; only audio is encoded.
+#
+# Defaults produce the 5-minute 4K sample. Override the env vars for the
+# 8-hour ramped-only master:
+#   TARGET_SECONDS=28800 \
+#   LOOP=renders/wildspace_8h/visual_loop_4k.mp4 \
+#   AUDIO=renders/wildspace_8h/mix.flac \
+#   BASE=wildspace_8h_4k \
+#   TITLE="Wildspace - 8 Hour Ambient Space Loop (4K)" \
+#   MAKE_NORAMP=0 MAKE_PREVIEW=0 \
+#   bash scripts/wildspace_8h/finalize.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+
+OUT="${OUT:-renders/wildspace_8h}"
+LOOP="${LOOP:-$OUT/wildspace_visual_loop_5min_4k.mp4}"
+AUDIO="${AUDIO:-$OUT/mix_5min.flac}"
+TARGET_SECONDS="${TARGET_SECONDS:-300}"
+BASE="${BASE:-wildspace_sample_5min_4k}"
+TITLE="${TITLE:-Wildspace - 5 Minute 4K Sample}"
+MAKE_NORAMP="${MAKE_NORAMP:-1}"
+MAKE_PREVIEW="${MAKE_PREVIEW:-1}"
+
+LOOP_SECONDS="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$LOOP")"
+LOOPS="$(awk -v s="$TARGET_SECONDS" -v l="$LOOP_SECONDS" 'BEGIN { print int(s/l - 1e-9) }')"
+if [ "$LOOPS" -lt 0 ]; then
+  echo "loop is longer than the target" >&2
+  exit 1
+fi
+
+if [ "$MAKE_NORAMP" -eq 1 ]; then
+  # 1) Clean-loop master (no start ramp).
+  ffmpeg -hide_banner -loglevel warning -stats -y \
+    -stream_loop "$LOOPS" -i "$LOOP" \
+    -i "$AUDIO" \
+    -map 0:v:0 -map 1:a:0 \
+    -c:v copy \
+    -c:a aac -b:a 320k -ar 44100 -ac 2 \
+    -t "$TARGET_SECONDS" \
+    -movflags +faststart \
+    -metadata title="$TITLE" \
+    -metadata artist="DeathSaves.rip" \
+    -metadata album="Procedural Tabletop Ambience" \
+    -metadata comment="Procedural audio and visuals. Audio CC0 1.0 Universal." \
+    -metadata date="2026" \
+    "$OUT/${BASE}_noramp.mp4"
+
+  # 2) Primary master: same video, 1 s quarter-sine audio ramp-in.
+  ffmpeg -hide_banner -loglevel warning -stats -y \
+    -i "$OUT/${BASE}_noramp.mp4" \
+    -i "$AUDIO" \
+    -map 0:v:0 -map 1:a:0 \
+    -c:v copy \
+    -af "afade=t=in:st=0:d=1:curve=qsin" \
+    -c:a aac -b:a 320k -ar 44100 -ac 2 \
+    -t "$TARGET_SECONDS" \
+    -movflags +faststart \
+    -metadata title="$TITLE" \
+    -metadata artist="DeathSaves.rip" \
+    -metadata album="Procedural Tabletop Ambience" \
+    -metadata comment="Procedural audio and visuals. Audio CC0 1.0 Universal. 1 s quarter-sine audio ramp-in at the start." \
+    -metadata date="2026" \
+    "$OUT/${BASE}.mp4"
+else
+  # Ramped-only master, encoded directly from the loop and FLAC. This avoids
+  # writing a second multi-gigabyte file just to apply the audio ramp.
+  ffmpeg -hide_banner -loglevel warning -stats -y \
+    -stream_loop "$LOOPS" -i "$LOOP" \
+    -i "$AUDIO" \
+    -map 0:v:0 -map 1:a:0 \
+    -c:v copy \
+    -af "afade=t=in:st=0:d=1:curve=qsin" \
+    -c:a aac -b:a 320k -ar 44100 -ac 2 \
+    -t "$TARGET_SECONDS" \
+    -movflags +faststart \
+    -metadata title="$TITLE" \
+    -metadata artist="DeathSaves.rip" \
+    -metadata album="Procedural Tabletop Ambience" \
+    -metadata comment="Procedural audio and visuals. Audio CC0 1.0 Universal. 1 s quarter-sine audio ramp-in at the start." \
+    -metadata date="2026" \
+    "$OUT/${BASE}.mp4"
+fi
+
+# 3) For long masters, optionally emit a 5-minute preview of the ramped cut.
+if [ "$TARGET_SECONDS" -gt 300 ] && [ "$MAKE_PREVIEW" -eq 1 ]; then
+  ffmpeg -hide_banner -loglevel warning -y -t 300 \
+    -i "$OUT/${BASE}.mp4" -c copy \
+    -metadata title="$TITLE (5 Minute Preview, Ramped)" \
+    "$OUT/${BASE}_preview_5min.mp4"
+  if [ "$MAKE_NORAMP" -eq 1 ]; then
+    ffmpeg -hide_banner -loglevel warning -y -t 300 \
+      -i "$OUT/${BASE}_noramp.mp4" -c copy \
+      -metadata title="$TITLE (5 Minute Preview)" \
+      "$OUT/${BASE}_preview_5min_noramp.mp4"
+  fi
+fi
+
+# 4) Poster frame at the midpoint of the loop.
+ffmpeg -hide_banner -loglevel warning -y \
+  -ss "$(awk -v l="$LOOP_SECONDS" 'BEGIN { printf "%.3f", l/2 }')" \
+  -i "$LOOP" -frames:v 1 -update 1 -q:v 2 "$OUT/poster_4k.jpg"

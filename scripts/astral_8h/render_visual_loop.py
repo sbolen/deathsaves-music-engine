@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generate a seamless 1080p ambient-space visual loop for Astral Sea.
+"""Generate a seamless 4K ambient-space visual loop.
 
 The field is built from periodic FFT noise, so every layer tiles exactly. All
 motions complete an integer number of tile traversals over the loop, which makes
 the first and last frame identical at the seam. The result is encoded once, then
-stream-copied for the 8-hour master.
+stream-copied for the long master.
+
+Palettes: ``astral`` (the original blue/violet/rose field) and ``wildspace``
+(yellow, yellow-green, green, blue-green, and blue highlights).
 
 No external image assets: everything is procedural numpy/scipy.
 """
@@ -25,6 +28,57 @@ from scipy.ndimage import gaussian_filter
 # Texture sizes are powers of two for clean FFT synthesis.
 NEB_W, NEB_H = 8192, 4096
 STAR_W, STAR_H = 4096, 2560
+
+# Colour palettes. The geometry, topology, and motion are identical; only the
+# colour ramp changes. "astral" is the original blue/violet/rose field from the
+# 8-hour master, reproduced with the same values so it stays bit-comparable.
+PALETTES = {
+    "astral": {
+        "background": (0.0006, 0.0010, 0.0018),
+        "nebula": {
+            "deep": (0.004, 0.007, 0.022),
+            "teal": (0.026, 0.130, 0.190),
+            "alt": (0.115, 0.040, 0.180),
+            "high": (0.200, 0.070, 0.150),
+        },
+        "ribbon": {
+            "a": (0.038, 0.125, 0.170),
+            "b": (0.070, 0.032, 0.110),
+            "core": (0.025, 0.070, 0.095),
+        },
+        "star_tints": (
+            (0.66, 0.76, 1.00),
+            (0.86, 0.92, 1.00),
+            (1.00, 0.94, 0.84),
+            (1.00, 0.82, 0.92),
+        ),
+        "spike_tint": (1.00, 0.90, 0.95),
+    },
+    "wildspace": {
+        # Wildspace: yellow, yellow-green, green, blue-green, and blue
+        # highlights. The deep field stays near-black with a blue-green cast so
+        # the brighter greens and golds read as bioluminescent ocean in space.
+        "background": (0.0004, 0.0010, 0.0014),
+        "nebula": {
+            "deep": (0.002, 0.008, 0.015),
+            "teal": (0.014, 0.122, 0.150),
+            "alt": (0.120, 0.155, 0.025),
+            "high": (0.255, 0.205, 0.055),
+        },
+        "ribbon": {
+            "a": (0.020, 0.110, 0.140),
+            "b": (0.075, 0.120, 0.030),
+            "core": (0.015, 0.070, 0.090),
+        },
+        "star_tints": (
+            (0.48, 0.72, 1.00),
+            (0.62, 0.95, 0.92),
+            (1.00, 0.98, 0.70),
+            (0.75, 1.00, 0.78),
+        ),
+        "spike_tint": (0.98, 0.98, 0.75),
+    },
+}
 
 
 def periodic_noise(shape: tuple[int, int], beta: float, seed: int) -> np.ndarray:
@@ -84,7 +138,7 @@ def pad_wrap(tex: np.ndarray, pad_w: int, pad_h: int) -> np.ndarray:
     return np.concatenate([xpad, xpad[:pad_h]], axis=0)
 
 
-def make_nebula() -> np.ndarray:
+def make_nebula(palette: dict) -> np.ndarray:
     """Return an RGB float32 nebula texture in [0, ~0.35]."""
     n1 = periodic_noise((NEB_H, NEB_W), 3.1, 101)
     n2 = periodic_noise((NEB_H, NEB_W), 2.45, 202)
@@ -119,19 +173,19 @@ def make_nebula() -> np.ndarray:
     cloud = np.clip(cloud, 0.0, 1.0)
 
     hue = 0.5 + 0.5 * n3
-    deep = np.array([0.004, 0.007, 0.022], dtype=np.float32)
-    teal = np.array([0.026, 0.130, 0.190], dtype=np.float32)
-    violet = np.array([0.115, 0.040, 0.180], dtype=np.float32)
-    rose = np.array([0.200, 0.070, 0.150], dtype=np.float32)
+    deep = np.array(palette["nebula"]["deep"], dtype=np.float32)
+    teal = np.array(palette["nebula"]["teal"], dtype=np.float32)
+    alt = np.array(palette["nebula"]["alt"], dtype=np.float32)
+    high = np.array(palette["nebula"]["high"], dtype=np.float32)
 
     vis = smoothstep(0.48, 0.92, cloud)
     col = deep + (teal - deep) * vis[..., None]
     w = np.clip((hue - 0.45) / 0.55, 0.0, 1.0) ** 1.5 * vis * 0.85
-    col = col * (1.0 - w[..., None]) + violet * w[..., None]
+    col = col * (1.0 - w[..., None]) + alt * w[..., None]
 
     hi = np.clip((cloud - 0.66) / 0.34, 0.0, 1.0) ** 2.0
     hi *= np.clip((hue - 0.42) / 0.58, 0.0, 1.0)
-    col += rose * (hi * 0.45)[..., None]
+    col += high * (hi * 0.45)[..., None]
 
     # Large-scale value variation keeps the cloud from looking uniform.
     bright = 0.70 + 0.38 * smoothstep(0.20, 0.90, cloud)
@@ -186,40 +240,41 @@ def make_spikes(shape: tuple[int, int], seed: int, scale: float = 1.0) -> np.nda
     return field
 
 
-def build_layers(pad_w: int, pad_h: int) -> dict:
+def build_layers(pad_w: int, pad_h: int, palette: dict) -> dict:
     print("building nebula texture…", flush=True)
     t0 = time.time()
-    neb = make_nebula()
+    neb = make_nebula(palette)
     print(f"  nebula {NEB_W}x{NEB_H} in {time.time()-t0:.1f}s", flush=True)
 
     print("building star layers…", flush=True)
     t0 = time.time()
     star_shapes = (STAR_H, STAR_W)
+    tints = palette["star_tints"]
     layers = [
         {
-            "tex": make_stars(star_shapes, 13800, 1.10, 3.8, 0.48, 1.80, (0.66, 0.76, 1.0), 401),
+            "tex": make_stars(star_shapes, 13800, 1.10, 3.8, 0.48, 1.80, tints[0], 401),
             "speed": (0.0, 0.0),
             "twinkle": 0.10,
         },
         {
-            "tex": make_stars(star_shapes, 4220, 1.50, 5.6, 1.28, 3.40, (0.86, 0.92, 1.0), 402),
+            "tex": make_stars(star_shapes, 4220, 1.50, 5.6, 1.28, 3.40, tints[1], 402),
             "speed": (1.0, 0.0),
             "twinkle": 0.14,
         },
         {
-            "tex": make_stars(star_shapes, 580, 2.0, 9.0, 2.80, 6.00, (1.0, 0.94, 0.84), 403),
+            "tex": make_stars(star_shapes, 580, 2.0, 9.0, 2.80, 6.00, tints[2], 403),
             "speed": (2.0, 1.0),
             "twinkle": 0.18,
         },
         {
-            "tex": make_stars(star_shapes, 31, 2.8, 15.0, 4.80, 8.00, (1.0, 0.82, 0.92), 404),
+            "tex": make_stars(star_shapes, 31, 2.8, 15.0, 4.80, 8.00, tints[3], 404),
             "speed": (3.0, -1.0),
             "twinkle": 0.22,
         },
     ]
     spikes = make_spikes(star_shapes, 405, scale=2.0)
     layers[3]["tex"] = np.clip(
-        layers[3]["tex"] + spikes[..., None] * np.array([1.0, 0.9, 0.95], np.float32) * 2.5,
+        layers[3]["tex"] + spikes[..., None] * np.array(palette["spike_tint"], np.float32) * 2.5,
         0.0,
         12.0,
     ).astype(np.float32)
@@ -255,12 +310,16 @@ class Renderer:
         seconds: float,
         watermark: Path | None = None,
         watermark_meta: Path | None = None,
+        palette: str = "astral",
     ):
         self.w = width
         self.h = height
         self.fps = fps
         self.frames = int(round(seconds * fps))
-        self.layer_sets = build_layers(width + 2, height + 2)
+        if palette not in PALETTES:
+            raise ValueError(f"unknown palette {palette!r}")
+        self.palette = PALETTES[palette]
+        self.layer_sets = build_layers(width + 2, height + 2, self.palette)
 
         # Vignette and a static dither pattern (kills 8-bit banding in the
         # dark gradients without adding visible noise).
@@ -347,9 +406,10 @@ class Renderer:
         band2 = np.exp(-0.5 * d2 * d2)
 
         core = np.exp(-0.5 * (d / 0.50) ** 2) * 0.18
-        ribbon = band[..., None] * np.array([0.038, 0.125, 0.170], np.float32)
-        ribbon += band2[..., None] * np.array([0.070, 0.032, 0.110], np.float32)
-        ribbon += core[..., None] * np.array([0.025, 0.070, 0.095], np.float32)
+        palette = self.palette["ribbon"]
+        ribbon = band[..., None] * np.array(palette["a"], np.float32)
+        ribbon += band2[..., None] * np.array(palette["b"], np.float32)
+        ribbon += core[..., None] * np.array(palette["core"], np.float32)
 
         # The current is already soft; a small low-res blur hides the 4x
         # nearest-neighbour blocks and is much cheaper than a full bilinear
@@ -364,7 +424,7 @@ class Renderer:
         frame += bloom_small.repeat(4, axis=0).repeat(4, axis=1) * 0.55
 
         # --- grade, vignette, dither ---
-        frame += np.array([0.0006, 0.0010, 0.0018], np.float32)
+        frame += np.array(self.palette["background"], np.float32)
         frame *= self.vignette
         frame += self.dither
         frame = np.clip(frame, 0.0, 1.0)
@@ -396,6 +456,8 @@ def main() -> int:
                     help="RGBA watermark PNG, composited bottom-left")
     ap.add_argument("--watermark-meta", default=None,
                     help="JSON with pad/lockup/margin placement")
+    ap.add_argument("--palette", default="astral", choices=sorted(PALETTES),
+                    help="colour palette (geometry is identical)")
     ap.add_argument("--test-frames", type=int, default=0,
                     help="render only N frames (for timing)")
     args = ap.parse_args()
@@ -406,10 +468,11 @@ def main() -> int:
         args.width, args.height, args.fps, args.seconds,
         watermark=Path(args.watermark) if args.watermark else None,
         watermark_meta=Path(args.watermark_meta) if args.watermark_meta else None,
+        palette=args.palette,
     )
     print(
         f"visual loop: {renderer.frames} frames @ {args.fps} fps, "
-        f"{args.width}x{args.height}, {args.seconds:g}s",
+        f"{args.width}x{args.height}, {args.seconds:g}s, palette={args.palette}",
         flush=True,
     )
 

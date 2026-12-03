@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a long Astral Sea loop without hitting the 4 GB RIFF WAV ceiling.
+"""Render a long procedural scene loop without hitting the 4 GB RIFF WAV ceiling.
 
 The engine's WavWriter uses Python's stdlib ``wave`` module, which cannot write
 RIFF files larger than 4 GB. Eight hours of 44.1 kHz 16-bit stereo is ~5.08 GB,
@@ -32,7 +32,8 @@ def _to_int16(x: np.ndarray) -> np.ndarray:
 class FlacWriter:
     """Drop-in WavWriter replacement that streams 16-bit PCM into FLAC."""
 
-    def __init__(self, path, channels: int = 2, sr: int = SAMPLE_RATE):
+    def __init__(self, path, channels: int = 2, sr: int = SAMPLE_RATE,
+                 title: str = "Astral Sea - 8 Hour Loop"):
         self.path = Path(path).with_suffix(".flac")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.channels = int(channels)
@@ -43,7 +44,7 @@ class FlacWriter:
             "-f", "s16le", "-ar", str(self.sr), "-ac", str(self.channels),
             "-i", "pipe:0",
             "-c:a", "flac", "-compression_level", "6",
-            "-metadata", "title=Astral Sea - 8 Hour Loop",
+            "-metadata", f"title={title}",
             "-metadata", "artist=DeathSaves.rip",
             "-metadata", "album=Procedural Tabletop Ambience",
             "-metadata", "comment=CC0 1.0 Universal",
@@ -79,6 +80,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--length", default="8h")
     ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--scene", default="astral_sea",
+                    help="scene name from deathsaves/scenes.py")
+    ap.add_argument("--title", default=None,
+                    help="FLAC title metadata (defaults from the scene name)")
     ap.add_argument("--out", default="renders/astral_sea_8h")
     ap.add_argument("--temp-dir", default=None)
     args = ap.parse_args()
@@ -95,12 +100,20 @@ def main() -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # The only substitution: mix output goes to FLAC instead of WAV.
-    render.WavWriter = FlacWriter
+    title = args.title or (
+        args.scene.replace("_", " ").title() + " - Ambient Loop"
+    )
 
-    print(f"rendering astral_sea for {length:g}s -> {out_dir}", flush=True)
+    # The only substitution: mix output goes to FLAC instead of WAV.
+    class _SceneFlacWriter(FlacWriter):
+        def __init__(self, path, channels: int = 2, sr: int = SAMPLE_RATE):
+            super().__init__(path, channels=channels, sr=sr, title=title)
+
+    render.WavWriter = _SceneFlacWriter
+
+    print(f"rendering {args.scene} for {length:g}s -> {out_dir}", flush=True)
     result = render.render_scene(
-        "astral_sea",
+        args.scene,
         length,
         seed=args.seed,
         out_dir=out_dir,

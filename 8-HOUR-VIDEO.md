@@ -382,3 +382,26 @@ Paste something like this into a new session:
   Delete whichever you do not need once uploaded.
 - The local `renders/astral_sea_8h/README.md` and `tools/` snapshot are ignored;
   this file is the canonical reference.
+
+---
+
+## 12. Wildspace variant
+
+The same pipeline now supports a Wildspace palette and scene:
+
+- `scripts/astral_8h/render_visual_loop.py --palette wildspace` changes only
+  the colour ramp (yellow, yellow-green, green, blue-green, blue) while keeping
+  the Astral Sea geometry and motion. The default `--palette astral` still
+  reproduces the original field bit-for-bit.
+- `scripts/astral_8h/render_long_audio.py --scene wildspace` renders the
+  existing `wildspace` scene from `deathsaves/scenes.py`.
+- `scripts/wildspace_8h/finalize.sh` muxes a Wildspace master. Use
+  `TARGET_SECONDS` (not `SECONDS`, which bash reserves) for the target length.
+  Set `MAKE_NORAMP=0` to write only the ramped master directly from the loop
+  and FLAC.
+- `scripts/wildspace_8h/README.md` has the full command sequence.
+
+The verified 8-hour Wildspace ramped-only master is
+`renders/wildspace_8h/wildspace_8h_4k.mp4` (48.94 GB, 28,800.000 s, 864,000
+video packets, 1 s audio ramp). It was built from a 600 s loop (48 loops); no
+clean-loop/no-ramp master was written.

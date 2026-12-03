@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
-"""Verify the 8-hour Astral Sea master: duration, streams, loop seams."""
+"""Verify a long ambient master: duration, streams, audio and loop seams."""
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
 
 SR = 44100
-LENGTH = 28800.0
 
 
 def run(cmd: list[str], **kw) -> bytes:
@@ -52,9 +51,24 @@ def frame_strip(path: Path, indices: list[int]) -> np.ndarray:
 
 
 def main() -> int:
-    mp4 = Path(sys.argv[1] if len(sys.argv) > 1 else "renders/astral_sea_8h/astral_sea_8h_4k.mp4")
-    flac = Path(sys.argv[2] if len(sys.argv) > 2 else "renders/astral_sea_8h/mix.flac")
-    loop = Path(sys.argv[3] if len(sys.argv) > 3 else "renders/astral_sea_8h/visual_loop_4k.mp4")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mp4", nargs="?",
+                    default="renders/astral_sea_8h/astral_sea_8h_4k.mp4")
+    ap.add_argument("flac", nargs="?",
+                    default="renders/astral_sea_8h/mix.flac")
+    ap.add_argument("loop", nargs="?",
+                    default="renders/astral_sea_8h/visual_loop_4k.mp4")
+    ap.add_argument("--seconds", type=float, default=28800.0,
+                    help="expected duration of the master")
+    ap.add_argument("--width", type=int, default=3840)
+    ap.add_argument("--height", type=int, default=2160)
+    ap.add_argument("--fps", type=float, default=30.0)
+    args = ap.parse_args()
+
+    mp4 = Path(args.mp4)
+    flac = Path(args.flac)
+    loop = Path(args.loop)
+    expected_packets = int(round(args.seconds * args.fps))
 
     ok = True
     print(f"== {mp4} ==")
@@ -72,8 +86,8 @@ def main() -> int:
             if int(st["width"]) * 9 != int(st["height"]) * 16:
                 print("  ! video is not 16:9")
                 ok = False
-            if (int(st["width"]), int(st["height"])) != (3840, 2160):
-                print("  ! video is not 3840x2160")
+            if (int(st["width"]), int(st["height"])) != (args.width, args.height):
+                print(f"  ! video is not {args.width}x{args.height}")
                 ok = False
         elif st["codec_type"] == "audio":
             print(f"audio: {st['codec_name']} {st['sample_rate']} Hz "
@@ -84,13 +98,13 @@ def main() -> int:
         "ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
         "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(mp4),
     ]).decode().strip())
-    print(f"video packets: {packets} (expected 864000)")
-    if packets != 864000:
+    print(f"video packets: {packets} (expected {expected_packets})")
+    if packets != expected_packets:
         print("  ! unexpected video packet count")
         ok = False
 
-    if abs(float(fmt["duration"]) - LENGTH) > 0.01:
-        print(f"  ! duration is not {LENGTH:.0f}s")
+    if abs(float(fmt["duration"]) - args.seconds) > 0.01:
+        print(f"  ! duration is not {args.seconds:.0f}s")
         ok = False
 
     # -- audio --------------------------------------------------------------
