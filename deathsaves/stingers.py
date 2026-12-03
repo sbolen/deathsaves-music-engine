@@ -4,6 +4,10 @@ Stingers are the brand: nat 20, crit fail, failed death save, boss reveal,
 party wipe, level up.  They are 1-4 s, fully synthesized, and every pitched
 note goes through ``note_midi`` against the same Phrygian scale as the dungeon
 (or whichever scene you ask the CLI to tune them to).
+
+Every stinger also gets a fade-out tail appended by ``build_stinger``.  Stingers
+are layered over a scene bed at the table, so ending on a hard trim is jarring;
+the tail costs a little length and guarantees the one-shot reaches silence.
 """
 from __future__ import annotations
 
@@ -22,6 +26,11 @@ from .scenes import DUNGEON_ROOT, DUNGEON_SCALE, DUNGEON_SCALE_NAME, note_midi
 from .wavio import WavWriter
 
 SR = SAMPLE_RATE
+
+#: Appended after every stinger's musical body.  This is deliberately applied in
+#: ``build_stinger`` rather than in the individual builders: new stingers must
+#: not be able to ship with an abrupt ending.
+FADE_OUT_SECONDS = 0.6
 
 
 def note_hz(root: int, scale: tuple[int, ...], degree: int, octave: int = 0) -> float:
@@ -43,6 +52,20 @@ def _add(buf: np.ndarray, sig: np.ndarray, at_s: float, amp: float = 1.0) -> Non
 
 def _t(seconds: float) -> np.ndarray:
     return np.arange(frame_count(seconds), dtype=np.float64) / SR
+
+
+def _fade_out_curve(n: int) -> np.ndarray:
+    """Raised-cosine gain from 1 to exactly 0 over ``n`` samples.
+
+    The zero slope at both ends means the fade joins the body and the silent
+    file boundary without an audible step.
+    """
+    if n <= 0:
+        return np.zeros(0, dtype=np.float64)
+    if n == 1:
+        return np.zeros(1, dtype=np.float64)
+    x = np.linspace(0.0, 1.0, n, endpoint=True)
+    return 0.5 * (1.0 + np.cos(np.pi * x))
 
 
 # ---------------------------------------------------------------------------
@@ -271,6 +294,16 @@ class StingerSpec:
     build: Callable[[int, tuple[int, ...], int], np.ndarray]
 
 
+def stinger_frames(spec: StingerSpec) -> int:
+    """Frames in a rendered stinger: musical body plus the fade-out tail."""
+    return frame_count(spec.duration_s) + frame_count(FADE_OUT_SECONDS)
+
+
+def stinger_duration_s(spec: StingerSpec) -> float:
+    """Playable length of a rendered stinger, including its fade-out tail."""
+    return stinger_frames(spec) / SR
+
+
 STINGERS: dict[str, StingerSpec] = {
     "nat20": StingerSpec(
         "nat20", "Natural 20",
@@ -359,28 +392,43 @@ def build_stinger(
     reverb_decay_s: float = 3.4,
     reverb_wet: float = 0.38,
 ) -> np.ndarray:
-    """Build one stinger as a stereo float array at -0.9 dBFS peak."""
+    """Build one stinger as a stereo float array at -0.9 dBFS peak.
+
+    The returned array is the musical body followed by a ``FADE_OUT_SECONDS``
+    tail.  The tail is appended (not carved out of the body) so the fade never
+    truncates the musical idea, and the reverb runs into it before the fade.
+    """
     spec = STINGERS[name]
     mono = spec.build(int(root), tuple(scale), int(seed))
-    ir = make_ir(seed, reverb_decay_s)
-    mono = reverb_full(mono, ir, reverb_wet)
-    mono -= float(np.mean(mono))
 
-    # Trim/pad to the declared duration and fade the very end so one-shots
-    # never click when triggered by a VTT hotkey.
+    # Trim/pad the body to the declared duration, then extend it with silence.
+    # Reverb is applied to the extended buffer, so the tail contains the actual
+    # convolution decay instead of reverb being cut at the body boundary.
     n = frame_count(spec.duration_s)
     if len(mono) < n:
         mono = np.pad(mono, (0, n - len(mono)))
     else:
         mono = mono[:n]
-    fade = min(n, frame_count(0.04))
-    if fade > 1:
-        mono[-fade:] *= np.linspace(1.0, 0.0, fade) ** 1.5
+    mono -= float(np.mean(mono))
+
+    fade_n = frame_count(FADE_OUT_SECONDS)
+    mono = np.pad(mono, (0, fade_n))
+    ir = make_ir(seed, reverb_decay_s)
+    mono = reverb_full(mono, ir, reverb_wet)
+    mono -= float(np.mean(mono))
 
     delay = frame_count(0.011)
     right = np.concatenate((np.zeros(delay), mono[:-delay])) if delay else mono.copy()
     left = mono
     stereo = np.stack([left, 0.78 * left + 0.22 * right], axis=1)
+
+    # Fade the whole tail to exact silence on both channels.  Because this
+    # happens after the reverb and the stereo delay, the last audible moments
+    # are a decay rather than a cut, and neither channel ends on a stray sample.
+    fade = min(len(stereo), fade_n)
+    if fade > 0:
+        stereo[-fade:] *= _fade_out_curve(fade)[:, None]
+
     peak = float(np.max(np.abs(stereo)))
     if peak > 0:
         stereo *= 0.9 / peak
@@ -421,13 +469,19 @@ def render_stinger_library(
                 "name": name,
                 "event": spec.event,
                 "description": spec.description,
-                "duration_seconds": spec.duration_s,
+                "duration_seconds": round(stinger_duration_s(spec), 3),
+                "body_seconds": spec.duration_s,
+                "fade_out_seconds": FADE_OUT_SECONDS,
                 "scale_degrees": list(spec.degrees),
                 "file": path.name,
             }
         )
         if verbose:
-            print(f"  stinger {name:<18} {spec.duration_s:.1f}s -> {path}", flush=True)
+            print(
+                f"  stinger {name:<18} {stinger_duration_s(spec):.1f}s "
+                f"(+{FADE_OUT_SECONDS:.1f}s fade) -> {path}",
+                flush=True,
+            )
     manifest = {
         "generator": "DeathSaves.rip music engine",
         "version": __version__,

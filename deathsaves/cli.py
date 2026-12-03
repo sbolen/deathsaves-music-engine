@@ -11,7 +11,7 @@ from pathlib import Path
 from . import SAMPLE_RATE, __version__
 from .render import render_scene, validate_length
 from .scenes import SCENES, get_scene
-from .stingers import STINGERS, render_stinger_library
+from .stingers import STINGERS, render_stinger_library, stinger_duration_s
 
 
 def parse_duration(text: str) -> float:
@@ -57,7 +57,7 @@ def _print_list() -> None:
         print(f"  {name:<12} {scene.description}")
     print("\nStingers:")
     for name, spec in STINGERS.items():
-        print(f"  {name:<18} {spec.duration_s:.1f}s  {spec.event}")
+        print(f"  {name:<18} {stinger_duration_s(spec):.1f}s  {spec.event}")
 
 
 def _build_parser() -> argparse.ArgumentParser:

@@ -20,7 +20,7 @@ from deathsaves.render import render_scene
 from deathsaves.reverb import StreamingConvolver, make_ir
 from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
 from deathsaves.stems import schedule_bells
-from deathsaves.stingers import STINGERS, build_stinger
+from deathsaves.stingers import FADE_OUT_SECONDS, STINGERS, build_stinger, stinger_frames
 from deathsaves.wavio import read_wav_stereo
 
 SR = SAMPLE_RATE
@@ -230,10 +230,30 @@ class RenderedScene(unittest.TestCase):
             first = build_stinger(name, seed=11)
             second = build_stinger(name, seed=11)
             np.testing.assert_array_equal(first, second, err_msg=name)
-            self.assertEqual(first.shape[0], int(round(spec.duration_s * SR)))
+            self.assertEqual(first.shape[0], stinger_frames(spec))
+            self.assertGreater(first.shape[0], int(round(spec.duration_s * SR)), name)
             self.assertGreaterEqual(spec.duration_s, 1.0)
             self.assertLessEqual(spec.duration_s, 4.0)
             self.assertLessEqual(float(np.max(np.abs(first))), 0.9001)
+
+    def test_every_stinger_fades_out(self):
+        """Every registered stinger must fade to silence, never stop abruptly.
+
+        This is registry-wide on purpose: a stinger added later is covered
+        automatically, with no per-sample fade code to remember.
+        """
+        window = int(0.05 * SR)
+        for name, spec in STINGERS.items():
+            audio = build_stinger(name, seed=11)
+            body = int(round(spec.duration_s * SR))
+            tail = stinger_frames(spec) - body
+            self.assertGreaterEqual(tail, int(FADE_OUT_SECONDS * SR) - 1, name)
+
+            # The raised-cosine fade lands on exact silence in both channels.
+            self.assertLess(float(np.max(np.abs(audio[-1]))), 1e-9, name)
+            start_rms = float(np.sqrt(np.mean(audio[body:body + window] ** 2)))
+            end_rms = float(np.sqrt(np.mean(audio[-window:] ** 2)))
+            self.assertLess(end_rms, 0.1 * start_rms, name)
 
     def test_stinger_pitches_are_in_scale(self):
         scale_pitch_classes = {int(i) % 12 for i in DUNGEON_SCALE}

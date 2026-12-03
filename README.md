@@ -140,6 +140,12 @@ the default is the dungeon's D Phrygian.
 `--tune-to <scene>` renders the library in that scene's root/scale, so a combat
 table can have combat-keyed stingers.
 
+Every rendered file is the musical body above plus a 0.6 s fade-out tail. The
+tail is added centrally in `build_stinger`, after reverb, so every current and
+future stinger reaches silence instead of being trimmed mid-ring when layered
+over a scene bed. That is why `manifest.json` reports `duration_seconds` slightly
+longer than the table's body length (and includes `fade_out_seconds`).
+
 ## Non-obvious constraints — do not "simplify" these away
 
 1. **Seamless loop by crossfade, not by fade-out.** Render `length + XFADE`,
@@ -241,8 +247,8 @@ Run as a module with `python3 -m deathsaves ...` if you prefer.
 ```
 
 The suite covers all five constraints, `sum(stems) == mix`, stinger duration /
-scale / determinism, byte-identical re-renders, and a 10-minute render under
-400 MB RSS. The memory test takes about 35 s; the rest takes about 10 s.
+scale / determinism / fade-out, byte-identical re-renders, and a 10-minute
+render under 400 MB RSS. The memory test takes about 35 s; the rest takes about 10 s.
 
 ## Website
 
