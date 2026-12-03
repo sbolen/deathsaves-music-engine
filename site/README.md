@@ -107,6 +107,11 @@ each mapped to an OpenColor hue:
   gradient. On `themechange` and `modechange` it clears the palette cache and
   repaints immediately, so the resting meter follows even while playback is
   paused.
+- The footer Ko-fi button follows the same tokens. `support.js` loads the
+  official widget with the current `--accent` and repaints the background on
+  `themechange` and `modechange`. It keeps the widget's white light-theme label
+  and cup in both color modes, and falls back to a themed link if the widget
+  cannot load.
 - The **sun / moon** control next to Theme Alignment switches color mode. The
   active icon uses `--accent`; the inactive icon uses `--muted`. The choice is
   stored under `deathsaves-mode` and applied as `data-mode` before first paint.

@@ -1454,7 +1454,13 @@ h1 em {
 .site-footer .license-line { margin-top: 6px; font-size: 0.78rem; color: var(--faint); }
 .site-footer .license-line a { color: var(--highlight); text-decoration: none; }
 .site-footer .license-line a:hover { text-decoration: underline; }
-.footer-links { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.footer-links {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
 .footer-links a { text-decoration: none; color: var(--muted); }
 .footer-links a:hover { color: var(--text); }
 .footer-links .footer-youtube {
@@ -1468,6 +1474,30 @@ h1 em {
   width: 16px;
   height: 16px;
   color: var(--accent);
+}
+.footer-support {
+  flex: 0 0 100%;
+  min-height: 40px;
+  display: flex;
+  justify-content: flex-end;
+}
+.footer-support a.kofi-button { font-family: var(--sans) !important; }
+.footer-support .kofi-fallback {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 2px 14px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
+}
+.footer-support .kofi-fallback:hover {
+  background: var(--accent-strong);
+  color: var(--accent-contrast);
 }
 
 .player-bar {
