@@ -1,0 +1,7 @@
+# Extra dependencies for the 8-hour Astral Sea video pipeline.
+# The base engine still uses ../requirements.txt (numpy, scipy).
+numpy>=2.0
+scipy>=1.11
+pillow>=10
+fonttools>=4.50
+brotli>=1.1

@@ -1,0 +1,7 @@
+# Everything in this directory is generated and/or uploaded to YouTube.
+# The 4K masters are tens of GB and must never be committed.
+#
+# The parent .gitignore ignores renders/* so this file can stay tracked while
+# the rest of the directory (including the 8-hour masters) stays out of git.
+*
+!.gitignore

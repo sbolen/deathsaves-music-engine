@@ -15,5 +15,8 @@ dist/
 Thumbs.db
 
 # Generated audio and render artifacts. Rebuild with `make site` / the CLI.
-renders/
+# Keep the renders directory itself out of history; allow the nested
+# renders/.gitignore to be tracked so the large-file policy is explicit.
+renders/*
+!renders/.gitignore
 site/audio/
