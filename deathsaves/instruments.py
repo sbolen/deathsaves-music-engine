@@ -23,6 +23,11 @@ VOICES: dict[str, tuple[tuple[float, float, float], ...]] = {
     "clang": ((1.0, 1.0, 1.4), (2.40, 0.60, 2.0), (3.90, 0.30, 2.7), (5.10, 0.18, 3.4), (7.20, 0.10, 4.2)),
     # Feywild glass: inharmonic partials that ring long after the strike.
     "crystal": ((1.0, 1.0, 0.8), (2.00, 0.36, 1.15), (3.01, 0.22, 1.55), (4.24, 0.13, 2.1), (6.63, 0.07, 2.7)),
+    # Elemental voices.  Stone is dull and dense, ember is a short hot crack,
+    # and a water drop is a round plink with one fast upper partial.
+    "stone": ((1.0, 1.0, 1.9), (1.41, 0.55, 2.5), (2.31, 0.28, 3.2), (3.72, 0.13, 4.0)),
+    "ember": ((1.0, 1.0, 1.5), (2.37, 0.42, 2.1), (4.11, 0.20, 2.8), (6.70, 0.09, 3.5)),
+    "drop": ((1.0, 1.0, 1.2), (1.52, 0.30, 1.9), (2.65, 0.14, 2.5)),
 }
 
 
@@ -164,6 +169,59 @@ def strings(t: np.ndarray, freq: float, duration: float,
             sig += amp * np.sin(harmonic * phase + 0.21 * harmonic)
     sig /= 3.0 * sum(amp for _, amp in STRINGS_HARMONICS)
     return sig * env
+
+
+SYNTH_HARMONICS = ((1.0, 1.00), (2.0, 0.58), (3.0, 0.38), (4.0, 0.25),
+                   (5.0, 0.17), (6.0, 0.11), (8.0, 0.06), (10.0, 0.035))
+
+
+def synth(t: np.ndarray, freq: float, duration: float, detune_cents: float = 8.0,
+          brightness: float = 0.62) -> np.ndarray:
+    """Detuned saw-ish additive synth for the Eberron arpeggios.
+
+    Two edge-detuned voices plus a centre voice give the wide, slightly broken
+    chorus that reads as synthwave rather than pipe organ.  Brightness rolls the
+    upper harmonics off like a static lowpass, so the scene still clears the
+    speech band.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    sig = np.zeros_like(t)
+    for cents in (-detune_cents, 0.0, detune_cents):
+        f = freq * 2.0 ** (cents / 1200.0)
+        phase = 2.0 * np.pi * f * t
+        for k, (harmonic, amp) in enumerate(SYNTH_HARMONICS, start=1):
+            sig += amp * (brightness ** (k - 1)) * np.sin(
+                harmonic * phase + 0.17 * harmonic + cents * 0.011
+            )
+    sig /= 3.0 * sum(amp for _, amp in SYNTH_HARMONICS)
+    attack = 0.006
+    release = min(0.16, max(0.03, duration * 0.35))
+    env = np.minimum(t / attack, 1.0) * np.clip((duration - t) / release, 0.0, 1.0)
+    return sig * env
+
+
+def noise_swell(t: np.ndarray, duration: float, seed: int = 0, offset: int = 0,
+                lo: float = 80.0, hi: float = 1600.0, attack: float = 0.35,
+                release: float = 0.55) -> np.ndarray:
+    """Band-shaped noise swell for wind gusts, waves, steam, and fire roar."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    noise = hash_noise(len(t), seed=seed, offset=offset)
+    filtered = sosfilt(bandpass_sos(lo, hi, order=2), noise)
+    x = np.clip(t / duration, 0.0, 1.0)
+    env = np.clip(x / max(attack, 1e-4), 0.0, 1.0)
+    env *= np.clip((1.0 - x) / max(release, 1e-4), 0.0, 1.0)
+    env **= 1.4
+    out = filtered * env
+    peak = float(np.max(np.abs(out)))
+    if peak > 0:
+        out /= peak
+    return out
 
 
 def pad(t: np.ndarray, freq: float, duration: float, attack: float = 0.45,

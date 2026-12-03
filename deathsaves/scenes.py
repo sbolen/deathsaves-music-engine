@@ -106,6 +106,16 @@ class Scene:
     string_swell_period_s: float = 15.0
     string_swell_duration_s: float = 20.0
 
+    # Synthwave arpeggio figures, used when figure_kind="synthwave".  Voices are
+    # (pattern phase offset, octave offset, gain), like the organ voices.
+    synth_pattern: tuple[int, ...] = ()
+    synth_chords: tuple[tuple[int, ...], ...] = ()
+    synth_chord_duration_s: float = 8.0
+    synth_note_period_s: float = 0.22
+    synth_note_duration_s: float = 0.34
+    synth_octave: int = 1
+    synth_voices: tuple[tuple[int, int, float], ...] = ()
+
     # Player transition hints. The site uses these plus key/intensity distance
     # to choose a crossfade policy; they are not baked into the audio.
     game_state: str = "exploration"
@@ -130,8 +140,16 @@ class Scene:
             raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
         if self.bell_schedule == "fixed" and not self.bell_times:
             raise ValueError(f"{self.name}: fixed bell schedule needs at least one time")
-        if self.figure_kind not in ("bells", "organ", "strings"):
+        if self.figure_kind not in ("bells", "organ", "strings", "synthwave"):
             raise ValueError(f"{self.name}: unknown figure kind {self.figure_kind!r}")
+        if self.figure_kind == "synthwave":
+            if not self.synth_pattern or not self.synth_chords or not self.synth_voices:
+                raise ValueError(
+                    f"{self.name}: synthwave figures need pattern, chords, and voices"
+                )
+            if min(self.synth_chord_duration_s, self.synth_note_period_s,
+                   self.synth_note_duration_s) <= 0:
+                raise ValueError(f"{self.name}: synthwave timings must be positive")
         if self.figure_kind == "organ":
             if not self.organ_pattern or not self.organ_chords or not self.organ_voices:
                 raise ValueError(f"{self.name}: organ figures need pattern, chords, and voices")
@@ -215,6 +233,15 @@ class Scene:
                     "chords": [[list(n) for n in chord] for chord in self.string_chords],
                     "swell_period_s": self.string_swell_period_s,
                     "swell_duration_s": self.string_swell_duration_s,
+                },
+                "synthwave": {
+                    "pattern": list(self.synth_pattern),
+                    "chords": [list(c) for c in self.synth_chords],
+                    "chord_duration_s": self.synth_chord_duration_s,
+                    "note_period_s": self.synth_note_period_s,
+                    "note_duration_s": self.synth_note_duration_s,
+                    "octave": self.synth_octave,
+                    "voices": [list(v) for v in self.synth_voices],
                 },
             },
             "pulse": {
@@ -478,6 +505,203 @@ SCENES: dict[str, Scene] = {
         transition_fade_s=5.5,
         transition_filter=True,
         stem_targets={"drone": -23.0, "air": -30.0, "bells": -22.0, "pulse": -32.0},
+    ),
+    "eberron": Scene(
+        name="eberron",
+        description=(
+            "Steampunk synthwave: detuned arpeggios over a low mechanical drone, "
+            "with hammered anvils, venting steam, and arcane machinery."
+        ),
+        root=46,
+        scale_name="aeolian",
+        scale=SCALES["aeolian"],
+        drone_partials=((0, 1.0), (3, 0.38), (7, 0.50), (12, 0.30), (15, 0.12), (19, 0.08)),
+        drone_detune_cents=(-7.0, 0.0, 8.0),
+        drone_lowpass_hz=1500.0,
+        breathe_period_s=17.0,
+        breathe_phase=0.21,
+        air_band_hz=(120.0, 2200.0),
+        air_period_s=11.0,
+        air_phase=0.47,
+        bell_timbre="clang",
+        bell_duration_s=1.4,
+        bell_density_per_min=0.0,
+        bell_octaves=(2,),
+        bell_degrees=(0,),
+        figure_kind="synthwave",
+        synth_pattern=(0, 1, 2, 4, 2, 1, 0, 2),
+        synth_chords=((0, 2, 4), (6, 1, 3), (5, 0, 2), (4, 6, 1)),
+        synth_chord_duration_s=7.0,
+        synth_note_period_s=0.22,
+        synth_note_duration_s=0.34,
+        synth_octave=1,
+        synth_voices=((0, 0, 0.55), (2, 1, 0.22), (5, 0, 0.12)),
+        drone_harmonics=((2.0, 0.42), (3.0, 0.28), (4.0, 0.18), (5.0, 0.12), (6.0, 0.08), (8.0, 0.05)),
+        pulse_kind="forge",
+        pulse_period_s=0.68,
+        pulse_density_per_min=88.0,
+        tilt_hz=2400.0,
+        tilt_order=4,
+        reverb_decay_s=4.0,
+        reverb_wet=0.38,
+        stereo_delay_s=0.013,
+        game_state="exploration",
+        intensity=0.35,
+        transition_fade_s=5.0,
+        transition_filter=True,
+        stem_targets={"drone": -22.0, "air": -34.0, "bells": -21.0, "pulse": -26.0},
+    ),
+    "elemental_air": Scene(
+        name="elemental_air",
+        description=(
+            "The Elemental Plane of Air: endless open sky, long gusting wind, "
+            "and high chimes carried across the void."
+        ),
+        root=47,
+        scale_name="lydian",
+        scale=SCALES["lydian"],
+        drone_partials=((0, 1.0), (7, 0.45), (12, 0.28), (14, 0.18), (19, 0.10)),
+        drone_detune_cents=(-4.0, 0.0, 5.0),
+        drone_lowpass_hz=2000.0,
+        breathe_period_s=29.0,
+        breathe_phase=0.15,
+        air_band_hz=(90.0, 3000.0),
+        air_period_s=23.0,
+        air_phase=0.69,
+        bell_timbre="chime",
+        bell_duration_s=5.5,
+        bell_density_per_min=3.0,
+        bell_octaves=(3, 4),
+        bell_degrees=(0, 2, 4, 7),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.35), (3.0, 0.18), (4.0, 0.12), (6.0, 0.06)),
+        pulse_kind="gust",
+        pulse_period_s=13.0,
+        pulse_density_per_min=4.0,
+        tilt_hz=2500.0,
+        tilt_order=4,
+        reverb_decay_s=5.6,
+        reverb_wet=0.55,
+        stereo_delay_s=0.020,
+        game_state="travel",
+        intensity=0.15,
+        transition_fade_s=6.0,
+        transition_filter=False,
+        stem_targets={"drone": -25.0, "air": -25.0, "bells": -31.0, "pulse": -29.0},
+    ),
+    "elemental_earth": Scene(
+        name="elemental_earth",
+        description=(
+            "The Elemental Plane of Earth: sub-bass bedrock, grinding stone, "
+            "slow tremors, and dull impacts deep underground."
+        ),
+        root=33,
+        scale_name="phrygian",
+        scale=SCALES["phrygian"],
+        drone_partials=((-12, 0.32), (0, 1.0), (1, 0.12), (5, 0.35), (7, 0.45), (12, 0.22)),
+        drone_detune_cents=(-8.0, 0.0, 9.0),
+        drone_lowpass_hz=650.0,
+        breathe_period_s=31.0,
+        breathe_phase=0.33,
+        air_band_hz=(40.0, 700.0),
+        air_period_s=21.0,
+        air_phase=0.73,
+        bell_timbre="stone",
+        bell_duration_s=8.0,
+        bell_density_per_min=2.0,
+        bell_octaves=(1, 2),
+        bell_degrees=(0, 1, 4),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.30), (3.0, 0.16), (4.0, 0.10), (6.0, 0.05)),
+        pulse_kind="quake",
+        pulse_period_s=9.0,
+        pulse_density_per_min=7.0,
+        tilt_hz=1600.0,
+        tilt_order=4,
+        reverb_decay_s=4.8,
+        reverb_wet=0.45,
+        stereo_delay_s=0.012,
+        game_state="exploration",
+        intensity=0.30,
+        transition_fade_s=5.5,
+        transition_filter=True,
+        stem_targets={"drone": -20.0, "air": -32.0, "bells": -30.0, "pulse": -24.0},
+    ),
+    "elemental_fire": Scene(
+        name="elemental_fire",
+        description=(
+            "The Elemental Plane of Fire: a roaring furnace, crackling embers, "
+            "and hot, restless air over a low dissonant drone."
+        ),
+        root=44,
+        scale_name="phrygian_dominant",
+        scale=SCALES["phrygian_dominant"],
+        drone_partials=((0, 1.0), (1, 0.28), (7, 0.50), (12, 0.32), (13, 0.14), (19, 0.10)),
+        drone_detune_cents=(-9.0, 0.0, 10.0),
+        drone_lowpass_hz=1300.0,
+        breathe_period_s=11.0,
+        breathe_phase=0.06,
+        air_band_hz=(60.0, 2500.0),
+        air_period_s=6.0,
+        air_phase=0.27,
+        bell_timbre="ember",
+        bell_duration_s=3.5,
+        bell_density_per_min=7.0,
+        bell_octaves=(2, 3),
+        bell_degrees=(0, 1, 4, 6),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.40), (3.0, 0.24), (4.0, 0.16), (5.0, 0.10), (7.0, 0.05)),
+        pulse_kind="flame",
+        pulse_period_s=5.0,
+        pulse_density_per_min=110.0,
+        tilt_hz=2400.0,
+        tilt_order=4,
+        reverb_decay_s=3.8,
+        reverb_wet=0.40,
+        stereo_delay_s=0.014,
+        game_state="exploration",
+        intensity=0.65,
+        transition_fade_s=4.5,
+        transition_filter=True,
+        stem_targets={"drone": -23.0, "air": -28.0, "bells": -27.0, "pulse": -24.0},
+    ),
+    "elemental_water": Scene(
+        name="elemental_water",
+        description=(
+            "The Elemental Plane of Water: slow tidal swells, deep current, and "
+            "bright droplets falling through the dark."
+        ),
+        root=39,
+        scale_name="dorian",
+        scale=SCALES["dorian"],
+        drone_partials=((0, 1.0), (7, 0.50), (12, 0.30), (14, 0.16), (19, 0.10)),
+        drone_detune_cents=(-5.0, 0.0, 6.0),
+        drone_lowpass_hz=1100.0,
+        breathe_period_s=25.0,
+        breathe_phase=0.12,
+        air_band_hz=(70.0, 1800.0),
+        air_period_s=15.0,
+        air_phase=0.59,
+        bell_timbre="drop",
+        bell_duration_s=4.0,
+        bell_density_per_min=6.0,
+        bell_octaves=(3, 4),
+        bell_degrees=(0, 2, 4, 7),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.36), (3.0, 0.20), (4.0, 0.13), (6.0, 0.06)),
+        pulse_kind="tide",
+        pulse_period_s=11.0,
+        pulse_density_per_min=10.0,
+        tilt_hz=2000.0,
+        tilt_order=4,
+        reverb_decay_s=5.4,
+        reverb_wet=0.52,
+        stereo_delay_s=0.019,
+        game_state="travel",
+        intensity=0.20,
+        transition_fade_s=6.0,
+        transition_filter=False,
+        stem_targets={"drone": -24.0, "air": -26.0, "bells": -29.0, "pulse": -26.0},
     ),
     "boss_lair": Scene(
         name="boss_lair",

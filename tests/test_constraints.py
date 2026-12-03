@@ -19,7 +19,11 @@ from deathsaves.dsp import equal_power_crossfade, resolve_lfo_rate, to_rms_gain
 from deathsaves.render import render_scene
 from deathsaves.reverb import StreamingConvolver, make_ir
 from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
-from deathsaves.stems import schedule_bells
+from deathsaves.stems import (
+    schedule_bells,
+    schedule_pulses,
+    schedule_synth_figures,
+)
 from deathsaves.stingers import FADE_OUT_SECONDS, STINGERS, build_stinger, stinger_frames
 from deathsaves.wavio import read_wav_stereo
 
@@ -156,6 +160,79 @@ class RenderedScene(unittest.TestCase):
         self.assertEqual(scene.pulse_kind, "breath")
         self.assertLessEqual(scene.tilt_hz, 2500.0)
         self.assertTrue(scene.transition_filter)
+
+    def test_scene_catalog_includes_the_new_settings(self):
+        for name in (
+            "eberron",
+            "elemental_air",
+            "elemental_earth",
+            "elemental_fire",
+            "elemental_water",
+        ):
+            self.assertIn(name, SCENES)
+        self.assertEqual(len(SCENES), 14)
+
+    def test_eberron_is_synthwave_and_forge(self):
+        """Eberron should be detuned synth arpeggios over an anvil-and-steam pulse."""
+        scene = SCENES["eberron"]
+        self.assertEqual(scene.figure_kind, "synthwave")
+        self.assertEqual(scene.pulse_kind, "forge")
+        self.assertTrue(scene.synth_pattern)
+        self.assertTrue(scene.synth_chords)
+        self.assertTrue(scene.synth_voices)
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+        loop = 60 * SR
+        rng = np.random.default_rng(11)
+        figures = schedule_synth_figures(scene, loop, rng)
+        self.assertTrue(figures)
+        self.assertEqual({event.kind for event in figures}, {"synth"})
+        pulses = schedule_pulses(scene, loop, rng)
+        self.assertTrue(pulses)
+        self.assertTrue({"forge_kick", "forge_snare", "anvil", "steam"} <= {
+            event.kind for event in pulses
+        })
+
+    def test_elemental_planes_are_distinct(self):
+        """Each plane gets its own element: gust, quake, flame, tide."""
+        expected = {
+            "elemental_air": ("gust", "chime"),
+            "elemental_earth": ("quake", "stone"),
+            "elemental_fire": ("flame", "ember"),
+            "elemental_water": ("tide", "drop"),
+        }
+        for name, (pulse_kind, timbre) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertEqual(scene.bell_timbre, timbre, name)
+            self.assertEqual(scene.figure_kind, "bells", name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+
+    def test_new_scenes_render_loop_safe(self):
+        """The new schedulers and voices must survive the real render path."""
+        for name in (
+            "eberron",
+            "elemental_air",
+            "elemental_earth",
+            "elemental_fire",
+            "elemental_water",
+        ):
+            result = render_scene(
+                name,
+                12.0,
+                seed=11,
+                out_dir=self.tmp / name,
+                write_stems=False,
+                verbose=False,
+            )
+            mix = read_wav_stereo(result.mix_path)
+            self.assertEqual(len(mix), 12 * SR, name)
+            self.assertFalse(np.isnan(mix).any(), name)
+            self.assertLessEqual(float(np.max(np.abs(mix))), 0.9001, name)
+            self.assertAlmostEqual(
+                result.rms_dbfs, SCENES[name].mix_target_dbfs, delta=0.6, msg=name
+            )
 
     def test_scene_transition_hints(self):
         """The player needs game-state/intensity hints and per-scene overrides."""

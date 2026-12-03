@@ -15,7 +15,17 @@ import numpy as np
 from . import SAMPLE_RATE, STEM_SEEDS
 from .dsp import block_ranges, hz, lfo, osc_sin
 from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
-from .instruments import bell, noise_hit, organ, pad, strings, thump, wood
+from .instruments import (
+    bell,
+    noise_hit,
+    noise_swell,
+    organ,
+    pad,
+    strings,
+    synth,
+    thump,
+    wood,
+)
 from .scenes import Scene, note_midi
 
 SR = SAMPLE_RATE
@@ -133,6 +143,47 @@ def schedule_organ_figures(
                     amp=float(gain),
                     freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
                     timbre="organ",
+                    seed=0,
+                )
+            )
+        step += 1
+    return events
+
+
+def schedule_synth_figures(
+    scene: Scene,
+    total_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Detuned synthwave arpeggios over a slow chord progression."""
+    if (
+        total_frames <= 0
+        or not scene.synth_pattern
+        or not scene.synth_chords
+        or not scene.synth_voices
+    ):
+        return []
+    period = scene.synth_note_period_s
+    total_s = total_frames / SR
+    duration = max(1, int(round(scene.synth_note_duration_s * SR)))
+    events: list[Event] = []
+    step = 0
+    while step * period < total_s:
+        start_s = step * period
+        chord_index = int(start_s // scene.synth_chord_duration_s) % len(scene.synth_chords)
+        chord = scene.synth_chords[chord_index]
+        for phase_offset, octave_offset, gain in scene.synth_voices:
+            pattern_index = scene.synth_pattern[(step + phase_offset) % len(scene.synth_pattern)]
+            degree = chord[pattern_index % len(chord)]
+            octave = scene.synth_octave + octave_offset + pattern_index // len(chord)
+            events.append(
+                Event(
+                    start=int(round(start_s * SR)),
+                    dur=duration,
+                    kind="synth",
+                    amp=float(gain),
+                    freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                    timbre="synth",
                     seed=0,
                 )
             )
@@ -259,6 +310,124 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             t += period
         return events
 
+    if kind == "forge":
+        period = max(scene.pulse_period_s, 0.3)
+        t = float(rng.uniform(0.0, period))
+        beat = 0
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.005)))
+            if beat % 4 in (0, 2):
+                events.append(_event("forge_kick", start, 0.38, 1.0 if beat % 8 == 0 else 0.82, rng))
+            else:
+                events.append(_event("forge_snare", start, 0.22, 0.55, rng))
+            if beat % 2 == 0:
+                degree = 0 if beat % 8 < 4 else 4
+                events.append(
+                    Event(
+                        start=int(round(start * SR)),
+                        dur=int(round(1.2 * SR)),
+                        kind="anvil",
+                        amp=0.48 if beat % 4 == 0 else 0.34,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 1)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if beat % 8 == 6:
+                events.append(_event("steam", start + period * 0.5, 1.8, 0.5, rng))
+            t += period
+            beat += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "gust":
+        period = max(scene.pulse_period_s, 6.0)
+        duration = max(1, int(round(min(period * 0.7, 9.0) * SR)))
+        whistle_freq = hz(note_midi(scene.root, scene.scale, 4, 2))
+        events = []
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=duration,
+                    kind="gust",
+                    amp=0.85,
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            events.append(
+                Event(
+                    start=int(round((t + period * 0.55) * SR)),
+                    dur=int(round(2.4 * SR)),
+                    kind="whistle",
+                    amp=0.28,
+                    freq=whistle_freq,
+                    timbre="chime",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += period
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "quake":
+        period = max(scene.pulse_period_s, 4.0)
+        events = []
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(
+                _event("quake", t, min(period * 0.7, 5.5), 1.0, rng)
+            )
+            events.append(
+                Event(
+                    start=int(round((t + period * 0.45) * SR)),
+                    dur=int(round(1.4 * SR)),
+                    kind="rock",
+                    amp=0.32,
+                    freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                    timbre="stone",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += period
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "flame":
+        events = []
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.10, float(rng.uniform(0.15, 0.9)), rng))
+            t += float(rng.exponential(1.0 / density))
+        period = max(scene.pulse_period_s, 3.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(_event("roar", t, min(period * 0.85, 5.0), 0.7, rng))
+            t += period
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "tide":
+        period = max(scene.pulse_period_s, 5.0)
+        events = []
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("wave", t, min(period * 0.85, 9.0), 0.9, rng))
+            if index % 2 == 0:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.3) * SR)),
+                        dur=int(round(1.8 * SR)),
+                        kind="drip",
+                        amp=0.34,
+                        freq=hz(note_midi(scene.root, scene.scale, 4, 3)),
+                        timbre="drop",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -345,6 +514,50 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         )
     if kind == "war_hat":
         return 0.55 * noise_hit(t, decay=70.0, seed=event.seed, offset=abs_offset)
+    if kind == "forge_kick":
+        return thump(t, 108.0, 37.0, decay=7.5, sweep=11.0) + 0.22 * noise_hit(
+            t, decay=42.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "forge_snare":
+        return 0.62 * noise_hit(t, decay=30.0, seed=event.seed, offset=abs_offset) + 0.20 * thump(
+            t, 220.0, 140.0, decay=26.0, sweep=18.0
+        )
+    if kind == "anvil":
+        return bell(t, event.freq, "clang", min(1.2, event.dur / SR))
+    if kind == "steam":
+        return 0.75 * noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=500.0, hi=7000.0, attack=0.18, release=0.55,
+        )
+    if kind == "gust":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=90.0, hi=2600.0, attack=0.35, release=0.55,
+        )
+    if kind == "whistle":
+        return 0.65 * bell(t, event.freq, "chime", event.dur / SR)
+    if kind == "quake":
+        return thump(t, 44.0, 21.0, decay=1.0, sweep=1.6) + 0.45 * noise_hit(
+            t, decay=1.2, seed=event.seed, offset=abs_offset, bright=False
+        )
+    if kind == "rock":
+        return 0.6 * bell(t, event.freq, "stone", min(1.4, event.dur / SR)) + 0.2 * noise_hit(
+            t, decay=22.0, seed=event.seed, offset=abs_offset, bright=False
+        )
+    if kind == "roar":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=50.0, hi=1000.0, attack=0.25, release=0.6,
+        ) + 0.25 * thump(t, 58.0, 28.0, decay=1.5, sweep=2.2)
+    if kind == "wave":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=80.0, hi=1600.0, attack=0.32, release=0.60,
+        )
+    if kind == "drip":
+        return bell(t, event.freq, "drop", min(1.8, event.dur / SR)) + 0.10 * noise_hit(
+            t, decay=55.0, seed=event.seed, offset=abs_offset
+        )
     raise ValueError(f"unknown pulse event {kind!r}")
 
 
@@ -355,6 +568,8 @@ def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return event.amp * organ(t, event.freq, event.dur / SR)
     if event.kind == "string":
         return event.amp * strings(t, event.freq, event.dur / SR)
+    if event.kind == "synth":
+        return event.amp * synth(t, event.freq, event.dur / SR)
     return event.amp * _pulse_signal(event, t, abs_offset)
 
 
@@ -433,6 +648,8 @@ def _event_blocks(
             events = schedule_organ_figures(scene, total_frames, rng)
         elif scene.figure_kind == "strings":
             events = schedule_string_swells(scene, total_frames)
+        elif scene.figure_kind == "synthwave":
+            events = schedule_synth_figures(scene, total_frames, rng)
         else:
             events = schedule_bells(scene, total_frames, loop_frames, rng)
     elif stem == "pulse":
