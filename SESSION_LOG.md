@@ -295,3 +295,24 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   `/fonts/sortsmillgoudy-regular.woff2` returns 200.
 - The typeface work was committed concurrently as `5c0b57b`; the two
   features shipped together.
+
+## 2026-12-03 — Themed Ko-fi support button
+
+- Added the official Ko-fi widget to both footers, loaded by `site/support.js`
+  with the current Theme Alignment `--accent`. The background repaints on
+  `themechange` and `modechange`; the white label and cup stay the same in
+  light and dark mode, per the owner's request.
+- Replaced the widget's Google Fonts link and gave the button the site's font
+  stack. If the widget cannot load, `support.js` shows a themed fallback link.
+- Placed the button under the right-side footer links and right-aligned both
+  the link row and the button against the content edge. `styles.css` and
+  `support.js` are versioned as `2026-12-03a`.
+- Commit `926fc81`; GitHub Actions run `47159267644` (3m27s, success) built and
+  deployed the site.
+- Live verification: `/` and `/about` show the Ko-fi widget, the links row,
+  YouTube, and the button sharing the content right edge; white label/cup,
+  themed background, no console errors, and no Google Fonts request. The
+  footer remains right-aligned in both color modes.
+- Note: a first browser check made during the Pages cutover briefly saw the
+  pre-deploy footer CSS. A fresh cache-bypassed load and the edge both served
+  the new stylesheet (`?v=2026-12-03a`).
