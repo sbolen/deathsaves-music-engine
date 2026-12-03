@@ -102,7 +102,7 @@ renders/
     crit_fail.wav
     failed_death_save.wav
     boss_reveal.wav
-    party_wipe.wav
+    tpk.wav
     level_up.wav
     manifest.json
   manifest.json             # site-friendly index of everything rendered
@@ -133,9 +133,14 @@ the default is the dungeon's D Phrygian.
 | `roll_for_initiative` | 2.2 s | Roll for initiative | Dice ticks, kick and snare, rising Dm motif. |
 | `boss_reveal` | 3.6 s | Boss reveal | Sub swell, stacked brass against the ♭2, deep gong and timpani. |
 | `lair_action` | 3.2 s | Lair action | Sub swell, minor-second gong cluster, deep rumble. |
-| `party_wipe` | 4.0 s | Party wipe | Descending Phrygian bell line into a low gong. |
+| `tpk` | 4.0 s | TPK | Descending Phrygian bell line into a low gong. |
 | `level_up` | 2.5 s | Level up | Ascending Dm7 bell arpeggio over a warm fifth. |
 | `recharge_legendary_action` | 2.2 s | Recharge legendary action | Mechanical tick, rising metallic charge, low pulse. |
+| `casting_spell` | 1.8 s | Casting a spell | Rising, band-swept whoosh with two high arcane sparkles. |
+| `counterspell` | 1.9 s | Counterspell | Reverse whoosh into a ♭2 clang and low impact. |
+| `area_of_effect` | 2.4 s | Area of effect | Six percussive impacts, metal debris, and a low gong. |
+| `heroic_inspiration` | 2.6 s | Heroic inspiration | Fast Dm fanfare from D4 to D6 over a heroic open fifth. |
+| `divine_inspiration` | 3.0 s | Divine inspiration | Shimmering windchime cascade over a soft open fifth. |
 
 `--tune-to <scene>` renders the library in that scene's root/scale, so a combat
 table can have combat-keyed stingers.
@@ -312,7 +317,7 @@ warns and keeps the WAVs.
 1. **Scene presets** — done. Nine presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
-4. **Stinger library** — done. Fifteen one-shots tuned to the dungeon scale.
+4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner

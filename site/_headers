@@ -31,6 +31,9 @@
 /styles.css
   Cache-Control: public, max-age=3600
 
+/favicon.svg
+  Cache-Control: no-cache
+
 /fonts/*
   Cache-Control: public, max-age=3600
 

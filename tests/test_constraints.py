@@ -225,6 +225,19 @@ class RenderedScene(unittest.TestCase):
             self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)
             self.assertLessEqual(STINGERS[name].duration_s, 4.0)
 
+    def test_spell_and_inspiration_stingers_exist(self):
+        """Spellcasting, AoE, and inspiration moments get their own one-shots."""
+        for name in (
+            "casting_spell",
+            "counterspell",
+            "area_of_effect",
+            "heroic_inspiration",
+            "divine_inspiration",
+        ):
+            self.assertIn(name, STINGERS)
+            self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)
+            self.assertLessEqual(STINGERS[name].duration_s, 4.0)
+
     def test_stingers_are_short_loud_and_deterministic(self):
         for name, spec in STINGERS.items():
             first = build_stinger(name, seed=11)

@@ -1,7 +1,7 @@
 """Short mechanic-triggered one-shots, tuned to the dungeon's scale.
 
 Stingers are the brand: nat 20, crit fail, failed death save, boss reveal,
-party wipe, level up.  They are 1-4 s, fully synthesized, and every pitched
+TPK, level up.  They are 1-4 s, fully synthesized, and every pitched
 note goes through ``note_midi`` against the same Phrygian scale as the dungeon
 (or whichever scene you ask the CLI to tune them to).
 
@@ -20,7 +20,7 @@ import numpy as np
 
 from . import SAMPLE_RATE, __version__
 from .dsp import frame_count, hz
-from .instruments import bell, brass, noise_hit, pad, riser, thump
+from .instruments import bell, brass, noise_hit, pad, riser, thump, whoosh
 from .reverb import make_ir, reverb_full
 from .scenes import DUNGEON_ROOT, DUNGEON_SCALE, DUNGEON_SCALE_NAME, note_midi
 from .wavio import WavWriter
@@ -174,7 +174,7 @@ def _boss_reveal(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     return out
 
 
-def _party_wipe(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+def _tpk(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     out = _buf(4.0)
     # A descending Phrygian line: D5 down to D4.
     line = ((7, 2), (6, 2), (5, 2), (4, 2), (3, 2), (2, 2), (1, 2), (0, 2))
@@ -279,6 +279,86 @@ def _roll_for_initiative(root: int, scale: tuple[int, ...], seed: int) -> np.nda
     return out
 
 
+def _casting_spell(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.8)
+    # A rising noise pass-by, with two high sparkles at the peak.
+    _add(out, whoosh(_t(1.5), 1.5, seed=seed, offset=1401, bright=0.7), 0.0, 0.62)
+    _add(out, bell(_t(0.9), note_hz(root, scale, 0, 4), "chime", 0.9), 0.70, 0.20)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 4, 3), "crystal", 1.0), 0.95, 0.15)
+    _add(out, pad(_t(1.5), note_hz(root, scale, 0, 1), 1.5, attack=0.25, release=0.8), 0.0, 0.12)
+    return out
+
+
+def _counterspell(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.9)
+    # A reverse pass-by sucks in, then a b2 clang negates the spell.
+    _add(out, whoosh(_t(1.4), 1.4, seed=seed, offset=1501, reverse=True, bright=0.5), 0.0, 0.60)
+    _add(out, thump(_t(0.7), 150.0, 42.0, decay=12.0, sweep=16.0), 1.24, 0.55)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 1, 2), "clang", 1.4), 1.26, 0.42)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 0, 3), "crystal", 1.2), 1.32, 0.20)
+    _add(out, noise_hit(_t(0.20), decay=26.0, seed=seed, offset=1517), 1.22, 0.28)
+    return out
+
+
+def _area_of_effect(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    # Six impacts, each with a low body, a bright crack, and metal debris.
+    impacts = ((0.00, 0.95), (0.16, 0.80), (0.33, 0.72), (0.52, 0.90), (0.74, 0.78), (1.02, 1.0))
+    for i, (at, amp) in enumerate(impacts):
+        _add(out, thump(_t(0.7), 155.0 - 8.0 * i, 48.0 - 2.0 * i,
+                        decay=10.0, sweep=14.0), at, 0.55 * amp)
+        _add(out, noise_hit(_t(0.12), decay=30.0, seed=seed, offset=1601 + 13 * i),
+             at, 0.30 * amp)
+        if (i + 1) % 3 == 0:
+            _add(out, bell(_t(0.9), note_hz(root, scale, (0, 2, 4, 7)[i % 4], 2),
+                           "clang", 0.9), at + 0.01, 0.16 * amp)
+    _add(out, bell(_t(1.9), note_hz(root, scale, 0, 1), "gong", 1.9), 0.42, 0.30)
+    _add(out, pad(_t(2.1), note_hz(root, scale, 0, 0), 2.1,
+                  attack=0.03, release=0.9), 0.0, 0.22)
+    return out
+
+
+def _heroic_inspiration(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    # A fast Dm fanfare from D4 up to D6, with a heroic fifth underneath.
+    line = ((0, 2), (2, 2), (4, 2), (7, 2), (9, 2), (11, 2), (14, 2))
+    for i, (degree, octave) in enumerate(line):
+        f = note_hz(root, scale, degree, octave)
+        timbre = "bell" if i < 4 else "crystal"
+        _add(out, bell(_t(1.4), f, timbre, 1.4), 0.02 + 0.10 * i, 0.34 - 0.015 * i)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 1), 2.4,
+                  attack=0.04, release=1.0), 0.0, 0.22)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 4, 1), 2.4,
+                  attack=0.08, release=1.0), 0.0, 0.15)
+    _add(out, bell(_t(1.5), note_hz(root, scale, 0, 4), "chime", 1.5), 0.68, 0.22)
+    _add(out, riser(_t(0.55), 0.55, seed=seed, offset=1701), 0.0, 0.20)
+    _add(out, thump(_t(0.8), 120.0, 42.0, decay=10.0, sweep=14.0), 0.0, 0.35)
+    return out
+
+
+def _divine_inspiration(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.0)
+    # A windchime cascade: high crystal and chime voices over a soft open fifth.
+    chimes = (
+        (0, 3, 0.02), (7, 3, 0.14), (4, 3, 0.26), (11, 3, 0.40),
+        (9, 3, 0.56), (2, 3, 0.74), (14, 3, 0.92), (7, 4, 1.12),
+        (4, 4, 1.32), (11, 3, 1.55), (9, 4, 1.78), (0, 4, 2.02),
+    )
+    for i, (degree, octave, at) in enumerate(chimes):
+        timbre = "crystal" if i % 3 else "chime"
+        duration = 1.2 + 0.12 * (i % 4)
+        _add(out, bell(_t(duration), note_hz(root, scale, degree, octave),
+                       timbre, duration), at, 0.24 - 0.008 * i)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 0, 2), 2.6,
+                  attack=0.15, release=1.0), 0.0, 0.14)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 4, 2), 2.6,
+                  attack=0.22, release=1.0), 0.0, 0.10)
+    _add(out, noise_hit(_t(2.0), decay=1.6, seed=seed, offset=1801, bright=False),
+         0.0, 0.07)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 0, 4), "chime", 1.2), 1.82, 0.14)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Registry / rendering
 # ---------------------------------------------------------------------------
@@ -365,10 +445,10 @@ STINGERS: dict[str, StingerSpec] = {
         "Sub swell, minor-second gong cluster, deep rumble.",
         3.2, (0, 1, 4), _lair_action,
     ),
-    "party_wipe": StingerSpec(
-        "party_wipe", "Party wipe",
+    "tpk": StingerSpec(
+        "tpk", "TPK",
         "Descending Phrygian bell line into a low gong.",
-        4.0, (0, 1, 2, 3, 4, 5, 6, 7), _party_wipe,
+        4.0, (0, 1, 2, 3, 4, 5, 6, 7), _tpk,
     ),
     "level_up": StingerSpec(
         "level_up", "Level up",
@@ -379,6 +459,31 @@ STINGERS: dict[str, StingerSpec] = {
         "recharge_legendary_action", "Recharge legendary action",
         "Mechanical tick, rising metallic charge, low pulse.",
         2.2, (0, 2, 4, 7), _recharge_legendary_action,
+    ),
+    "casting_spell": StingerSpec(
+        "casting_spell", "Casting a spell",
+        "A rising, band-swept whoosh with two high arcane sparkles.",
+        1.8, (0, 4, 7), _casting_spell,
+    ),
+    "counterspell": StingerSpec(
+        "counterspell", "Counterspell",
+        "A reverse whoosh sucking inward into a b2 clang and low impact.",
+        1.9, (0, 1, 4, 7), _counterspell,
+    ),
+    "area_of_effect": StingerSpec(
+        "area_of_effect", "Area of effect",
+        "Six percussive impacts, metal debris, and a low gong.",
+        2.4, (0, 2, 4, 7), _area_of_effect,
+    ),
+    "heroic_inspiration": StingerSpec(
+        "heroic_inspiration", "Heroic inspiration",
+        "A fast Dm fanfare from D4 to D6 over a heroic open fifth.",
+        2.6, (0, 2, 4, 7, 9, 11, 14), _heroic_inspiration,
+    ),
+    "divine_inspiration": StingerSpec(
+        "divine_inspiration", "Divine inspiration",
+        "A shimmering windchime cascade over a soft open fifth.",
+        3.0, (0, 2, 4, 7, 9, 11, 14), _divine_inspiration,
     ),
 }
 

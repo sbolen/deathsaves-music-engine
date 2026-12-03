@@ -8,8 +8,10 @@ hidden state.
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import sosfilt
 
 from .dsp import SR, hash_noise
+from .filters import bandpass_sos
 
 # ratio, amplitude, relative decay rate.  Decay is scaled by the note duration
 # so a 1.8 s pluck and a 9 s gong both reach silence by the end of their buffer.
@@ -190,3 +192,56 @@ def riser(t: np.ndarray, duration: float, seed: int = 0, offset: int = 0) -> np.
     env = np.clip(t / max(duration, 1e-4), 0.0, 1.0) ** 2
     env *= np.clip((duration - t) / 0.08, 0.0, 1.0)
     return n * env
+
+
+def whoosh(
+    t: np.ndarray,
+    duration: float = 1.2,
+    seed: int = 0,
+    offset: int = 0,
+    reverse: bool = False,
+    bright: float = 0.5,
+) -> np.ndarray:
+    """Band-swept noise pass-by for casting and counterspell stingers.
+
+    Three static noise bands get overlapping Gaussian emphases in time, which
+    reads as a low-to-high sweep without needing a per-sample filter loop.  Set
+    ``reverse=True`` to turn the swell into a counterspell "suck-in" that peaks
+    at the end of its buffer.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    x = np.clip(t / duration, 0.0, 1.0)
+
+    bands = ((160.0, 700.0), (700.0, 2600.0), (2600.0, 10000.0))
+    centers = (0.20, 0.50, 0.80)
+    widths = (0.24, 0.28, 0.24)
+    gains = (0.75, 0.95, 0.55 + 0.9 * float(bright))
+    out = np.zeros(len(t), dtype=np.float64)
+    for i, ((lo, hi), center, width, gain) in enumerate(
+        zip(bands, centers, widths, gains)
+    ):
+        noise = hash_noise(len(t), seed=seed, offset=offset + 211 * (i + 1))
+        filtered = sosfilt(bandpass_sos(lo, hi, order=2), noise)
+        out += gain * np.exp(-0.5 * ((x - center) / width) ** 2) * filtered
+
+    if reverse:
+        # Reverse the spectral sweep and use a slow suck-in that peaks just
+        # before the negation, with an 8 ms release so the cut cannot click.
+        out = out[::-1].copy()
+        env = x ** 2.2
+        env *= np.clip((duration * (1.0 - x)) / 0.008, 0.0, 1.0)
+    else:
+        # Fast pass-by attack, longer decay.
+        env = (x ** 0.6) * ((1.0 - x) ** 1.6)
+
+    env_peak = float(np.max(env))
+    if env_peak > 0:
+        env /= env_peak
+    out *= env
+    peak = float(np.max(np.abs(out)))
+    if peak > 0:
+        out /= peak
+    return out

@@ -46,13 +46,14 @@ Do not put API tokens or secret values in this file. Secret names only.
 `wildspace` it holds slow string swells. The filename is historical; the
 manifest's `figures.kind` says what is actually in it.
 
-### Stingers (15)
+### Stingers (20)
 
 `nat20`, `crit_fail`, `hit`, `miss`, `saving_throw`, `finishing_blow`
 (“How would you like to do this?”), `failed_death_save`,
 `succeeded_death_save`, `perception_check`, `roll_for_initiative`,
-`boss_reveal`, `lair_action`, `party_wipe`, `level_up`,
-`recharge_legendary_action`.
+`boss_reveal`, `lair_action`, `tpk`, `level_up`,
+`recharge_legendary_action`, `casting_spell`, `counterspell`,
+`area_of_effect`, `heroic_inspiration`, `divine_inspiration`.
 
 All are 1–4 s, peak-normalized to −0.9 dBFS, deterministic, and generated in
 the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
