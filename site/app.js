@@ -770,7 +770,10 @@ function renderScenes(scenes) {
     card.dataset.scene = scene.name;
     card.setAttribute("aria-pressed", "false");
 
-    card.append(el("span", "scale", `${noteName(scene.root_midi)} ${titleCase(scene.scale)}`));
+    const alignment = scene.alignment ? ` · ${scene.alignment}` : "";
+    card.append(
+      el("span", "scale", `${noteName(scene.root_midi)} ${titleCase(scene.scale)}${alignment}`)
+    );
     card.append(el("span", "card-title", titleCase(scene.name)));
     card.append(el("span", "card-desc", scene.description || ""));
 

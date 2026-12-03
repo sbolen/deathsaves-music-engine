@@ -170,7 +170,49 @@ class RenderedScene(unittest.TestCase):
             "elemental_water",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 14)
+        self.assertEqual(len(SCENES), 31)
+
+    def test_outer_planes_carry_their_alignment(self):
+        expected = {
+            "abyss": "Chaotic Evil",
+            "acheron": "Lawful Evil, Lawful Neutral",
+            "arborea": "Chaotic Good",
+            "arcadia": "Lawful Good, Lawful Neutral",
+            "beastlands": "Chaotic Good, Neutral Good",
+            "bytopia": "Lawful Good, Neutral Good",
+            "carceri": "Chaotic Evil, Neutral Evil",
+            "elysium": "Neutral Good",
+            "gehenna": "Lawful Evil, Neutral Evil",
+            "hades": "Neutral Evil",
+            "limbo": "Chaotic Neutral",
+            "mechanus": "Lawful Neutral",
+            "mount_celestia": "Lawful Good",
+            "nine_hells": "Lawful Evil",
+            "outlands": "Neutral",
+            "pandemonium": "Chaotic Evil, Chaotic Neutral",
+            "ysgard": "Chaotic Good, Chaotic Neutral",
+        }
+        for name, alignment in expected.items():
+            self.assertIn(name, SCENES)
+            self.assertEqual(SCENES[name].alignment, alignment, name)
+            self.assertLessEqual(SCENES[name].tilt_hz, 2500.0, name)
+
+    def test_outer_plane_figures_and_pulses(self):
+        for name in ("arborea", "elysium", "mount_celestia"):
+            self.assertEqual(SCENES[name].figure_kind, "choir", name)
+        expected_pulses = {
+            "abyss": "chaos",
+            "acheron": "march",
+            "beastlands": "wild",
+            "carceri": "souls",
+            "limbo": "chaos",
+            "pandemonium": "gust",
+            "ysgard": "storm",
+        }
+        for name, pulse_kind in expected_pulses.items():
+            self.assertEqual(SCENES[name].pulse_kind, pulse_kind, name)
+            events = schedule_pulses(SCENES[name], 60 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
 
     def test_eberron_is_synthwave_and_forge(self):
         """Eberron should be detuned synth arpeggios over an anvil-and-steam pulse."""
@@ -217,6 +259,24 @@ class RenderedScene(unittest.TestCase):
             "elemental_earth",
             "elemental_fire",
             "elemental_water",
+            "abyss",
+            "acheron",
+            "arborea",
+            "arcadia",
+            "beastlands",
+            "bytopia",
+            "carceri",
+            "elysium",
+            "gehenna",
+            "hades",
+            "limbo",
+            "mechanus",
+            "mount_celestia",
+            "nine_hells",
+            "outlands",
+            "pandemonium",
+            "ysgard",
+            "wildspace",
         ):
             result = render_scene(
                 name,

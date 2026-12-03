@@ -17,6 +17,7 @@ from .dsp import block_ranges, hz, lfo, osc_sin
 from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
 from .instruments import (
     bell,
+    choir,
     noise_hit,
     noise_swell,
     organ,
@@ -191,10 +192,16 @@ def schedule_synth_figures(
     return events
 
 
-def schedule_string_swells(scene: Scene, total_frames: int) -> list[Event]:
-    """Overlapping slow string chords, one swell every swell period."""
+def schedule_string_swells(
+    scene: Scene,
+    total_frames: int,
+    kind: str = "string",
+) -> list[Event]:
+    """Overlapping slow chord swells, one every swell period."""
     if total_frames <= 0 or not scene.string_chords:
         return []
+    # figure_kind is "strings"; the event kind for the string voice is singular.
+    kind = "string" if kind == "strings" else kind
     total_s = total_frames / SR
     period = scene.string_swell_period_s
     duration = max(1, int(round(scene.string_swell_duration_s * SR)))
@@ -208,10 +215,10 @@ def schedule_string_swells(scene: Scene, total_frames: int) -> list[Event]:
                 Event(
                     start=int(round(t * SR)),
                     dur=duration,
-                    kind="string",
+                    kind=kind,
                     amp=0.35,
                     freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
-                    timbre="strings",
+                    timbre=kind,
                     seed=0,
                 )
             )
@@ -428,6 +435,148 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             index += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "march":
+        period = max(scene.pulse_period_s, 0.30)
+        t = float(rng.uniform(0.0, period))
+        beat = 0
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.003)))
+            if beat % 4 in (0, 2):
+                events.append(
+                    _event("war_kick", start, 0.42, 1.0 if beat % 8 == 0 else 0.82, rng)
+                )
+            else:
+                events.append(_event("war_snare", start, 0.24, 0.72, rng))
+            if beat % 8 == 4:
+                events.append(
+                    Event(
+                        start=int(round(start * SR)),
+                        dur=int(round(1.0 * SR)),
+                        kind="anvil",
+                        amp=0.30,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                        timbre="iron",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            beat += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "wild":
+        events = []
+        period = max(scene.pulse_period_s, 1.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.012)))
+            events.append(_event("hoof", start, 0.42, 0.62, rng))
+            if index % 2 == 1:
+                events.append(_event("hoof", start + 0.12, 0.36, 0.40, rng))
+            t += period
+            index += 1
+        density = max(scene.pulse_density_per_min, 1.0) / 180.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(3, 5))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(0.55 * SR)),
+                    kind="chirp",
+                    amp=float(rng.uniform(0.14, 0.26)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="pluck",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / density))
+        t = float(rng.uniform(8.0, 18.0))
+        while t < total_s:
+            events.append(_event("growl", t, 1.8, 0.30, rng))
+            t += float(rng.uniform(18.0, 32.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "chaos":
+        events = []
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        index = 0
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.02)))
+            if index % 3 == 1:
+                degree = int(rng.integers(0, len(scene.scale)))
+                octave = int(rng.integers(1, 4))
+                events.append(
+                    Event(
+                        start=int(round(start * SR)),
+                        dur=int(round(1.6 * SR)),
+                        kind="shriek",
+                        amp=float(rng.uniform(0.18, 0.35)),
+                        freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            elif index % 3 == 2:
+                events.append(_event("warp", start, 1.4, float(rng.uniform(0.25, 0.45)), rng))
+            else:
+                events.append(_event("chaos_hit", start, 0.7, float(rng.uniform(0.5, 0.9)), rng))
+            t += float(rng.exponential(1.0 / density))
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "souls":
+        period = max(scene.pulse_period_s, 4.0)
+        wail_freq = hz(note_midi(scene.root, scene.scale, 0, 1))
+        chain_freq = hz(note_midi(scene.root, scene.scale, 4, 1))
+        events = []
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(min(period * 0.8, 6.0) * SR)),
+                    kind="wail",
+                    amp=0.60,
+                    freq=wail_freq,
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            events.append(
+                Event(
+                    start=int(round((t + period * 0.45) * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="chain",
+                    amp=0.30,
+                    freq=chain_freq,
+                    timbre="iron",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += period
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "storm":
+        period = max(scene.pulse_period_s, 0.40)
+        t = float(rng.uniform(0.0, period))
+        beat = 0
+        events = []
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.006)))
+            if beat % 4 in (0, 2):
+                events.append(
+                    _event("war_kick", start, 0.42, 1.0 if beat % 8 == 0 else 0.80, rng)
+                )
+            else:
+                events.append(_event("war_snare", start, 0.24, 0.68, rng))
+            if beat % 8 == 4:
+                events.append(_event("thunder", start, 3.5, 0.55, rng))
+            t += period
+            beat += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -558,6 +707,42 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return bell(t, event.freq, "drop", min(1.8, event.dur / SR)) + 0.10 * noise_hit(
             t, decay=55.0, seed=event.seed, offset=abs_offset
         )
+    if kind == "chirp":
+        return 0.60 * bell(t, event.freq, "pluck", min(0.55, event.dur / SR)) + 0.12 * noise_hit(
+            t, decay=45.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "growl":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=70.0, hi=420.0, attack=0.12, release=0.55,
+        ) + 0.28 * thump(t, 72.0, 38.0, decay=4.5, sweep=6.0)
+    if kind == "chaos_hit":
+        return thump(t, 78.0, 30.0, decay=5.0, sweep=7.0) + 0.35 * noise_hit(
+            t, decay=14.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "shriek":
+        return 0.50 * bell(t, event.freq, "clang", min(1.6, event.dur / SR)) + 0.18 * noise_hit(
+            t, decay=22.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "warp":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=120.0, hi=4200.0, attack=0.08, release=0.45,
+        ) + 0.22 * thump(t, 860.0, 190.0, decay=2.0, sweep=2.0)
+    if kind == "wail":
+        return 0.75 * choir(
+            t, event.freq, event.dur / SR,
+            detune_cents=9.0, vibrato_hz=0.11, vibrato_cents=14.0,
+        )
+    if kind == "chain":
+        return 0.45 * bell(t, event.freq, "iron", min(1.4, event.dur / SR)) + 0.45 * noise_hit(
+            t, decay=18.0, seed=event.seed, offset=abs_offset
+        )
+    if kind == "thunder":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=35.0, hi=550.0, attack=0.06, release=0.70,
+        ) + 0.50 * thump(t, 55.0, 24.0, decay=1.1, sweep=1.6)
     raise ValueError(f"unknown pulse event {kind!r}")
 
 
@@ -568,6 +753,8 @@ def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return event.amp * organ(t, event.freq, event.dur / SR)
     if event.kind == "string":
         return event.amp * strings(t, event.freq, event.dur / SR)
+    if event.kind == "choir":
+        return event.amp * choir(t, event.freq, event.dur / SR)
     if event.kind == "synth":
         return event.amp * synth(t, event.freq, event.dur / SR)
     return event.amp * _pulse_signal(event, t, abs_offset)
@@ -646,8 +833,8 @@ def _event_blocks(
     if stem == "bells":
         if scene.figure_kind == "organ":
             events = schedule_organ_figures(scene, total_frames, rng)
-        elif scene.figure_kind == "strings":
-            events = schedule_string_swells(scene, total_frames)
+        elif scene.figure_kind in ("strings", "choir"):
+            events = schedule_string_swells(scene, total_frames, kind=scene.figure_kind)
         elif scene.figure_kind == "synthwave":
             events = schedule_synth_figures(scene, total_frames, rng)
         else:

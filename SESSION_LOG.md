@@ -1,12 +1,13 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-03
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `5c0b57b` (Sorts Mill Goudy typeface);
-  stinger commit `d93cdd6`
-- **State:** clean working tree, deployed, 20 tests passing
+- **Latest committed feature:** `b23380f` (Eberron + four Elemental Plane scenes)
+- **Staged locally:** 17 Great Wheel Outer Plane scenes; preview pending owner
+  approval before commit/push/deploy
+- **State:** 31 scenes in the working tree, 28 tests passing, live site still on 9
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -18,7 +19,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (20 tests, ~40 s).
+4. `.venv/bin/python -m unittest discover -v` (28 tests, ~80 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -27,7 +28,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 
 ## Product snapshot
 
-### Scenes (9)
+### Scenes (31)
 
 | Scene | Key | Character | Figures/rhythm |
 |---|---|---|---|
@@ -38,13 +39,39 @@ Do not put API tokens or secret values in this file. Secret names only.
 | `astral_sea` | A2 Aeolian | Interlocking organ arpeggios, steam/clockwork | 3-voice organ over Am–F–C–G, clockwork pulse; **no bells** |
 | `wildspace` | D2 Lydian | Slow string swells, open synth air | 3-voice strings over Dadd9–A–Bm–F♯m, breath sub; **no bells/hard strikes** |
 | `feywild` | F♯2 Whole-tone | Eternal twilight, wild magic, clear air | Crystal chimes over whole-tone drone, slow breath |
+| `eberron` | B♭2 Aeolian | Steampunk synthwave, forging metal and magic | Detuned synth arpeggios, forge kick/snare, anvil clangs, steam |
+| `elemental_air` | B2 Lydian | Endless open sky, wide moving air | Gust swells + high chimes |
+| `elemental_earth` | A1 Phrygian | Bedrock, grinding stone, tremors | Quake sub-thumps + stone impacts |
+| `elemental_fire` | G♯2 Phrygian dominant | Furnace roar, crackling heat | Dense crackle + roar swells + embers |
+| `elemental_water` | D♯2 Dorian | Tidal swells, deep current | Wave surges + droplet plinks |
+| `abyss` | F1 Locrian | Bottomless layers, screaming wind | Chaos impacts + clang cloud |
+| `acheron` | A♯1 Harmonic minor | Iron cubes, marching legions | March pattern + iron anvils |
+| `arborea` | C3 Major pentatonic | Impossible forests, elven halls | Choral swells + breath |
+| `arcadia` | D3 Ionian | Orchards, clockwork seasons | Organ arpeggios + clockwork |
+| `beastlands` | B1 Mixolydian | Wild forests, calls, hoofbeats | Wild pulse + plucks |
+| `bytopia` | C♯3 Ionian | Pastoral work, warm hearth | Chimes + stomp/wood |
+| `carceri` | E1 Phrygian | Red winds, broken chains | Soul wails + chains |
+| `elysium` | E3 Major pentatonic | Blessed fields, warm horizon | Choral swells + breath |
+| `gehenna` | G♯1 Harmonic minor | Volcanic slopes, smoke | Embers + furnace pulse |
+| `hades` | D♯1 Aeolian | Gray waste, dead sky | Soul wails + low gong |
+| `limbo` | D♯3 Octatonic | Raw chaos, shifting elements | Chaos pulse + crystal cloud |
+| `mechanus` | F2 Dorian | Continental gears, exact intervals | Organ arpeggios + clockwork |
+| `mount_celestia` | G3 Lydian | Mountain of light, seven heavens | Choral swells + breath |
+| `nine_hells` | E2 Harmonic minor | Infernal industry, iron chains | Organ figures + forge pulse |
+| `outlands` | G2 Dorian | Still point between planes | Chimes + hoof |
+| `pandemonium` | G♯2 Locrian | Howling caverns, mad wind | Gust pulse + clang cloud |
+| `ysgard` | B2 Mixolydian | Storm-lit battlefields, thunder | Storm drums + thunder |
 | `boss_lair` | C♯2 Phrygian dominant | Enormous breathing, deep gong | Gong drum, low gong |
 | `combat` | F2 Phrygian | Dark, percussive war drums, two distant chimes | Heavy kick/tom/snare; exactly 2 fixed chimes |
 
 **Stems:** every scene still renders four stable stems: `drone`, `air`,
 `bells`, `pulse`. For `astral_sea` the `bells` stem holds organ arpeggios; for
-`wildspace` it holds slow string swells. The filename is historical; the
-manifest's `figures.kind` says what is actually in it.
+`wildspace` it holds slow string swells; for `eberron` it holds detuned
+synthwave arpeggios; for Arborea, Elysium, and Mount Celestia it holds choral
+swells. The filename is historical; the manifest's `figures.kind` says what is
+actually in it. New voices live in the same stem contract:
+stone/ember/drop/iron/bone timbres, choral figures, and
+gust/quake/flame/tide/march/wild/chaos/souls/storm pulse patterns.
 
 ### Stingers (20)
 
@@ -71,6 +98,14 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 - combat has exactly two fixed chimes,
 - wildspace uses string figures, zero bell density, breath pulse,
 - feywild uses whole-tone tuning, crystal chimes, and a breath pulse,
+- eberron uses synthwave figures and a forge pulse,
+- each Elemental Plane has its own pulse and timbre (gust/chime, quake/stone,
+  flame/ember, tide/drop),
+- all 17 Outer Planes exist with the exact Great Wheel alignment strings,
+- choir figures (Arborea/Elysium/Mount Celestia) and the march/wild/chaos/
+  souls/storm pulses are wired into the render path,
+- every new scene (Eberron, four Elemental Planes, 17 Outer Planes) renders a
+  loop-safe 12 s mix,
 - hit / miss / saving_throw stingers exist at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
@@ -150,6 +185,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 | `f7ce18d` | Two-deck equal-power crossfades + transition policy |
 | `5232ca2` | Feywild whole-tone crystal-chime scene |
 | `d93cdd6` | Hit, miss, and saving throw stingers |
+| `b23380f` | Eberron + four Elemental Plane scenes |
 
 ## Commands
 
@@ -158,7 +194,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (20)
+# tests (28)
 make test
 # or:
 .venv/bin/python -m unittest discover -v

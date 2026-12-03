@@ -28,6 +28,10 @@ VOICES: dict[str, tuple[tuple[float, float, float], ...]] = {
     "stone": ((1.0, 1.0, 1.9), (1.41, 0.55, 2.5), (2.31, 0.28, 3.2), (3.72, 0.13, 4.0)),
     "ember": ((1.0, 1.0, 1.5), (2.37, 0.42, 2.1), (4.11, 0.20, 2.8), (6.70, 0.09, 3.5)),
     "drop": ((1.0, 1.0, 1.2), (1.52, 0.30, 1.9), (2.65, 0.14, 2.5)),
+    # Outer Plane metal and bone: iron rings with a sour upper partial, bone is
+    # a dry hollow knock with almost no sustain.
+    "iron": ((1.0, 1.0, 1.25), (1.73, 0.55, 1.7), (2.94, 0.30, 2.2), (4.60, 0.14, 3.0)),
+    "bone": ((1.0, 1.0, 2.4), (1.90, 0.40, 2.9), (3.20, 0.18, 3.5)),
 }
 
 
@@ -200,6 +204,39 @@ def synth(t: np.ndarray, freq: float, duration: float, detune_cents: float = 8.0
     attack = 0.006
     release = min(0.16, max(0.03, duration * 0.35))
     env = np.minimum(t / attack, 1.0) * np.clip((duration - t) / release, 0.0, 1.0)
+    return sig * env
+
+
+def choir(t: np.ndarray, freq: float, duration: float,
+          detune_cents: float = 7.0, vibrato_hz: float = 0.17,
+          vibrato_cents: float = 4.0) -> np.ndarray:
+    """Slow detuned vocal ensemble for the upper planes.
+
+    Two broad formant bumps around 700 Hz and 1.2 kHz turn a stack of sine
+    partials into an "ah" vowel; the three-voice detune supplies the choir.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = duration * 0.26
+    release = duration * 0.36
+    env = np.minimum(t / attack, 1.0) * np.clip((duration - t) / release, 0.0, 1.0)
+    sig = np.zeros_like(t)
+    for cents in (-detune_cents, 0.0, detune_cents):
+        f = freq * 2.0 ** (cents / 1200.0)
+        beta = f * (2.0 ** (vibrato_cents / 1200.0) - 1.0) / max(vibrato_hz, 1e-6)
+        phase = 2.0 * np.pi * f * t + beta * np.sin(
+            2.0 * np.pi * vibrato_hz * t + cents * 0.017
+        )
+        for k in range(1, 13):
+            partial = k * f
+            formant = 0.60 * np.exp(-0.5 * ((partial - 700.0) / 320.0) ** 2)
+            formant += 0.38 * np.exp(-0.5 * ((partial - 1200.0) / 480.0) ** 2)
+            sig += (0.55 + 1.5 * formant) / k * np.sin(
+                k * phase + 0.19 * k + cents * 0.009
+            )
+    sig /= 3.0 * 1.4
     return sig * env
 
 

@@ -56,7 +56,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, fourteen parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, thirty-one parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -79,14 +79,41 @@ not affect the rendered audio.
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
 | `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
 
+### Outer Planes (17)
+
+The Great Wheel scenes carry an `alignment` field in the manifest and on the
+site card. Lawful planes lean on exact intervals, tight detune, and clockwork
+or march rhythms; chaotic planes use locrian, octatonic, and whole-tone color,
+wider detune, and irregular pulses.
+
+| Scene | Alignment | Root / scale | Character |
+|---|---|---|---|
+| `abyss` | Chaotic Evil | F1 Locrian | Bottomless layers, screaming wind, enormous motion below. |
+| `acheron` | Lawful Evil, Lawful Neutral | A♯1 Harmonic minor | Iron cubes colliding, legions marching in perfect time. |
+| `arborea` | Chaotic Good | C3 Major pentatonic | Impossible forests and bright elven halls; choral swells. |
+| `arcadia` | Lawful Good, Lawful Neutral | D3 Ionian | Orchards and clockwork seasons, every note on time. |
+| `beastlands` | Chaotic Good, Neutral Good | B1 Mixolydian | Wild forests, hoofbeats, distant calls. |
+| `bytopia` | Lawful Good, Neutral Good | C♯3 Ionian | Two pastoral worlds, shared work, bright bells, warm hearth. |
+| `carceri` | Chaotic Evil, Neutral Evil | E1 Phrygian | Red winds, broken chains, hope draining away. |
+| `elysium` | Neutral Good | E3 Major pentatonic | Blessed fields, warm horizon, unhurried choir. |
+| `gehenna` | Lawful Evil, Neutral Evil | G♯1 Harmonic minor | Volcanic slopes, smoke, something always burning below. |
+| `hades` | Neutral Evil | D♯1 Aeolian | Gray waste, slow procession of souls, dead sky. |
+| `limbo` | Chaotic Neutral | D♯3 Octatonic | Raw chaos, shifting elements, music that never settles. |
+| `mechanus` | Lawful Neutral | F2 Dorian | Continental gears and a metronome that never misses. |
+| `mount_celestia` | Lawful Good | G3 Lydian | Mountain of light, choirs rising through seven heavens. |
+| `nine_hells` | Lawful Evil | E2 Harmonic minor | Infernal industry, iron chains, fire in perfect order. |
+| `outlands` | Neutral | G2 Dorian | The still point between planes, a quiet road. |
+| `pandemonium` | Chaotic Evil, Chaotic Neutral | G♯2 Locrian | Howling caverns, mad laughter, a screaming wind. |
+| `ysgard` | Chaotic Good, Chaotic Neutral | B2 Mixolydian | Storm-lit battlefields, heroic halls, rolling thunder. |
+
 Every scene renders four stable stems:
 
 | Stem | Contents |
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops, interlocking organ arpeggios for Astral Sea, synthwave arpeggios for Eberron, or slow string swells for Wildspace. |
-| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, or tidal swells. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
+| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, or thunder. |
 
 ## Output layout
 
@@ -319,7 +346,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Fourteen presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Thirty-one presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.
