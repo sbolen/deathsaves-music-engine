@@ -138,6 +138,8 @@ each mapped to an OpenColor hue:
   a four-hour edge cache despite `_headers`, so bump the version on both pages
   whenever the stylesheet changes.
 - The page works without JavaScript for reading, but not for playback.
+- The footer YouTube link uses the Simple Icons YouTube mark (CC0) and tints it
+  with the active alignment color.
 - Sorts Mill Goudy is the serif face (`fonts/*.woff2`, converted from the
   upstream TTFs). It is loaded locally, so the page makes no font CDN request.
 - Licensing is settled: MIT for the code, CC0 1.0 Universal for rendered audio,

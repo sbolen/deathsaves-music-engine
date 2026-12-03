@@ -62,6 +62,10 @@ The alignment themes use color values from [OpenColor](https://yeun.github.io/op
 by Daniel Eden, which is MIT licensed. Only palette values are used; no
 OpenColor code is bundled.
 
+The YouTube icon in the footer is from [Simple Icons](https://simpleicons.org/),
+released under CC0 1.0. YouTube is a trademark of Google LLC; the mark is used
+only to link to the project's channel.
+
 ## Why the split
 
 MIT is the least surprising license for the Python and web code. CC0 is the
