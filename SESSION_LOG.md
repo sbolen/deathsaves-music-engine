@@ -4,10 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest committed feature:** `b23380f` (Eberron + four Elemental Plane scenes)
-- **Staged locally:** 17 Great Wheel Outer Plane scenes; preview pending owner
-  approval before commit/push/deploy
-- **State:** 31 scenes in the working tree, 28 tests passing, live site still on 9
+- **Latest feature commit:** `be8a129` (17 Great Wheel Outer Plane scenes)
+- **State:** clean working tree, deployed, 31 scenes, 28 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -153,10 +151,12 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: run `46901336160` (5m38s) for the typeface and
-  stinger work. The stinger-only run `46901263260` was cancelled by the
-  later typeface push's concurrency group. Previous deploys: Feywild
-  `46889926528` (4m50s), crossfades `46810945652` (14m20s).
+- Latest successful deploy: run `47223672972` (11m28s) for the 31-scene
+  catalogue (Eberron, four Elemental Planes, 17 Outer Planes). The earlier
+  Eberron run `47219755462` was cancelled before build completion so the owner
+  could preview locally. Previous deploys: typeface/stingers
+  `46901336160` (5m38s), Feywild `46889926528` (4m50s), crossfades
+  `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -186,6 +186,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 | `5232ca2` | Feywild whole-tone crystal-chime scene |
 | `d93cdd6` | Hit, miss, and saving throw stingers |
 | `b23380f` | Eberron + four Elemental Plane scenes |
+| `be8a129` | 17 Great Wheel Outer Plane scenes |
 
 ## Commands
 
@@ -353,3 +354,35 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Note: a first browser check made during the Pages cutover briefly saw the
   pre-deploy footer CSS. A fresh cache-bypassed load and the edge both served
   the new stylesheet (`?v=2026-12-03a`).
+
+## 2026-12-03 — Great Wheel Outer Planes
+
+- Added 17 Outer Plane scenes from the Great Wheel table, each carrying its
+  alignment in the scene manifest and on the site card:
+  `abyss` (CE), `acheron` (LE/LN), `arborea` (CG), `arcadia` (LG/LN),
+  `beastlands` (CG/NG), `bytopia` (LG/NG), `carceri` (CE/NE), `elysium` (NG),
+  `gehenna` (LE/NE), `hades` (NE), `limbo` (CN), `mechanus` (LN),
+  `mount_celestia` (LG), `nine_hells` (LE), `outlands` (N), `pandemonium`
+  (CE/CN), and `ysgard` (CG/CN).
+- Added four scales for the outer planes: `locrian`, `harmonic_minor`,
+  `octatonic`, and `major_pentatonic`.
+- Extended the engine with a `choir` figure kind (Arborea, Elysium, Mount
+  Celestia), `iron` and `bone` timbres, and `march`, `wild`, `chaos`, `souls`,
+  and `storm` pulse patterns. The existing organ, synthwave, strings, bells,
+  forge, clockwork, gust, flame, and breath paths are reused where appropriate.
+- `Scene.alignment` is now exported by both the per-scene manifest and the CLI
+  aggregate; `site/app.js` appends it to the key/scale line on each card.
+  `app.js` is versioned as `2026-12-03b`, and the HTML fallback count is 31.
+- Tests: 28 pass. New coverage asserts the exact alignment strings for all 17
+  planes, the choir/pulse wiring, and a loop-safe 12 s render for every new
+  scene (including a Wildspace regression for the string figure path).
+- Rebuilt `site/audio` locally: 31 scene mixes and 20 stingers. Previewed at
+  `http://localhost:8000/`; owner approved before commit/push/deploy.
+- Commit `be8a129`; GitHub Actions run `47223672972` (11m28s, success).
+- Live verification: `/audio/manifest.json` lists 31 scenes and 20 stingers;
+  all 17 new mixes return 200; the page fallback count is 31; the HTML serves
+  `app.js?v=2026-12-03b`, and the live JS contains the alignment hook. Spot
+  checks: `abyss` is Chaotic Evil / F1 Locrian / 4 s filtered transition,
+  `mount_celestia` is Lawful Good / G3 Lydian / 6 s unfiltered transition, and
+  `ysgard` is Chaotic Good, Chaotic Neutral / B2 Mixolydian / 4 s filtered
+  transition.
