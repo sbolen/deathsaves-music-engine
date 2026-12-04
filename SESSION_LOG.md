@@ -4,9 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `f00adc5` (Shadowfell + scene category navigation)
-- **State:** six Material Plane scenes + roadmap staged locally for preview
-  (31 tests passing); deployed site has 32 scenes
+- **Latest feature commit:** `1cb3e6e` (first Material Plane batch + roadmap)
+- **State:** clean working tree, deployed, 38 scenes, 31 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -170,15 +169,16 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: **manual Wrangler** deployment `352e3bc7` of
-  `site/` for the 32-scene catalogue (Shadowfell + category sub-navigation).
-  GitHub Actions run `47240254350` was cancelled after getting stuck during a
-  GitHub Actions degraded-performance incident; the local Wrangler OAuth
-  deploy was used instead. Previous deploys: 31 scenes via Actions
-  `47223672972` (11m28s); Eberron run `47219755462` was cancelled before build
-  completion so the owner could preview locally; typeface/stingers
-  `46901336160` (5m38s), Feywild `46889926528` (4m50s), crossfades
-  `46810945652` (14m20s).
+- Latest successful deploy: **manual Wrangler** deployment `5f86adb7` of
+  `site/` for the 38-scene catalogue (first Material Plane batch + roadmap).
+  GitHub Actions run `47244128373` got stuck in `in_progress` with no job steps
+  and was cancelled; the local Wrangler OAuth deploy was used instead.
+  Previous deploys: 32 scenes via manual Wrangler `352e3bc7`; the later
+  Shadowfell/navigation Actions run `47242058541` also completed successfully
+  (12m24s); 31 scenes via Actions `47223672972` (11m28s); Eberron run
+  `47219755462` was cancelled before build completion so the owner could
+  preview locally; typeface/stingers `46901336160` (5m38s), Feywild
+  `46889926528` (4m50s), crossfades `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -440,3 +440,36 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   count is 32; HTML serves `styles.css?v=2026-12-03c` and
   `app.js?v=2026-12-03c`; the live CSS contains the chip styles and the live JS
   contains the `SCENE_GROUPS` taxonomy.
+
+## 2026-12-03 — Material Plane batch 1 and roadmap
+
+- Added the first focused Material Plane batch: `marketplace` (G2 Ionian),
+  `temple` (A2 Dorian), `forest` (D2 Dorian), `open_sea` (E2 Mixolydian),
+  `ruins` (C2 Aeolian), and `mountain_pass` (F♯2 Aeolian). All use
+  `category="material"`.
+- Added five location pulses: `bustle` (footsteps, wood, carts), `ritual`
+  (bell tolls plus candle crackle), `woodland` (bird chirps, insects, branch
+  snaps), `sea` (wave swells, hull creaks, gull chirps), and `mountain` (wind
+  gusts plus rockfall). Added `cart` and `hull` signals for the market and ship
+  deck.
+- Added `MATERIAL-PLANE-ROADMAP.md` with the built batch, the remaining
+  Material Plane backlog, deferred ideas, and the per-scene build checklist.
+  README links it from the file table.
+- Counts are now 38 scenes and 20 stingers; Material Plane has 11 scenes.
+  `site/index.html` fallback count and about-page copy were updated. The app
+  already groups/filters from manifest `category`, so no JS change was needed.
+- Tests: 31 pass. New coverage locks the six Material scenes' pulse choices and
+  reverb budgets, and the render list now covers all six.
+- Rebuilt `site/audio` locally: 38 scene mixes and 20 stingers. Previewed at
+  `http://localhost:8000/`; owner approved before commit/push/deploy.
+- Commit `1cb3e6e`. Actions run `47244128373` got stuck in `in_progress` with an
+  empty steps array for ~14 minutes and was cancelled despite GitHub reporting
+  All Systems Operational. Deployed `site/` directly with
+  `npx wrangler pages deploy site --branch=main` (deployment `5f86adb7`).
+- Note: the earlier Shadowfell/nav push eventually produced successful Actions
+  run `47242058541` (12m24s) after the manual Wrangler deployment; it shipped
+  the same commit `f00adc5`.
+- Live verification: `/audio/manifest.json` lists 38 scenes across Material 11 /
+  Inner 4 / Astral & Echoes 4 / Outer 17 / Encounters 2; the six new Material
+  MP3s return 200; the page fallback count is 38; the live Material filter shows
+  all 11 material scenes; no console errors.
