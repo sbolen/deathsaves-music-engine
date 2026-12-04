@@ -600,6 +600,132 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             index += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "bustle":
+        events = []
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            start = max(0.0, t + float(rng.normal(0.0, 0.012)))
+            roll = float(rng.random())
+            if roll < 0.55:
+                events.append(_event("stomp", start, 0.55, float(rng.uniform(0.35, 0.70)), rng))
+            elif roll < 0.90:
+                events.append(_event("wood", start, 0.16, float(rng.uniform(0.20, 0.45)), rng))
+            else:
+                events.append(_event("cart", start, 1.2, float(rng.uniform(0.25, 0.45)), rng))
+            t += float(rng.exponential(1.0 / density))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "ritual":
+        period = max(scene.pulse_period_s, 6.0)
+        events = []
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            degree = 0 if index % 2 == 0 else 4
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(4.5 * SR)),
+                    kind="bell",
+                    amp=0.45,
+                    freq=hz(note_midi(scene.root, scene.scale, degree, 1)),
+                    timbre="bell",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += period
+            index += 1
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.10, float(rng.uniform(0.08, 0.18)), rng))
+            t += float(rng.exponential(1.0 / density))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "woodland":
+        events = []
+        bird_density = max(scene.pulse_density_per_min, 1.0) / 180.0
+        t = float(rng.exponential(1.0 / bird_density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(3, 6))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(0.55 * SR)),
+                    kind="chirp",
+                    amp=float(rng.uniform(0.14, 0.30)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="pluck",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / bird_density))
+        insect_density = max(scene.pulse_density_per_min, 1.0) / 150.0
+        t = float(rng.exponential(1.0 / insect_density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.08, float(rng.uniform(0.05, 0.14)), rng))
+            t += float(rng.exponential(1.0 / insect_density))
+        t = float(rng.uniform(6.0, 14.0))
+        while t < total_s:
+            events.append(_event("wood", t, 0.20, 0.25, rng))
+            t += float(rng.uniform(10.0, 20.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "sea":
+        events = []
+        period = max(scene.pulse_period_s, 5.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("wave", t, min(period * 0.9, 10.0), 0.80, rng))
+            if index % 2 == 0:
+                events.append(_event("hull", t + period * 0.45, 2.0, 0.30, rng))
+            t += period
+            index += 1
+        gull_density = max(scene.pulse_density_per_min, 1.0) / 120.0
+        t = float(rng.exponential(1.0 / gull_density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(4, 6))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(0.60 * SR)),
+                    kind="chirp",
+                    amp=float(rng.uniform(0.12, 0.25)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="pluck",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / gull_density))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "mountain":
+        events = []
+        period = max(scene.pulse_period_s, 6.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("gust", t, min(period * 0.9, 8.0), 0.80, rng))
+            if index % 2 == 1:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.45) * SR)),
+                        dur=int(round(1.6 * SR)),
+                        kind="rock",
+                        amp=0.34,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                        timbre="stone",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -774,6 +900,14 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
     if kind == "raven":
         return raven(
             t, event.freq, event.dur / SR, seed=event.seed, offset=abs_offset
+        )
+    if kind == "cart":
+        return 0.60 * thump(t, 120.0, 55.0, decay=4.0, sweep=5.0) + 0.25 * noise_hit(
+            t, decay=8.0, seed=event.seed, offset=abs_offset, bright=False
+        ) + 0.20 * wood(t, seed=event.seed, offset=abs_offset)
+    if kind == "hull":
+        return 0.55 * thump(t, 80.0, 42.0, decay=2.5, sweep=3.0) + 0.35 * noise_hit(
+            t, decay=10.0, seed=event.seed, offset=abs_offset, bright=False
         )
     raise ValueError(f"unknown pulse event {kind!r}")
 

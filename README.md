@@ -17,6 +17,7 @@ trigger a Content ID claim.
 | `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades, alignment themes, and a light/dark toggle. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
 | `SESSION_LOG.md` | Durable build/session log for compaction recovery: current state, decisions, commits, deployment IDs, open issues. |
+| `MATERIAL-PLANE-ROADMAP.md` | Backlog of Material Plane scene ideas with keys, table uses, and sonic palettes. |
 | `8-HOUR-VIDEO.md` | Durable pipeline reference for the 8-hour 4K Astral Sea video: renders, watermark, mux, verification, YouTube notes. |
 | `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
 
@@ -56,7 +57,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, thirty-two parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, thirty-eight parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -75,6 +76,12 @@ with a filter chip for each section.
 | `feywild` | F♯2 Whole-tone | 2.4 kHz, 4th order | crystal chimes + slow breath | Eternal twilight, wild magic, clear moving air: glassy chimes over a shimmering whole-tone drone. |
 | `shadowfell` | D2 Aeolian | 1.9 kHz, 4th order | hollow bells + whispers and ravens | The gray echo of the living world: cold fog, distant ravens, and memories that will not fade. |
 | `eberron` | B♭2 Aeolian | 2.4 kHz, 4th order | synthwave arpeggios + forge pulse | Steampunk synthwave: detuned arpeggios, hammered anvils, venting steam, and arcane machinery. |
+| `marketplace` | G2 Ionian | 2.3 kHz, 4th order | busy footsteps + cart creaks | A market square: plucked strings, wooden stalls, carts, and the bright clutter of a hundred voices. |
+| `temple` | A2 Dorian | 2.4 kHz, 4th order | ritual bells + candle crackle | A quiet temple: choir under stone, candle flame, and a bell that carries too far. |
+| `forest` | D2 Dorian | 2.4 kHz, 4th order | birdsong + insects | An ancient forest: birds, insects, branch creaks, and a low green hush. |
+| `open_sea` | E2 Mixolydian | 2.5 kHz, 4th order | swells + gull cries | Open sea: long swells, straining rigging, gulls, and no land in any direction. |
+| `ruins` | C2 Aeolian | 2.0 kHz, 4th order | wind through broken stone | A ruined city: dust, distant bells, and the sense that someone was here. |
+| `mountain_pass` | F♯2 Aeolian | 2.1 kHz, 4th order | thin wind + rockfall | A high pass: wind, loose rock, and weather deciding what to do with you. |
 | `elemental_air` | B2 Lydian | 2.5 kHz, 4th order | gusting wind + high chimes | The Elemental Plane of Air: endless open sky, long gusting wind, and distant chimes. |
 | `elemental_earth` | A1 Phrygian | 1.6 kHz, 4th order | stone tremors + dull impacts | The Elemental Plane of Earth: sub-bass bedrock, grinding stone, and deep tremors. |
 | `elemental_fire` | G♯2 Phrygian dominant | 2.4 kHz, 4th order | furnace roar + embers | The Elemental Plane of Fire: a roaring furnace, crackling embers, and restless heat. |
@@ -116,7 +123,7 @@ Every scene renders four stable stems:
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
 | `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
-| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, or Shadowfell whispers and raven calls. |
+| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, or mountain wind and rockfall. |
 
 ## Output layout
 
@@ -349,7 +356,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Thirty-two presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Thirty-eight presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.

@@ -5,7 +5,8 @@
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** `f00adc5` (Shadowfell + scene category navigation)
-- **State:** clean working tree, deployed, 32 scenes, 30 tests passing
+- **State:** six Material Plane scenes + roadmap staged locally for preview
+  (31 tests passing); deployed site has 32 scenes
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +18,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (30 tests, ~80 s).
+4. `.venv/bin/python -m unittest discover -v` (31 tests, ~85 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -26,7 +27,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 
 ## Product snapshot
 
-### Scenes (32)
+### Scenes (38)
 
 | Scene | Key | Character | Figures/rhythm |
 |---|---|---|---|
@@ -39,6 +40,12 @@ Do not put API tokens or secret values in this file. Secret names only.
 | `feywild` | F♯2 Whole-tone | Eternal twilight, wild magic, clear air | Crystal chimes over whole-tone drone, slow breath |
 | `shadowfell` | D2 Aeolian | Gray echo, cold fog, fading memory | Hollow shadow bells, whispers, distant ravens |
 | `eberron` | B♭2 Aeolian | Steampunk synthwave, forging metal and magic | Detuned synth arpeggios, forge kick/snare, anvil clangs, steam |
+| `marketplace` | G2 Ionian | Busy market, social hub | Step/wood/cart bustle, plucked strings, bright drone |
+| `temple` | A2 Dorian | Quiet temple, ritual, refuge | Choir swells, ritual bells, candle crackle, long reverb |
+| `forest` | D2 Dorian | Ancient forest travel | Bird chirps, insects, branch creaks, green drone |
+| `open_sea` | E2 Mixolydian | Open sea voyage | Wave swells, hull creaks, gull chirps, wide air |
+| `ruins` | C2 Aeolian | Ruined city exploration | Stone bells, wind gusts, dust, distant bell |
+| `mountain_pass` | F♯2 Aeolian | High pass travel | Wind gusts, rockfall, stone bells, thin air |
 | `elemental_air` | B2 Lydian | Endless open sky, wide moving air | Gust swells + high chimes |
 | `elemental_earth` | A1 Phrygian | Bedrock, grinding stone, tremors | Quake sub-thumps + stone impacts |
 | `elemental_fire` | G♯2 Phrygian dominant | Furnace roar, crackling heat | Dense crackle + roar swells + embers |
@@ -71,7 +78,9 @@ swells. The filename is historical; the manifest's `figures.kind` says what is
 actually in it. New voices live in the same stem contract:
 stone/ember/drop/iron/bone/shadow timbres, choral figures, and
 gust/quake/flame/tide/march/wild/chaos/souls/storm/whisper pulse patterns
-(Shadowfell's whisper pattern adds distant raven calls).
+(Shadowfell's whisper pattern adds distant raven calls). The Material batch
+adds `bustle`, `ritual`, `woodland`, `sea`, and `mountain` pulses; `cart` and
+`hull` signals fill out the market and ship decks.
 
 ### Stingers (20)
 
@@ -109,6 +118,8 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 - Shadowfell uses aeolian tuning, hollow shadow bells, and whisper/raven events,
 - every scene has a valid browser category (Material / Inner / Astral & Echoes /
   Outer / Encounters) and the membership sets match the site taxonomy,
+- the first Material Plane expansion batch has the expected location pulse and
+  reverb budget, and every new scene renders a loop-safe 12 s mix,
 - hit / miss / saving_throw stingers exist at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
@@ -206,7 +217,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (30)
+# tests (31)
 make test
 # or:
 .venv/bin/python -m unittest discover -v

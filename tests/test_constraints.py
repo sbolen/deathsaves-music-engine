@@ -171,7 +171,7 @@ class RenderedScene(unittest.TestCase):
             "shadowfell",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 32)
+        self.assertEqual(len(SCENES), 38)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -212,7 +212,11 @@ class RenderedScene(unittest.TestCase):
     def test_scene_categories_group_the_browser(self):
         """Every scene belongs to one of the site's five browser sections."""
         expected = {
-            "material": {"dungeon", "tavern", "night_travel", "camp", "eberron"},
+            "material": {
+                "dungeon", "tavern", "night_travel", "camp", "eberron",
+                "marketplace", "temple", "forest", "open_sea", "ruins",
+                "mountain_pass",
+            },
             "inner": {
                 "elemental_air",
                 "elemental_earth",
@@ -234,6 +238,26 @@ class RenderedScene(unittest.TestCase):
         self.assertEqual(actual, expected)
         for name in expected["outer"]:
             self.assertTrue(SCENES[name].alignment, name)
+
+    def test_material_expansion_scenes(self):
+        """The first Material Plane batch gets its own location pulses."""
+        expected = {
+            "marketplace": "bustle",
+            "temple": "ritual",
+            "forest": "woodland",
+            "open_sea": "sea",
+            "ruins": "gust",
+            "mountain_pass": "mountain",
+        }
+        for name, pulse_kind in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.category, "material", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+        for name in ("temple", "forest", "open_sea", "mountain_pass"):
+            self.assertLess(SCENES[name].reverb_decay_s, XFADE_SECONDS, name)
 
     def test_outer_plane_figures_and_pulses(self):
         for name in ("arborea", "elysium", "mount_celestia"):
@@ -315,6 +339,12 @@ class RenderedScene(unittest.TestCase):
             "pandemonium",
             "ysgard",
             "shadowfell",
+            "marketplace",
+            "temple",
+            "forest",
+            "open_sea",
+            "ruins",
+            "mountain_pass",
             "wildspace",
         ):
             result = render_scene(
