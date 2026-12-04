@@ -13,6 +13,11 @@ const SCENE_GROUPS = [
     note: "Taverns, roads, camps, and worlds of the Material.",
   },
   {
+    id: "settlement",
+    label: "Settlements",
+    note: "Villages, halls, manors, and the places beneath them.",
+  },
+  {
     id: "inner",
     label: "Inner Planes",
     note: "The four elemental planes.",

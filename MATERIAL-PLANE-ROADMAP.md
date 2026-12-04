@@ -1,11 +1,12 @@
 # Material Plane scene roadmap
 
-Status: the first focused batch is built; the rest of this file is the backlog
-for future Material Plane expansions.
+Status: the first Material Plane batch and the Settlements batch are built; the
+rest of this file is the backlog for future Material Plane expansions.
 
 Scene keys are snake_case and must stay unique in `deathsaves/scenes.py`.
-All Material Plane scenes use `category="material"` so the site files them under
-the **Material Plane** filter.
+Wilds, roads, and the core Material locations use `category="material"`.
+Villages, halls, manors, and civic spaces use `category="settlement"` so the
+site files them under the **Settlements** filter.
 
 ## Built — first batch
 
@@ -17,6 +18,22 @@ the **Material Plane** filter.
 | Open Sea | `open_sea` | Voyage, crossing, isolation | Tidal swells, hull creaks, rigging, gull cries, deep sub |
 | Ruined City | `ruins` | Exploration, history, dread | Wind through broken stone, dust, distant bells, stone impacts |
 | Mountain Pass | `mountain_pass` | Travel, exposure, high places | Thin wind, rockfall, stone bells, cold open air |
+
+## Built — Settlements batch
+
+These are filed under `category="settlement"` so the site gives them their own
+**Settlements** filter.
+
+| Scene | Key | Use at the table | Sonic palette |
+|---|---|---|---|
+| Village | `village` | Home base, downtime, pastoral rest | Sparse footsteps/carts, plucks, distant hour bell |
+| Dwarven Forge Hall | `forge_hall` | Mountain halls, craft, industry | Forge hammers, iron, heat, low choral work songs |
+| Elven Grove | `elven_grove` | Elven settlement, ceremony, refuge | Plucked harps, wind chimes, birdsong, bright air |
+| Noble Manor | `manor` | Intrigue, dinner, infiltration | Hall clock, fire, distant strings, closed doors |
+| Monastery | `monastery` | Training, refuge, quiet revelation | Low chant, single bell, mountain wind, cold stone |
+| Mine | `mine` | Excavation, collapse, underground travel | Pick strikes, creaking timber, deep echoes, water |
+| Sewers | `sewers` | Infiltration, pursuit, city underside | Water drips, filtered streets, dark tunnels |
+| Battlefield Aftermath | `battlefield` | The quiet after a fight, not active combat | Wind, crows, distant thunder, low drone |
 
 ## Backlog
 
@@ -48,41 +65,6 @@ the **Material Plane** filter.
   - Palette: water, gulls, bells, rope and timber, tavern bleed.
   - Engine fit: `sea` pulse with `marketplace` plucks; shorter reverb.
 
-### Settlements and civic spaces
-
-- [ ] **Village** — `village`
-  - Use: home base, downtime, pastoral rest.
-  - Palette: animals, windmill, hearth, distant bell.
-  - Engine fit: `stomp`/`wood` pulse, `pluck` or `chime` figures.
-- [ ] **Dwarven Forge Hall** — `forge_hall`
-  - Use: mountain halls, craft, industry.
-  - Palette: hammers, anvil, deep chant, stone.
-  - Engine fit: `forge` pulse plus `iron`/`stone` timbres and low chant-like drone.
-- [ ] **Elven Grove** — `elven_grove`
-  - Use: elven settlement, ceremony, refuge.
-  - Palette: harps, wind chimes, forest air, soft voices.
-  - Engine fit: `choir` or `strings` figures, `woodland` pulse, high chimes.
-- [ ] **Noble Manor** — `manor`
-  - Use: intrigue, dinner, infiltration.
-  - Palette: fire, clock, distant strings, footsteps, heavy doors.
-  - Engine fit: `clockwork`/`stomp` pulse, low `strings`; dry reverb.
-- [ ] **Monastery** — `monastery`
-  - Use: training, refuge, quiet revelation.
-  - Palette: chanting, bells, mountain wind, stone.
-  - Engine fit: `choir` figures, `ritual` pulse, cold stone reverb.
-- [ ] **Mine** — `mine`
-  - Use: excavation, collapse, underground travel.
-  - Palette: picks, creaking timber, deep echoes, distant water.
-  - Engine fit: `forge`/`quake` pulse, `stone` bells, tight low band.
-- [ ] **Sewers** — `sewers`
-  - Use: infiltration, pursuit, city underside.
-  - Palette: water drips, tunnels, distant rats, filtered street bleed.
-  - Engine fit: `tide`/`whisper` pulse, `bone` or `stone` impacts; wet reverb.
-- [ ] **Battlefield Aftermath** — `battlefield`
-  - Use: the quiet after a fight, not active combat.
-  - Palette: wind, crows, distant thunder, low drone, settling debris.
-  - Engine fit: `whisper`/`gust` pulse with `raven` events; no war drums.
-
 ### Additional candidates
 
 - [ ] **Coast / Cliffs** — `coast` — wind, surf, gulls, stone, salt.
@@ -108,7 +90,8 @@ the **Material Plane** filter.
 ## Build checklist for each future scene
 
 1. Add the `Scene` parameters in `deathsaves/scenes.py` with
-   `category="material"`.
+   `category="material"` for wilds/roads or `category="settlement"` for civic
+   spaces.
 2. Reuse existing pulses/timbres where possible; add a new pulse only when the
    place has a genuinely distinct rhythm.
 3. Add a character test to `tests/test_constraints.py` and include the scene in

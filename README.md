@@ -57,12 +57,13 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, thirty-eight parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, forty-six parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
 not affect the rendered audio. A `category` field groups the site browser into
-Material Plane, Inner Planes, Astral & Echoes, Outer Planes, and Encounters,
+Material Plane, Settlements, Inner Planes, Astral & Echoes, Outer Planes, and
+Encounters,
 with a filter chip for each section.
 
 | Scene | Root / scale | Tilt | Rhythm | Character |
@@ -82,6 +83,14 @@ with a filter chip for each section.
 | `open_sea` | E2 Mixolydian | 2.5 kHz, 4th order | swells + gull cries | Open sea: long swells, straining rigging, gulls, and no land in any direction. |
 | `ruins` | C2 Aeolian | 2.0 kHz, 4th order | wind through broken stone | A ruined city: dust, distant bells, and the sense that someone was here. |
 | `mountain_pass` | F♯2 Aeolian | 2.1 kHz, 4th order | thin wind + rockfall | A high pass: wind, loose rock, and weather deciding what to do with you. |
+| `village` | C3 Ionian | 2.4 kHz, 4th order | sparse bustle + plucks | A working village: carts, animals, a windmill, and the hour bell. |
+| `forge_hall` | A1 Dorian | 2.1 kHz, 4th order | forge hammers + deep chant | A dwarven forge hall: iron, heat, and choral work songs. |
+| `elven_grove` | D3 Lydian | 2.5 kHz, 4th order | woodland + plucked harps | An elven grove: harps, wind chimes, birdsong, and tended calm. |
+| `manor` | D♯2 Aeolian | 2.3 kHz, 4th order | clock + distant strings | A noble manor: fire, a hall clock, and strings behind closed doors. |
+| `monastery` | C2 Dorian | 2.4 kHz, 4th order | chant + mountain breath | A mountain monastery: low chanting, one bell, wind in cold stone. |
+| `mine` | A♯1 Phrygian | 1.8 kHz, 4th order | pick strikes + deep echoes | A working mine: timber, stone, water below, and tunnels that answer. |
+| `sewers` | F2 Aeolian | 1.7 kHz, 4th order | water drips + distant street | City sewers: dark water, filtered streets, and something moving. |
+| `battlefield` | E2 Phrygian | 1.9 kHz, 4th order | wind + crows + distant thunder | The quiet after a battle: broken ground, crows, and nothing standing. |
 | `elemental_air` | B2 Lydian | 2.5 kHz, 4th order | gusting wind + high chimes | The Elemental Plane of Air: endless open sky, long gusting wind, and distant chimes. |
 | `elemental_earth` | A1 Phrygian | 1.6 kHz, 4th order | stone tremors + dull impacts | The Elemental Plane of Earth: sub-bass bedrock, grinding stone, and deep tremors. |
 | `elemental_fire` | G♯2 Phrygian dominant | 2.4 kHz, 4th order | furnace roar + embers | The Elemental Plane of Fire: a roaring furnace, crackling embers, and restless heat. |
@@ -356,7 +365,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Thirty-eight presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Forty-six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.

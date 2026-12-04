@@ -5,7 +5,8 @@
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** `1cb3e6e` (first Material Plane batch + roadmap)
-- **State:** clean working tree, deployed, 38 scenes, 31 tests passing
+- **State:** Settlements batch staged locally for preview (32 tests passing);
+  deployed site has 38 scenes
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +18,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (31 tests, ~85 s).
+4. `.venv/bin/python -m unittest discover -v` (32 tests, ~95 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -26,7 +27,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 
 ## Product snapshot
 
-### Scenes (38)
+### Scenes (46)
 
 | Scene | Key | Character | Figures/rhythm |
 |---|---|---|---|
@@ -45,6 +46,14 @@ Do not put API tokens or secret values in this file. Secret names only.
 | `open_sea` | E2 Mixolydian | Open sea voyage | Wave swells, hull creaks, gull chirps, wide air |
 | `ruins` | C2 Aeolian | Ruined city exploration | Stone bells, wind gusts, dust, distant bell |
 | `mountain_pass` | F♯2 Aeolian | High pass travel | Wind gusts, rockfall, stone bells, thin air |
+| `village` | C3 Ionian | Home base, pastoral downtime | Sparse bustle, carts, plucks, hour bell |
+| `forge_hall` | A1 Dorian | Dwarven hall, craft, industry | Forge hammers, iron, heat, choral work songs |
+| `elven_grove` | D3 Lydian | Elven settlement, ceremony | Plucked harps, wind chimes, birdsong |
+| `manor` | D♯2 Aeolian | Intrigue, dinner, infiltration | Hall clock, fire, distant strings |
+| `monastery` | C2 Dorian | Training, refuge, revelation | Low chant, single bell, mountain wind |
+| `mine` | A♯1 Phrygian | Excavation, collapse, underground | Pick strikes, timber, echoes, water |
+| `sewers` | F2 Aeolian | Infiltration, pursuit, underside | Water drips, filtered streets, dark tunnels |
+| `battlefield` | E2 Phrygian | Quiet after a fight | Wind, crows, distant thunder, low drone |
 | `elemental_air` | B2 Lydian | Endless open sky, wide moving air | Gust swells + high chimes |
 | `elemental_earth` | A1 Phrygian | Bedrock, grinding stone, tremors | Quake sub-thumps + stone impacts |
 | `elemental_fire` | G♯2 Phrygian dominant | Furnace roar, crackling heat | Dense crackle + roar swells + embers |
@@ -79,7 +88,9 @@ stone/ember/drop/iron/bone/shadow timbres, choral figures, and
 gust/quake/flame/tide/march/wild/chaos/souls/storm/whisper pulse patterns
 (Shadowfell's whisper pattern adds distant raven calls). The Material batch
 adds `bustle`, `ritual`, `woodland`, `sea`, and `mountain` pulses; `cart` and
-`hull` signals fill out the market and ship decks.
+`hull` signals fill out the market and ship decks. The Settlements batch reuses
+`bustle`, `forge`, `woodland`, `clockwork`, `breath`, `tide`, and `whisper`
+with different keys, timbres, and densities; it adds no new pulse code.
 
 ### Stingers (20)
 
@@ -119,6 +130,8 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   Outer / Encounters) and the membership sets match the site taxonomy,
 - the first Material Plane expansion batch has the expected location pulse and
   reverb budget, and every new scene renders a loop-safe 12 s mix,
+- the Settlements batch has the expected pulse reuse and `settlement` category,
+  and all eight render a loop-safe 12 s mix,
 - hit / miss / saving_throw stingers exist at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
@@ -217,7 +230,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (31)
+# tests (32)
 make test
 # or:
 .venv/bin/python -m unittest discover -v

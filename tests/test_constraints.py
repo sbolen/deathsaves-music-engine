@@ -171,7 +171,7 @@ class RenderedScene(unittest.TestCase):
             "shadowfell",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 38)
+        self.assertEqual(len(SCENES), 46)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -217,6 +217,10 @@ class RenderedScene(unittest.TestCase):
                 "marketplace", "temple", "forest", "open_sea", "ruins",
                 "mountain_pass",
             },
+            "settlement": {
+                "village", "forge_hall", "elven_grove", "manor", "monastery",
+                "mine", "sewers", "battlefield",
+            },
             "inner": {
                 "elemental_air",
                 "elemental_earth",
@@ -258,6 +262,30 @@ class RenderedScene(unittest.TestCase):
             self.assertTrue(events, name)
         for name in ("temple", "forest", "open_sea", "mountain_pass"):
             self.assertLess(SCENES[name].reverb_decay_s, XFADE_SECONDS, name)
+
+    def test_settlement_scenes_are_civic_and_distinct(self):
+        """The Settlements batch reuses location pulses without duplicating a scene."""
+        expected = {
+            "village": "bustle",
+            "forge_hall": "forge",
+            "elven_grove": "woodland",
+            "manor": "clockwork",
+            "monastery": "breath",
+            "mine": "forge",
+            "sewers": "tide",
+            "battlefield": "whisper",
+        }
+        for name, pulse_kind in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.category, "settlement", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+        for name in ("forge_hall", "elven_grove", "monastery"):
+            self.assertEqual(SCENES[name].figure_kind,
+                             "choir" if name != "elven_grove" else "bells",
+                             name)
 
     def test_outer_plane_figures_and_pulses(self):
         for name in ("arborea", "elysium", "mount_celestia"):
@@ -345,6 +373,14 @@ class RenderedScene(unittest.TestCase):
             "open_sea",
             "ruins",
             "mountain_pass",
+            "village",
+            "forge_hall",
+            "elven_grove",
+            "manor",
+            "monastery",
+            "mine",
+            "sewers",
+            "battlefield",
             "wildspace",
         ):
             result = render_scene(
