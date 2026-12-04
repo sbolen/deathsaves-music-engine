@@ -4,9 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `be8a129` (17 Great Wheel Outer Plane scenes)
-- **State:** Shadowfell + scene sub-navigation staged locally for preview
-  (30 tests passing); deployed site has 31 scenes
+- **Latest feature commit:** `f00adc5` (Shadowfell + scene category navigation)
+- **State:** clean working tree, deployed, 32 scenes, 30 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -160,10 +159,13 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: run `47223672972` (11m28s) for the 31-scene
-  catalogue (Eberron, four Elemental Planes, 17 Outer Planes). The earlier
-  Eberron run `47219755462` was cancelled before build completion so the owner
-  could preview locally. Previous deploys: typeface/stingers
+- Latest successful deploy: **manual Wrangler** deployment `352e3bc7` of
+  `site/` for the 32-scene catalogue (Shadowfell + category sub-navigation).
+  GitHub Actions run `47240254350` was cancelled after getting stuck during a
+  GitHub Actions degraded-performance incident; the local Wrangler OAuth
+  deploy was used instead. Previous deploys: 31 scenes via Actions
+  `47223672972` (11m28s); Eberron run `47219755462` was cancelled before build
+  completion so the owner could preview locally; typeface/stingers
   `46901336160` (5m38s), Feywild `46889926528` (4m50s), crossfades
   `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
@@ -395,3 +397,35 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   `mount_celestia` is Lawful Good / G3 Lydian / 6 s unfiltered transition, and
   `ysgard` is Chaotic Good, Chaotic Neutral / B2 Mixolydian / 4 s filtered
   transition.
+
+## 2026-12-03 — Shadowfell and scene sub-navigation
+
+- Added the `shadowfell` scene: D2 Aeolian, 1.9 kHz / 4th-order tilt, 5.5 s
+  filtered transition, and stem targets `drone -21`, `air -30`, `bells -29`,
+  `pulse -31` dBFS. It uses a new hollow `shadow` bell timbre and a `whisper`
+  pulse pattern with distant raven calls.
+- Added a `category` field to every scene and the manifest/CLI aggregate. The
+  site now groups the browser into **Material Plane** (5), **Inner Planes** (4),
+  **Astral & Echoes** (4), **Outer Planes** (17), and **Encounters** (2), with
+  filter chips and a section heading/count for each group. The five group
+  headings share the same zero top padding/margin and no border, per owner
+  feedback.
+- `site/app.js` and `site/styles.css` are versioned as `2026-12-03c`; the HTML
+  fallback count is 32.
+- `tests/test_constraints.py` adds category membership coverage and a
+  Shadowfell character/event test; the render list now includes Shadowfell and
+  Wildspace. 30 tests pass.
+- Rebuilt `site/audio` locally: 32 scene mixes and 20 stingers. Previewed at
+  `http://localhost:8000/`; owner approved the nav spacing, then asked to commit,
+  push, and deploy.
+- Commit `f00adc5`. The push did not create an Actions run, so the workflow was
+  manually dispatched as `47240254350`. It stalled during the GitHub Actions
+  degraded-performance incident (jobs API returning `502`, steps empty), so the
+  run was cancelled and `site/` was deployed directly with
+  `npx wrangler pages deploy site --branch=main` (deployment `352e3bc7`).
+- Live verification: `/audio/manifest.json` lists 32 scenes with categories
+  Material 5 / Inner 4 / Astral & Echoes 4 / Outer 17 / Encounters 2;
+  `shadowfell` is D2 Aeolian / 1.9 kHz and its MP3 returns 200; the page fallback
+  count is 32; HTML serves `styles.css?v=2026-12-03c` and
+  `app.js?v=2026-12-03c`; the live CSS contains the chip styles and the live JS
+  contains the `SCENE_GROUPS` taxonomy.
