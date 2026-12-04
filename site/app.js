@@ -5,6 +5,36 @@ const AUDIO = "audio/";
 const STEM_NAMES = ["drone", "air", "bells", "pulse"];
 const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 
+// Scene browser groupings. The manifest's `category` selects one of these.
+const SCENE_GROUPS = [
+  {
+    id: "material",
+    label: "Material Plane",
+    note: "Taverns, roads, camps, and worlds of the Material.",
+  },
+  {
+    id: "inner",
+    label: "Inner Planes",
+    note: "The four elemental planes.",
+  },
+  {
+    id: "astral",
+    label: "Astral & Echoes",
+    note: "The spaces between and the reflections of the world.",
+  },
+  {
+    id: "outer",
+    label: "Outer Planes",
+    note: "The Great Wheel and its seventeen alignments.",
+  },
+  {
+    id: "encounter",
+    label: "Encounters",
+    note: "Boss lairs and combat states.",
+  },
+];
+const SCENE_GROUP_IDS = new Set(SCENE_GROUPS.map((group) => group.id));
+
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
@@ -761,31 +791,90 @@ function hitStinger(button, entry) {
 // Rendering
 // ---------------------------------------------------------------------------
 
+function sceneCategory(scene) {
+  return SCENE_GROUP_IDS.has(scene.category) ? scene.category : "material";
+}
+
+function sceneCard(scene) {
+  const card = el("button", "scene-card");
+  card.type = "button";
+  card.dataset.scene = scene.name;
+  card.dataset.category = sceneCategory(scene);
+  card.setAttribute("aria-pressed", "false");
+
+  const alignment = scene.alignment ? ` · ${scene.alignment}` : "";
+  card.append(
+    el("span", "scale", `${noteName(scene.root_midi)} ${titleCase(scene.scale)}${alignment}`)
+  );
+  card.append(el("span", "card-title", titleCase(scene.name)));
+  card.append(el("span", "card-desc", scene.description || ""));
+
+  const foot = el("span", "card-foot");
+  const tilt = Number(scene.spectral_tilt_hz || 0) / 1000;
+  foot.append(el("span", null, `${tilt.toFixed(1)} kHz tilt · ${Math.round(scene.length_seconds)}s loop`));
+  foot.append(el("span", "play-dot", "▶"));
+  card.append(foot);
+
+  card.addEventListener("click", () => playScene(scene));
+  return card;
+}
+
+function groupScenes(scenes) {
+  return SCENE_GROUPS.map((group) => ({
+    ...group,
+    scenes: scenes.filter((scene) => sceneCategory(scene) === group.id),
+  })).filter((group) => group.scenes.length);
+}
+
+let activeSceneGroup = "all";
+
+function setSceneGroup(groupID) {
+  activeSceneGroup = groupID;
+  $$("#scene-subnav .scene-nav-chip").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.group === groupID));
+  });
+  $$("#scene-grid .scene-card, #scene-grid .scene-group-head").forEach((node) => {
+    node.hidden = groupID !== "all" && node.dataset.category !== groupID;
+  });
+}
+
+function renderSceneNav(groups, total) {
+  const nav = $("#scene-subnav");
+  if (!nav) return;
+  nav.replaceChildren();
+  const items = [
+    { id: "all", label: "All scenes", count: total },
+    ...groups.map((group) => ({ ...group, count: group.scenes.length })),
+  ];
+  items.forEach((item) => {
+    const button = el("button", "scene-nav-chip");
+    button.type = "button";
+    button.dataset.group = item.id;
+    button.setAttribute("aria-pressed", String(item.id === activeSceneGroup));
+    button.append(el("span", null, item.label));
+    button.append(el("span", "chip-count", String(item.count)));
+    button.addEventListener("click", () => setSceneGroup(item.id));
+    nav.append(button);
+  });
+}
+
 function renderScenes(scenes) {
   const grid = $("#scene-grid");
+  const groups = groupScenes(scenes);
   grid.replaceChildren();
-  scenes.forEach((scene) => {
-    const card = el("button", "scene-card");
-    card.type = "button";
-    card.dataset.scene = scene.name;
-    card.setAttribute("aria-pressed", "false");
-
-    const alignment = scene.alignment ? ` · ${scene.alignment}` : "";
-    card.append(
-      el("span", "scale", `${noteName(scene.root_midi)} ${titleCase(scene.scale)}${alignment}`)
-    );
-    card.append(el("span", "card-title", titleCase(scene.name)));
-    card.append(el("span", "card-desc", scene.description || ""));
-
-    const foot = el("span", "card-foot");
-    const tilt = Number(scene.spectral_tilt_hz || 0) / 1000;
-    foot.append(el("span", null, `${tilt.toFixed(1)} kHz tilt · ${Math.round(scene.length_seconds)}s loop`));
-    foot.append(el("span", "play-dot", "▶"));
-    card.append(foot);
-
-    card.addEventListener("click", () => playScene(scene));
-    grid.append(card);
+  groups.forEach((group) => {
+    const head = el("div", "scene-group-head");
+    head.dataset.category = group.id;
+    const copy = el("div", "scene-group-copy");
+    copy.append(el("h3", null, group.label));
+    copy.append(el("p", null, group.note));
+    head.append(copy);
+    head.append(el("span", "scene-group-count", `${group.scenes.length} scenes`));
+    grid.append(head);
+    group.scenes.forEach((scene) => grid.append(sceneCard(scene)));
   });
+  renderSceneNav(groups, scenes.length);
+  setSceneGroup(activeSceneGroup);
 }
 
 function renderStingers(stingers) {
@@ -812,6 +901,7 @@ function showBuildError() {
   const message = el("div", "error-note");
   message.innerHTML = "Audio is not built yet. Run <code>make site</code> (or <code>scripts/build_site_audio.sh</code>), then serve this folder over HTTP with <code>python3 -m http.server -d site 8000</code>.";
   const a = message.cloneNode(true);
+  $("#scene-subnav").replaceChildren();
   $("#scene-grid").replaceChildren(message);
   $("#stinger-grid").replaceChildren(a);
   $("#hero-play").disabled = true;

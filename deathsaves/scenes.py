@@ -122,8 +122,10 @@ class Scene:
     synth_octave: int = 1
     synth_voices: tuple[tuple[int, int, float], ...] = ()
 
-    # Cosmology metadata for the site.  Outer Plane scenes carry the alignment
-    # from the Great Wheel table; other scenes leave it blank.
+    # Cosmology metadata for the site.  ``category`` groups the scene browser
+    # into Material / Inner / Astral & Echoes / Outer / Encounters sections.
+    # Outer Plane scenes also carry the alignment from the Great Wheel table.
+    category: str = "material"
     alignment: str = ""
 
     # Player transition hints. The site uses these plus key/intensity distance
@@ -146,6 +148,8 @@ class Scene:
             raise ValueError(f"{self.name}: missing stem targets for {missing}")
         if self.tilt_hz > 8000:
             raise ValueError(f"{self.name}: spectral tilt above 8 kHz defeats constraint 3")
+        if self.category not in ("material", "inner", "astral", "outer", "encounter"):
+            raise ValueError(f"{self.name}: unknown scene category {self.category!r}")
         if self.bell_schedule not in ("poisson", "fixed"):
             raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
         if self.bell_schedule == "fixed" and not self.bell_times:
@@ -203,6 +207,7 @@ class Scene:
             "root_midi": self.root,
             "scale": self.scale_name,
             "scale_intervals": list(self.scale),
+            "category": self.category,
             "alignment": self.alignment,
             "game_state": self.game_state,
             "intensity": self.intensity,
@@ -273,6 +278,7 @@ SCENES: dict[str, Scene] = {
     "dungeon": Scene(
         name="dungeon",
         description="Cold stone, slow breath, distant bells. Built to sit under a DM's voice.",
+        category="material",
         root=38,
         scale_name="phrygian",
         scale=SCALES["phrygian"],
@@ -304,6 +310,7 @@ SCENES: dict[str, Scene] = {
     "tavern": Scene(
         name="tavern",
         description="Warm room tone, a low fire, footsteps and the odd plucked string.",
+        category="material",
         root=43,
         scale_name="mixolydian",
         scale=SCALES["mixolydian"],
@@ -335,6 +342,7 @@ SCENES: dict[str, Scene] = {
     "night_travel": Scene(
         name="night_travel",
         description="Open road after dark: wide wind, hooves, a chime far off the path.",
+        category="material",
         root=40,
         scale_name="dorian",
         scale=SCALES["dorian"],
@@ -366,6 +374,7 @@ SCENES: dict[str, Scene] = {
     "camp": Scene(
         name="camp",
         description="A safe fire, low conversation-shaped murmur, wood settling.",
+        category="material",
         root=36,
         scale_name="ionian",
         scale=SCALES["ionian"],
@@ -397,6 +406,7 @@ SCENES: dict[str, Scene] = {
     "astral_sea": Scene(
         name="astral_sea",
         description="Interlocking organ arpeggios over a low astral drone; steam and clockwork in the dark.",
+        category="astral",
         root=45,
         scale_name="aeolian",
         scale=SCALES["aeolian"],
@@ -439,6 +449,7 @@ SCENES: dict[str, Scene] = {
     "wildspace": Scene(
         name="wildspace",
         description="Slow string swells and open synth air, breathing quietly between the stars.",
+        category="astral",
         root=38,
         scale_name="lydian",
         scale=SCALES["lydian"],
@@ -485,6 +496,7 @@ SCENES: dict[str, Scene] = {
             "Eternal twilight in the Feywild: glassy chimes, wild magic, and a "
             "shimmering whole-tone drone over clear, moving air."
         ),
+        category="astral",
         root=42,
         scale_name="whole_tone",
         scale=SCALES["whole_tone"],
@@ -517,12 +529,52 @@ SCENES: dict[str, Scene] = {
         transition_filter=True,
         stem_targets={"drone": -23.0, "air": -30.0, "bells": -22.0, "pulse": -32.0},
     ),
+    "shadowfell": Scene(
+        name="shadowfell",
+        description=(
+            "The Shadowfell: a gray echo of the living world, cold fog, distant "
+            "ravens, and memories that will not quite fade."
+        ),
+        category="astral",
+        root=38,
+        scale_name="aeolian",
+        scale=SCALES["aeolian"],
+        drone_partials=((0, 1.0), (3, 0.28), (7, 0.42), (12, 0.20), (18, 0.06)),
+        drone_detune_cents=(-6.0, 0.0, 7.0),
+        drone_lowpass_hz=800.0,
+        breathe_period_s=28.0,
+        breathe_phase=0.14,
+        air_band_hz=(70.0, 1800.0),
+        air_period_s=18.0,
+        air_phase=0.44,
+        bell_timbre="shadow",
+        bell_duration_s=7.0,
+        bell_density_per_min=4.0,
+        bell_octaves=(1, 2),
+        bell_degrees=(0, 2, 3, 6),
+        figure_kind="bells",
+        drone_harmonics=((2.0, 0.30), (3.0, 0.16), (4.0, 0.10), (6.0, 0.04)),
+        pulse_kind="whisper",
+        pulse_period_s=11.0,
+        pulse_density_per_min=8.0,
+        tilt_hz=1900.0,
+        tilt_order=4,
+        reverb_decay_s=5.3,
+        reverb_wet=0.50,
+        stereo_delay_s=0.019,
+        game_state="exploration",
+        intensity=0.40,
+        transition_fade_s=5.5,
+        transition_filter=True,
+        stem_targets={"drone": -21.0, "air": -30.0, "bells": -29.0, "pulse": -31.0},
+    ),
     "eberron": Scene(
         name="eberron",
         description=(
             "Steampunk synthwave: detuned arpeggios over a low mechanical drone, "
             "with hammered anvils, venting steam, and arcane machinery."
         ),
+        category="material",
         root=46,
         scale_name="aeolian",
         scale=SCALES["aeolian"],
@@ -568,6 +620,7 @@ SCENES: dict[str, Scene] = {
             "The Elemental Plane of Air: endless open sky, long gusting wind, "
             "and high chimes carried across the void."
         ),
+        category="inner",
         root=47,
         scale_name="lydian",
         scale=SCALES["lydian"],
@@ -606,6 +659,7 @@ SCENES: dict[str, Scene] = {
             "The Elemental Plane of Earth: sub-bass bedrock, grinding stone, "
             "slow tremors, and dull impacts deep underground."
         ),
+        category="inner",
         root=33,
         scale_name="phrygian",
         scale=SCALES["phrygian"],
@@ -644,6 +698,7 @@ SCENES: dict[str, Scene] = {
             "The Elemental Plane of Fire: a roaring furnace, crackling embers, "
             "and hot, restless air over a low dissonant drone."
         ),
+        category="inner",
         root=44,
         scale_name="phrygian_dominant",
         scale=SCALES["phrygian_dominant"],
@@ -682,6 +737,7 @@ SCENES: dict[str, Scene] = {
             "The Elemental Plane of Water: slow tidal swells, deep current, and "
             "bright droplets falling through the dark."
         ),
+        category="inner",
         root=39,
         scale_name="dorian",
         scale=SCALES["dorian"],
@@ -721,6 +777,7 @@ SCENES: dict[str, Scene] = {
             "shifting in the dark below."
         ),
         alignment="Chaotic Evil",
+        category="outer",
         root=29,
         scale_name="locrian",
         scale=SCALES["locrian"],
@@ -760,6 +817,7 @@ SCENES: dict[str, Scene] = {
             "across the rubble in perfect time."
         ),
         alignment="Lawful Evil, Lawful Neutral",
+        category="outer",
         root=34,
         scale_name="harmonic_minor",
         scale=SCALES["harmonic_minor"],
@@ -799,6 +857,7 @@ SCENES: dict[str, Scene] = {
             "moving through the warm wind."
         ),
         alignment="Chaotic Good",
+        category="outer",
         root=48,
         scale_name="major_pentatonic",
         scale=SCALES["major_pentatonic"],
@@ -846,6 +905,7 @@ SCENES: dict[str, Scene] = {
             "when it is supposed to."
         ),
         alignment="Lawful Good, Lawful Neutral",
+        category="outer",
         root=50,
         scale_name="ionian",
         scale=SCALES["ionian"],
@@ -892,6 +952,7 @@ SCENES: dict[str, Scene] = {
             "dark that is fully alive."
         ),
         alignment="Chaotic Good, Neutral Good",
+        category="outer",
         root=35,
         scale_name="mixolydian",
         scale=SCALES["mixolydian"],
@@ -931,6 +992,7 @@ SCENES: dict[str, Scene] = {
             "and a warm hearth at the end of the day."
         ),
         alignment="Lawful Good, Neutral Good",
+        category="outer",
         root=49,
         scale_name="ionian",
         scale=SCALES["ionian"],
@@ -970,6 +1032,7 @@ SCENES: dict[str, Scene] = {
             "away one slow layer at a time."
         ),
         alignment="Chaotic Evil, Neutral Evil",
+        category="outer",
         root=28,
         scale_name="phrygian",
         scale=SCALES["phrygian"],
@@ -1009,6 +1072,7 @@ SCENES: dict[str, Scene] = {
             "hurries and nothing that needs to be done."
         ),
         alignment="Neutral Good",
+        category="outer",
         root=52,
         scale_name="major_pentatonic",
         scale=SCALES["major_pentatonic"],
@@ -1056,6 +1120,7 @@ SCENES: dict[str, Scene] = {
             "burning far below the surface."
         ),
         alignment="Lawful Evil, Neutral Evil",
+        category="outer",
         root=32,
         scale_name="harmonic_minor",
         scale=SCALES["harmonic_minor"],
@@ -1095,6 +1160,7 @@ SCENES: dict[str, Scene] = {
             "procession of souls under a dead sky."
         ),
         alignment="Neutral Evil",
+        category="outer",
         root=27,
         scale_name="aeolian",
         scale=SCALES["aeolian"],
@@ -1134,6 +1200,7 @@ SCENES: dict[str, Scene] = {
             "a shape for more than a moment."
         ),
         alignment="Chaotic Neutral",
+        category="outer",
         root=51,
         scale_name="octatonic",
         scale=SCALES["octatonic"],
@@ -1173,6 +1240,7 @@ SCENES: dict[str, Scene] = {
             "and a harmony made of exact intervals."
         ),
         alignment="Lawful Neutral",
+        category="outer",
         root=41,
         scale_name="dorian",
         scale=SCALES["dorian"],
@@ -1219,6 +1287,7 @@ SCENES: dict[str, Scene] = {
             "heavens, and a stillness that feels earned."
         ),
         alignment="Lawful Good",
+        category="outer",
         root=55,
         scale_name="lydian",
         scale=SCALES["lydian"],
@@ -1266,6 +1335,7 @@ SCENES: dict[str, Scene] = {
             "perfect, unbearable order."
         ),
         alignment="Lawful Evil",
+        category="outer",
         root=40,
         scale_name="harmonic_minor",
         scale=SCALES["harmonic_minor"],
@@ -1312,6 +1382,7 @@ SCENES: dict[str, Scene] = {
             "that holds every direction at once."
         ),
         alignment="Neutral",
+        category="outer",
         root=43,
         scale_name="dorian",
         scale=SCALES["dorian"],
@@ -1351,6 +1422,7 @@ SCENES: dict[str, Scene] = {
             "stops screaming through the stone."
         ),
         alignment="Chaotic Evil, Chaotic Neutral",
+        category="outer",
         root=44,
         scale_name="locrian",
         scale=SCALES["locrian"],
@@ -1390,6 +1462,7 @@ SCENES: dict[str, Scene] = {
             "down from the mountains after every blow."
         ),
         alignment="Chaotic Good, Chaotic Neutral",
+        category="outer",
         root=47,
         scale_name="mixolydian",
         scale=SCALES["mixolydian"],
@@ -1425,6 +1498,7 @@ SCENES: dict[str, Scene] = {
     "boss_lair": Scene(
         name="boss_lair",
         description="Something enormous is breathing in the dark. Minor second, deep gong.",
+        category="encounter",
         root=37,
         scale_name="phrygian_dominant",
         scale=SCALES["phrygian_dominant"],
@@ -1458,6 +1532,7 @@ SCENES: dict[str, Scene] = {
     "combat": Scene(
         name="combat",
         description="Driving war drums, a low dissonant drone, and two distant chimes. Dark, percussive, relentless.",
+        category="encounter",
         root=41,
         scale_name="phrygian",
         scale=SCALES["phrygian"],

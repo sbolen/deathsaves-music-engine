@@ -160,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
                 "root_midi": scene.root,
                 "scale": scene.scale_name,
                 "scale_intervals": list(scene.scale),
+                "category": scene.category,
                 "alignment": scene.alignment,
                 "game_state": scene.game_state,
                 "intensity": scene.intensity,

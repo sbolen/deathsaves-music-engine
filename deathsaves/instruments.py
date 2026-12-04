@@ -32,6 +32,8 @@ VOICES: dict[str, tuple[tuple[float, float, float], ...]] = {
     # a dry hollow knock with almost no sustain.
     "iron": ((1.0, 1.0, 1.25), (1.73, 0.55, 1.7), (2.94, 0.30, 2.2), (4.60, 0.14, 3.0)),
     "bone": ((1.0, 1.0, 2.4), (1.90, 0.40, 2.9), (3.20, 0.18, 3.5)),
+    # Shadowfell: a hollow, slightly detuned bell heard through fog.
+    "shadow": ((1.0, 1.0, 0.9), (2.03, 0.35, 1.3), (3.41, 0.18, 1.7), (5.13, 0.08, 2.2)),
 }
 
 
@@ -238,6 +240,30 @@ def choir(t: np.ndarray, freq: float, duration: float,
             )
     sig /= 3.0 * 1.4
     return sig * env
+
+
+def raven(t: np.ndarray, freq: float, duration: float = 0.7, seed: int = 0,
+          offset: int = 0) -> np.ndarray:
+    """Two rough descending croaks for the Shadowfell's distant ravens."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.25, float(duration))
+    out = np.zeros_like(t)
+    for call, start in enumerate((0.0, 0.30)):
+        local = t - start
+        active = local >= 0.0
+        if not np.any(active):
+            continue
+        local = np.clip(local, 0.0, None)
+        env = np.where(active, np.exp(-7.0 * local), 0.0)
+        phase = 2.0 * np.pi * freq * (
+            local - 0.18 * local ** 2 / max(duration, 1e-4)
+        )
+        tone = np.sin(phase) + 0.40 * np.sin(2.01 * phase + 0.3) + 0.18 * np.sin(3.03 * phase)
+        noise = hash_noise(len(t), seed=seed, offset=offset + 10007 * (call + 1))
+        out += env * (0.65 * tone + 0.35 * noise)
+    return out * _attack(t, 0.004)
 
 
 def noise_swell(t: np.ndarray, duration: float, seed: int = 0, offset: int = 0,

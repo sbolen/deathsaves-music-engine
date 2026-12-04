@@ -22,6 +22,7 @@ from .instruments import (
     noise_swell,
     organ,
     pad,
+    raven,
     strings,
     synth,
     thump,
@@ -577,6 +578,28 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             beat += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "whisper":
+        period = max(scene.pulse_period_s, 6.0)
+        events = []
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("whisper", t, min(period * 0.8, 8.0), 0.55, rng))
+            if index % 2 == 1:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.5) * SR)),
+                        dur=int(round(0.8 * SR)),
+                        kind="raven",
+                        amp=0.30,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 2)),
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -743,6 +766,15 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
             t, event.dur / SR, seed=event.seed, offset=abs_offset,
             lo=35.0, hi=550.0, attack=0.06, release=0.70,
         ) + 0.50 * thump(t, 55.0, 24.0, decay=1.1, sweep=1.6)
+    if kind == "whisper":
+        return noise_swell(
+            t, event.dur / SR, seed=event.seed, offset=abs_offset,
+            lo=260.0, hi=2400.0, attack=0.24, release=0.62,
+        )
+    if kind == "raven":
+        return raven(
+            t, event.freq, event.dur / SR, seed=event.seed, offset=abs_offset
+        )
     raise ValueError(f"unknown pulse event {kind!r}")
 
 

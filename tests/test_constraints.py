@@ -168,9 +168,21 @@ class RenderedScene(unittest.TestCase):
             "elemental_earth",
             "elemental_fire",
             "elemental_water",
+            "shadowfell",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 31)
+        self.assertEqual(len(SCENES), 32)
+
+    def test_shadowfell_is_gray_and_haunted(self):
+        """Shadowfell should be hollow bells, whispers, and distant ravens."""
+        scene = SCENES["shadowfell"]
+        self.assertEqual(scene.scale_name, "aeolian")
+        self.assertEqual(scene.bell_timbre, "shadow")
+        self.assertEqual(scene.pulse_kind, "whisper")
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+        events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
+        self.assertTrue(events)
+        self.assertTrue({"whisper", "raven"} <= {event.kind for event in events})
 
     def test_outer_planes_carry_their_alignment(self):
         expected = {
@@ -196,6 +208,32 @@ class RenderedScene(unittest.TestCase):
             self.assertIn(name, SCENES)
             self.assertEqual(SCENES[name].alignment, alignment, name)
             self.assertLessEqual(SCENES[name].tilt_hz, 2500.0, name)
+
+    def test_scene_categories_group_the_browser(self):
+        """Every scene belongs to one of the site's five browser sections."""
+        expected = {
+            "material": {"dungeon", "tavern", "night_travel", "camp", "eberron"},
+            "inner": {
+                "elemental_air",
+                "elemental_earth",
+                "elemental_fire",
+                "elemental_water",
+            },
+            "astral": {"astral_sea", "wildspace", "feywild", "shadowfell"},
+            "outer": {
+                "abyss", "acheron", "arborea", "arcadia", "beastlands", "bytopia",
+                "carceri", "elysium", "gehenna", "hades", "limbo", "mechanus",
+                "mount_celestia", "nine_hells", "outlands", "pandemonium", "ysgard",
+            },
+            "encounter": {"boss_lair", "combat"},
+        }
+        actual: dict[str, set[str]] = {}
+        for name, scene in SCENES.items():
+            self.assertIn(scene.category, expected, name)
+            actual.setdefault(scene.category, set()).add(name)
+        self.assertEqual(actual, expected)
+        for name in expected["outer"]:
+            self.assertTrue(SCENES[name].alignment, name)
 
     def test_outer_plane_figures_and_pulses(self):
         for name in ("arborea", "elysium", "mount_celestia"):
@@ -276,6 +314,7 @@ class RenderedScene(unittest.TestCase):
             "outlands",
             "pandemonium",
             "ysgard",
+            "shadowfell",
             "wildspace",
         ):
             result = render_scene(

@@ -5,7 +5,8 @@
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** `be8a129` (17 Great Wheel Outer Plane scenes)
-- **State:** clean working tree, deployed, 31 scenes, 28 tests passing
+- **State:** Shadowfell + scene sub-navigation staged locally for preview
+  (30 tests passing); deployed site has 31 scenes
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +18,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (28 tests, ~80 s).
+4. `.venv/bin/python -m unittest discover -v` (30 tests, ~80 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -26,7 +27,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 
 ## Product snapshot
 
-### Scenes (31)
+### Scenes (32)
 
 | Scene | Key | Character | Figures/rhythm |
 |---|---|---|---|
@@ -37,6 +38,7 @@ Do not put API tokens or secret values in this file. Secret names only.
 | `astral_sea` | A2 Aeolian | Interlocking organ arpeggios, steam/clockwork | 3-voice organ over Am–F–C–G, clockwork pulse; **no bells** |
 | `wildspace` | D2 Lydian | Slow string swells, open synth air | 3-voice strings over Dadd9–A–Bm–F♯m, breath sub; **no bells/hard strikes** |
 | `feywild` | F♯2 Whole-tone | Eternal twilight, wild magic, clear air | Crystal chimes over whole-tone drone, slow breath |
+| `shadowfell` | D2 Aeolian | Gray echo, cold fog, fading memory | Hollow shadow bells, whispers, distant ravens |
 | `eberron` | B♭2 Aeolian | Steampunk synthwave, forging metal and magic | Detuned synth arpeggios, forge kick/snare, anvil clangs, steam |
 | `elemental_air` | B2 Lydian | Endless open sky, wide moving air | Gust swells + high chimes |
 | `elemental_earth` | A1 Phrygian | Bedrock, grinding stone, tremors | Quake sub-thumps + stone impacts |
@@ -68,8 +70,9 @@ Do not put API tokens or secret values in this file. Secret names only.
 synthwave arpeggios; for Arborea, Elysium, and Mount Celestia it holds choral
 swells. The filename is historical; the manifest's `figures.kind` says what is
 actually in it. New voices live in the same stem contract:
-stone/ember/drop/iron/bone timbres, choral figures, and
-gust/quake/flame/tide/march/wild/chaos/souls/storm pulse patterns.
+stone/ember/drop/iron/bone/shadow timbres, choral figures, and
+gust/quake/flame/tide/march/wild/chaos/souls/storm/whisper pulse patterns
+(Shadowfell's whisper pattern adds distant raven calls).
 
 ### Stingers (20)
 
@@ -102,8 +105,11 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 - all 17 Outer Planes exist with the exact Great Wheel alignment strings,
 - choir figures (Arborea/Elysium/Mount Celestia) and the march/wild/chaos/
   souls/storm pulses are wired into the render path,
-- every new scene (Eberron, four Elemental Planes, 17 Outer Planes) renders a
-  loop-safe 12 s mix,
+- every new scene (Eberron, four Elemental Planes, 17 Outer Planes, Shadowfell)
+  renders a loop-safe 12 s mix,
+- Shadowfell uses aeolian tuning, hollow shadow bells, and whisper/raven events,
+- every scene has a valid browser category (Material / Inner / Astral & Echoes /
+  Outer / Encounters) and the membership sets match the site taxonomy,
 - hit / miss / saving_throw stingers exist at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
@@ -114,6 +120,9 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 ## Player / site
 
 - Static site in `site/`, built audio in `site/audio/` (generated and gitignored).
+- The scene browser is grouped into Material Plane, Inner Planes, Astral &
+  Echoes, Outer Planes, and Encounters. Each `Scene.category` drives both the
+  group heading and the filter chips above the grid.
 - Scene player is now **two streaming Web Audio decks**:
   `Audio → MediaElementSource → BiquadFilter(lowpass) → GainNode → master → limiter`.
 - Scene changes use an **equal-power crossfade** (`cos/sin` curves). The
@@ -195,7 +204,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (28)
+# tests (30)
 make test
 # or:
 .venv/bin/python -m unittest discover -v
