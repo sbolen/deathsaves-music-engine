@@ -4,9 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `1cb3e6e` (first Material Plane batch + roadmap)
-- **State:** Settlements batch staged locally for preview (32 tests passing);
-  deployed site has 38 scenes
+- **Latest feature commit:** `1de52be` (Settlements scene batch)
+- **State:** clean working tree, deployed, 46 scenes, 32 tests passing
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -182,16 +181,18 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: **manual Wrangler** deployment `5f86adb7` of
-  `site/` for the 38-scene catalogue (first Material Plane batch + roadmap).
-  GitHub Actions run `47244128373` got stuck in `in_progress` with no job steps
-  and was cancelled; the local Wrangler OAuth deploy was used instead.
-  Previous deploys: 32 scenes via manual Wrangler `352e3bc7`; the later
-  Shadowfell/navigation Actions run `47242058541` also completed successfully
-  (12m24s); 31 scenes via Actions `47223672972` (11m28s); Eberron run
-  `47219755462` was cancelled before build completion so the owner could
-  preview locally; typeface/stingers `46901336160` (5m38s), Feywild
-  `46889926528` (4m50s), crossfades `46810945652` (14m20s).
+- Latest successful deploy: **manual Wrangler** deployment `bb2211dc` of
+  `site/` for the 46-scene catalogue (Settlements batch). GitHub Actions run
+  `47247704846` was cancelled immediately after the manual deploy, following
+  the same runner-stuck pattern; the local Wrangler OAuth deploy is now the
+  reliable path. Previous deploys: 38 scenes via manual Wrangler `5f86adb7`;
+  Actions run `47244128373` was cancelled after getting stuck without job
+  steps; 32 scenes via manual Wrangler `352e3bc7`; Shadowfell/navigation
+  Actions run `47242058541` also completed successfully (12m24s); 31 scenes via
+  Actions `47223672972` (11m28s); Eberron run `47219755462` was cancelled
+  before build completion so the owner could preview locally;
+  typeface/stingers `46901336160` (5m38s), Feywild `46889926528` (4m50s),
+  crossfades `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -486,3 +487,29 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   Inner 4 / Astral & Echoes 4 / Outer 17 / Encounters 2; the six new Material
   MP3s return 200; the page fallback count is 38; the live Material filter shows
   all 11 material scenes; no console errors.
+
+## 2026-12-03 — Settlements scene batch
+
+- Added the Settlements batch and a new `settlement` category / site filter:
+  `village` (C3 Ionian), `forge_hall` (A1 Dorian), `elven_grove` (D3 Lydian),
+  `manor` (D♯2 Aeolian), `monastery` (C2 Dorian), `mine` (A♯1 Phrygian),
+  `sewers` (F2 Aeolian), and `battlefield` (E2 Phrygian).
+- Reused existing location pulses rather than adding engine code: `bustle`,
+  `forge`, `woodland`, `clockwork`, `breath`, `tide`, and `whisper`. Choral
+  figures carry the forge hall and monastery; strings carry the manor.
+- `Scene` category validation now allows `settlement`; `site/app.js` adds the
+  Settlements group between Material Plane and Inner Planes. `app.js` is
+  versioned as `2026-12-03d`; the HTML fallback count is 46.
+- Updated `MATERIAL-PLANE-ROADMAP.md`: the Settlements batch is marked built,
+  and the remaining backlog is environments plus additional candidates.
+- Tests: 32 pass. New coverage locks the Settlements pulse reuse and category,
+  and all eight scenes render a loop-safe 12 s mix.
+- Rebuilt `site/audio` locally: 46 scene mixes and 20 stingers. Previewed at
+  `http://localhost:8000/`; owner approved before commit/push/deploy.
+- Commit `1de52be`. Pushed to `main`; deploy run `47247704846` was cancelled
+  following the runner-stuck pattern, and `site/` was deployed directly with
+  `npx wrangler pages deploy site --branch=main` (deployment `bb2211dc`).
+- Live verification: `/audio/manifest.json` lists 46 scenes across Material 11 /
+  Settlements 8 / Inner 4 / Astral & Echoes 4 / Outer 17 / Encounters 2; all
+  eight new MP3s return 200; the page fallback count is 46; the live
+  Settlements filter shows all eight; no console errors.
