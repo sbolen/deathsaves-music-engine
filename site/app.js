@@ -40,6 +40,19 @@ const SCENE_GROUPS = [
 ];
 const SCENE_GROUP_IDS = new Set(SCENE_GROUPS.map((group) => group.id));
 
+// Stinger browser groupings. The manifest's `category` selects one of these.
+const STINGER_GROUPS = [
+  { id: "checks", label: "Dice & Checks", note: "Rolls, saves, initiative, and attention." },
+  { id: "combat", label: "Combat", note: "Hits, misses, hazards, and conditions." },
+  { id: "exploration", label: "Exploration", note: "Stealth, loot, locks, doors, and puzzles." },
+  { id: "social", label: "Social", note: "Persuasion, intimidation, and deception." },
+  { id: "magic", label: "Magic", note: "Casting, countering, summoning, and travel." },
+  { id: "villain", label: "Villain & Boss", note: "Reveals, lair actions, phases, and escapes." },
+  { id: "recovery", label: "Death & Recovery", note: "Death saves, stabilization, healing, and last words." },
+  { id: "table", label: "Inspiration & Table", note: "Inspiration, level-ups, and session beats." },
+];
+const STINGER_GROUP_IDS = new Set(STINGER_GROUPS.map((group) => group.id));
+
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
@@ -882,24 +895,83 @@ function renderScenes(scenes) {
   setSceneGroup(activeSceneGroup);
 }
 
+function stingerCategory(entry) {
+  return STINGER_GROUP_IDS.has(entry.category) ? entry.category : "table";
+}
+
+function stingerCard(entry) {
+  const button = el("button", "stinger");
+  button.type = "button";
+  button.dataset.category = stingerCategory(entry);
+  button.append(el("span", "stinger-event", `stinger · ${entry.name}`));
+  button.append(el("span", "card-title", entry.event || titleCase(entry.name)));
+  button.append(el("span", "card-desc", entry.description || ""));
+
+  const foot = el("span", "stinger-foot");
+  foot.append(el("span", null, `${Number(entry.duration_seconds || 0).toFixed(1)} s`));
+  foot.append(el("span", "hit", "HIT"));
+  button.append(foot);
+
+  button.addEventListener("click", () => hitStinger(button, entry));
+  return button;
+}
+
+function groupStingers(stingers) {
+  return STINGER_GROUPS.map((group) => ({
+    ...group,
+    stingers: stingers.filter((entry) => stingerCategory(entry) === group.id),
+  })).filter((group) => group.stingers.length);
+}
+
+let activeStingerGroup = "all";
+
+function setStingerGroup(groupID) {
+  activeStingerGroup = groupID;
+  $$("#stinger-subnav .scene-nav-chip").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.group === groupID));
+  });
+  $$("#stinger-grid .stinger, #stinger-grid .scene-group-head").forEach((node) => {
+    node.hidden = groupID !== "all" && node.dataset.category !== groupID;
+  });
+}
+
+function renderStingerNav(groups, total) {
+  const nav = $("#stinger-subnav");
+  if (!nav) return;
+  nav.replaceChildren();
+  const items = [
+    { id: "all", label: "All stingers", count: total },
+    ...groups.map((group) => ({ ...group, count: group.stingers.length })),
+  ];
+  items.forEach((item) => {
+    const button = el("button", "scene-nav-chip");
+    button.type = "button";
+    button.dataset.group = item.id;
+    button.setAttribute("aria-pressed", String(item.id === activeStingerGroup));
+    button.append(el("span", null, item.label));
+    button.append(el("span", "chip-count", String(item.count)));
+    button.addEventListener("click", () => setStingerGroup(item.id));
+    nav.append(button);
+  });
+}
+
 function renderStingers(stingers) {
   const grid = $("#stinger-grid");
+  const groups = groupStingers(stingers);
   grid.replaceChildren();
-  stingers.forEach((entry) => {
-    const button = el("button", "stinger");
-    button.type = "button";
-    button.append(el("span", "stinger-event", `stinger · ${entry.name}`));
-    button.append(el("span", "card-title", entry.event || titleCase(entry.name)));
-    button.append(el("span", "card-desc", entry.description || ""));
-
-    const foot = el("span", "stinger-foot");
-    foot.append(el("span", null, `${Number(entry.duration_seconds || 0).toFixed(1)} s`));
-    foot.append(el("span", "hit", "HIT"));
-    button.append(foot);
-
-    button.addEventListener("click", () => hitStinger(button, entry));
-    grid.append(button);
+  groups.forEach((group) => {
+    const head = el("div", "scene-group-head");
+    head.dataset.category = group.id;
+    const copy = el("div", "scene-group-copy");
+    copy.append(el("h3", null, group.label));
+    copy.append(el("p", null, group.note));
+    head.append(copy);
+    head.append(el("span", "scene-group-count", `${group.stingers.length} stingers`));
+    grid.append(head);
+    group.stingers.forEach((entry) => grid.append(stingerCard(entry)));
   });
+  renderStingerNav(groups, stingers.length);
+  setStingerGroup(activeStingerGroup);
 }
 
 function showBuildError() {
@@ -907,6 +979,7 @@ function showBuildError() {
   message.innerHTML = "Audio is not built yet. Run <code>make site</code> (or <code>scripts/build_site_audio.sh</code>), then serve this folder over HTTP with <code>python3 -m http.server -d site 8000</code>.";
   const a = message.cloneNode(true);
   $("#scene-subnav").replaceChildren();
+  $("#stinger-subnav").replaceChildren();
   $("#scene-grid").replaceChildren(message);
   $("#stinger-grid").replaceChildren(a);
   $("#hero-play").disabled = true;

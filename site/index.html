@@ -13,7 +13,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-02h"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-03c">
+  <link rel="stylesheet" href="styles.css?v=2026-12-03e">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -76,7 +76,7 @@
         <ul class="proof-list" aria-label="Engine facts">
           <li><strong id="proof-scenes">46</strong> scenes</li>
           <li><strong>4</strong> loop-safe stems each</li>
-          <li><strong id="proof-stingers">20</strong> stingers</li>
+          <li><strong id="proof-stingers">49</strong> stingers</li>
           <li><strong>0</strong> samples</li>
         </ul>
       </div>
@@ -179,6 +179,9 @@
           Drop them on a hotkey and let the dice do the talking.
         </p>
       </div>
+      <nav class="scene-subnav" id="stinger-subnav" aria-label="Stinger categories">
+        <p class="loading">Loading categories…</p>
+      </nav>
       <div class="stinger-grid" id="stinger-grid" aria-live="polite">
         <p class="loading">Loading stingers…</p>
       </div>
@@ -287,7 +290,7 @@ python3 -m venv .venv
   <noscript>
     <p class="noscript">This player needs JavaScript. The audio files and the engine work without it.</p>
   </noscript>
-  <script src="app.js?v=2026-12-03d" defer></script>
+  <script src="app.js?v=2026-12-03e" defer></script>
   <script src="support.js?v=2026-12-03a" defer></script>
 </body>
 </html>

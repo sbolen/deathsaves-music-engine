@@ -5,7 +5,8 @@
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** `1de52be` (Settlements scene batch)
-- **State:** clean working tree, deployed, 46 scenes, 32 tests passing
+- **State:** stinger expansion + category browser staged locally for preview
+  (46 scenes, 49 stingers, 33 tests); deployed site has 46 scenes/20 stingers
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -17,7 +18,7 @@ and what is still open.
 1. `cd /Users/stephenbolen/Projects/DeathSaves.rip/deathsaves-music-engine`
 2. Read this file, `README.md`, and `DEPLOY.md`.
 3. `git log --oneline -12` and `git status -sb`.
-4. `.venv/bin/python -m unittest discover -v` (32 tests, ~95 s).
+4. `.venv/bin/python -m unittest discover -v` (33 tests, ~100 s).
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
@@ -91,17 +92,31 @@ adds `bustle`, `ritual`, `woodland`, `sea`, and `mountain` pulses; `cart` and
 `bustle`, `forge`, `woodland`, `clockwork`, `breath`, `tide`, and `whisper`
 with different keys, timbres, and densities; it adds no new pulse code.
 
-### Stingers (20)
+### Stingers (49)
 
-`nat20`, `crit_fail`, `hit`, `miss`, `saving_throw`, `finishing_blow`
-(“How would you like to do this?”), `failed_death_save`,
-`succeeded_death_save`, `perception_check`, `roll_for_initiative`,
-`boss_reveal`, `lair_action`, `tpk`, `level_up`,
-`recharge_legendary_action`, `casting_spell`, `counterspell`,
-`area_of_effect`, `heroic_inspiration`, `divine_inspiration`.
+The site groups the library into the same kind of filter sections as scenes:
+
+- **Dice & Checks (6):** `nat20`, `crit_fail`, `saving_throw`,
+  `perception_check`, `roll_for_initiative`, `insight`
+- **Combat (7):** `hit`, `miss`, `finishing_blow`, `area_of_effect`, `ambush`,
+  `trap_triggered`, `afflicted`
+- **Exploration (5):** `stealth`, `treasure`, `secret_door`, `lock_picked`,
+  `puzzle_solved`
+- **Social (3):** `persuasion`, `intimidation`, `deception`
+- **Magic (7):** `casting_spell`, `counterspell`, `dispel_magic`, `summon`,
+  `teleport`, `banish`, `ritual_complete`
+- **Villain & Boss (8):** `boss_reveal`, `lair_action`,
+  `recharge_legendary_action`, `legendary_resistance`, `villain_phase`,
+  `escape`, `capture`, `minion_summon`
+- **Death & Recovery (7):** `failed_death_save`, `succeeded_death_save`, `tpk`,
+  `healing`, `stabilized`, `revived`, `last_words`
+- **Inspiration & Table (6):** `level_up`, `heroic_inspiration`,
+  `divine_inspiration`, `session_start`, `session_recap`, `long_rest`
 
 All are 1–4 s, peak-normalized to −0.9 dBFS, deterministic, and generated in
 the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
+`StingerSpec.category` reads from `STINGER_CATEGORIES`, which the manifest and
+CLI both use.
 
 ### Engine constraints (still enforced)
 
@@ -132,6 +147,8 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 - the Settlements batch has the expected pulse reuse and `settlement` category,
   and all eight render a loop-safe 12 s mix,
 - hit / miss / saving_throw stingers exist at 1–4 s,
+- all 49 stingers have a valid category and no orphan category entries, and the
+  29 new moment names are registered at 1–4 s,
 - scene transition/game-state metadata,
 - byte-identical same-seed renders,
 - `sum(stems) == mix`.
@@ -231,7 +248,7 @@ the dungeon's D Phrygian scale by default. `--tune-to <scene>` re-keys them.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 
-# tests (32)
+# tests (33)
 make test
 # or:
 .venv/bin/python -m unittest discover -v
@@ -513,3 +530,26 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   Settlements 8 / Inner 4 / Astral & Echoes 4 / Outer 17 / Encounters 2; all
   eight new MP3s return 200; the page fallback count is 46; the live
   Settlements filter shows all eight; no console errors.
+
+## 2026-12-03 — Stinger expansion and category browser
+
+- Added 29 stinger moments across the gaps identified after the scene work:
+  `stealth`, `trap_triggered`, `treasure`, `healing`, `stabilized`,
+  `afflicted`, `insight`, `legendary_resistance`, `secret_door`,
+  `lock_picked`, `puzzle_solved`, `ambush`, `persuasion`, `intimidation`,
+  `deception`, `dispel_magic`, `summon`, `teleport`, `banish`,
+  `ritual_complete`, `villain_phase`, `escape`, `capture`, `minion_summon`,
+  `revived`, `last_words`, `session_start`, `session_recap`, and `long_rest`.
+- The library is now 49 stingers, grouped by `StingerSpec.category` from
+  `STINGER_CATEGORIES` into Dice & Checks (6), Combat (7), Exploration (5),
+  Social (3), Magic (7), Villain & Boss (8), Death & Recovery (7), and
+  Inspiration & Table (6).
+- The site now has a `#stinger-subnav` filter row and grouped headings using
+  the same chip/heading components as scenes. The CLI `--list` also groups
+  stingers by category. Manifest entries include `category`.
+- Updated README stinger docs, about-page counts/chips, the HTML fallback
+  count (49), and versioned `app.js` / `styles.css` as `2026-12-03e`.
+- Tests: 33 pass. New coverage asserts the exact category membership sets, no
+  orphan categories, 49 total stingers, and the 29 new names at 1–4 s.
+- Rebuilt `site/audio` locally: 46 scenes and 49 stingers. Previewed at
+  `http://localhost:8000/`; awaiting owner approval before commit/push/deploy.

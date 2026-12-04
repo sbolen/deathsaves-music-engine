@@ -193,6 +193,21 @@ the default is the dungeon's D Phrygian.
 | `heroic_inspiration` | 2.6 s | Heroic inspiration | Fast Dm fanfare from D4 to D6 over a heroic open fifth. |
 | `divine_inspiration` | 3.0 s | Divine inspiration | Shimmering windchime cascade over a soft open fifth. |
 
+On the site the library is grouped into **Dice & Checks**, **Combat**,
+**Exploration**, **Social**, **Magic**, **Villain & Boss**, **Death &
+Recovery**, and **Inspiration & Table**. The newer moments are:
+
+| Category | Stingers | Musical ideas |
+|---|---|---|
+| Dice & Checks | `insight` | Clear high bell and rising third for the “aha” moment. |
+| Combat | `ambush`, `trap_triggered`, `afflicted` | Sudden threat, mechanical snap, and a sour condition sting. |
+| Exploration | `stealth`, `treasure`, `secret_door`, `lock_picked`, `puzzle_solved` | Hushed footfalls, coin shimmer, stone shift, delicate ticks, resolving notes. |
+| Social | `persuasion`, `intimidation`, `deception` | Warm cadence, low pressure, and a slippery unresolved run. |
+| Magic | `dispel_magic`, `summon`, `teleport`, `banish`, `ritual_complete` | Unweaving, portal bloom, fold-in, collapse, and a final ritual bell. |
+| Villain & Boss | `legendary_resistance`, `villain_phase`, `escape`, `capture`, `minion_summon` | Flat refusal, second-phase reveal, fading escape, chains, and overlapping summons. |
+| Death & Recovery | `healing`, `stabilized`, `revived`, `last_words` | Warm rise, slowing heartbeat, returning breath, and a final low bell. |
+| Inspiration & Table | `session_start`, `session_recap`, `long_rest` | Warm opening motif, resolving recap, and a dawn exhale. |
+
 `--tune-to <scene>` renders the library in that scene's root/scale, so a combat
 table can have combat-keyed stingers.
 

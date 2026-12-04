@@ -359,6 +359,336 @@ def _divine_inspiration(root: int, scale: tuple[int, ...], seed: int) -> np.ndar
     return out
 
 
+def _stealth(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    _add(out, noise_hit(_t(1.6), decay=4.0, seed=seed, offset=2101, bright=False), 0.0, 0.11)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 1), 1.8, attack=0.20, release=0.9), 0.0, 0.17)
+    for at, amp in ((0.18, 0.24), (0.62, 0.17), (1.05, 0.20)):
+        _add(out, thump(_t(0.40), 80.0, 35.0, decay=14.0, sweep=18.0), at, amp)
+    for i, (degree, octave) in enumerate(((4, 2), (2, 2), (0, 2))):
+        _add(out, bell(_t(0.8), note_hz(root, scale, degree, octave), "pluck", 0.8),
+             0.15 + 0.22 * i, 0.22 - 0.03 * i)
+    _add(out, bell(_t(0.8), note_hz(root, scale, 0, 4), "chime", 0.8), 1.25, 0.08)
+    return out
+
+
+def _trap_triggered(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    _add(out, noise_hit(_t(0.08), decay=70.0, seed=seed, offset=2201), 0.0, 0.35)
+    _add(out, noise_hit(_t(0.25), decay=22.0, seed=seed, offset=2203), 0.05, 0.40)
+    _add(out, thump(_t(0.9), 140.0, 45.0, decay=9.0, sweep=13.0), 0.0, 0.85)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 1, 2), "clang", 1.2), 0.08, 0.35)
+    for i, degree in enumerate((1, 4, 7)):
+        _add(out, bell(_t(0.9), note_hz(root, scale, degree, 2), "chime", 0.9),
+             0.35 + 0.10 * i, 0.12)
+    _add(out, riser(_t(0.6), 0.6, seed=seed, offset=2221), 0.0, 0.15)
+    return out
+
+
+def _treasure(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 1), 1.8, attack=0.05, release=0.9), 0.0, 0.18)
+    for i, (degree, octave) in enumerate(((0, 3), (2, 3), (4, 3), (7, 3), (11, 3))):
+        timbre = "chime" if i < 3 else "crystal"
+        _add(out, bell(_t(1.2), note_hz(root, scale, degree, octave), timbre, 1.2),
+             0.04 + 0.11 * i, 0.32 - 0.02 * i)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 7, 4), "crystal", 1.0), 0.62, 0.18)
+    _add(out, noise_hit(_t(0.15), decay=30.0, seed=seed, offset=2301), 0.02, 0.08)
+    return out
+
+
+def _healing(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 1), 2.4, attack=0.18, release=1.1), 0.0, 0.24)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 4, 1), 2.4, attack=0.28, release=1.1), 0.0, 0.14)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        _add(out, bell(_t(1.5), note_hz(root, scale, degree, octave), "bell", 1.5),
+             0.10 + 0.16 * i, 0.28 - 0.02 * i)
+    _add(out, noise_hit(_t(1.4), decay=1.8, seed=seed, offset=2401, bright=False), 0.05, 0.08)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 0, 4), "chime", 1.0), 0.95, 0.12)
+    return out
+
+
+def _stabilized(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.0)
+    for at, amp in ((0.05, 0.90), (0.55, 0.75), (1.25, 0.55), (2.05, 0.35)):
+        _add(out, thump(_t(0.9), 68.0, 32.0, decay=6.0, sweep=8.0), at, amp)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 0, 1), 2.6, attack=0.10, release=1.1), 0.0, 0.20)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 4, 1), 2.6, attack=0.15, release=1.1), 0.0, 0.12)
+    _add(out, bell(_t(1.5), note_hz(root, scale, 0, 2), "bell", 1.5), 0.35, 0.22)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 4, 2), "chime", 1.2), 0.85, 0.14)
+    _add(out, noise_hit(_t(1.8), decay=2.0, seed=seed, offset=2501, bright=False), 0.0, 0.08)
+    return out
+
+
+def _afflicted(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    line = ((0, 2, 0.00, -60.0), (1, 2, 0.22, -120.0), (4, 1, 0.50, -220.0))
+    for degree, octave, at, bend in line:
+        _add(out, brass(_t(1.0), note_hz(root, scale, degree, octave), 1.0,
+                       bright=0.55, attack=0.01, release=0.45, bend_cents=bend), at, 0.38)
+    _add(out, thump(_t(0.8), 130.0, 40.0, decay=8.0, sweep=12.0), 0.0, 0.65)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 1, 1), "gong", 1.4), 0.15, 0.32)
+    _add(out, noise_hit(_t(0.2), decay=24.0, seed=seed, offset=2601), 0.0, 0.28)
+    return out
+
+
+def _insight(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    _add(out, noise_hit(_t(1.5), decay=3.0, seed=seed, offset=2701, bright=False), 0.0, 0.10)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 1), 1.8, attack=0.06, release=0.9), 0.0, 0.14)
+    _add(out, bell(_t(1.5), note_hz(root, scale, 0, 4), "chime", 1.5), 0.02, 0.32)
+    _add(out, bell(_t(1.1), note_hz(root, scale, 4, 3), "crystal", 1.1), 0.25, 0.18)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 2, 3), "bell", 1.0), 0.48, 0.14)
+    return out
+
+
+def _legendary_resistance(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.2)
+    _add(out, whoosh(_t(1.5), 1.5, seed=seed, offset=2801, reverse=True, bright=0.4), 0.0, 0.55)
+    _add(out, thump(_t(1.6), 75.0, 28.0, decay=1.6, sweep=2.8), 1.15, 0.95)
+    _add(out, bell(_t(2.2), note_hz(root, scale, 0, 1), "gong", 2.2), 1.18, 0.68)
+    _add(out, brass(_t(1.8), note_hz(root, scale, 1, 1), 1.8,
+                   bright=0.5, attack=0.02, release=0.6, bend_cents=-120.0), 1.20, 0.35)
+    _add(out, noise_hit(_t(0.2), decay=26.0, seed=seed, offset=2821), 1.16, 0.30)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 0), 2.4, attack=0.30, release=1.2), 0.0, 0.18)
+    return out
+
+
+def _secret_door(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    _add(out, noise_hit(_t(1.6), decay=3.0, seed=seed, offset=2901, bright=False), 0.0, 0.18)
+    _add(out, thump(_t(1.0), 70.0, 30.0, decay=3.0, sweep=5.0), 0.05, 0.55)
+    _add(out, bell(_t(1.8), note_hz(root, scale, 0, 1), "stone", 1.8), 0.12, 0.30)
+    _add(out, bell(_t(1.3), note_hz(root, scale, 4, 3), "chime", 1.3), 1.00, 0.20)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 1), 1.8, attack=0.10, release=0.9), 0.0, 0.12)
+    return out
+
+
+def _lock_picked(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    for i in range(5):
+        _add(out, noise_hit(_t(0.04), decay=110.0, seed=seed, offset=3001 + i * 11),
+             0.10 + 0.12 * i, 0.08)
+        _add(out, thump(_t(0.12), 420.0, 180.0, decay=40.0, sweep=50.0),
+             0.10 + 0.12 * i, 0.12)
+    _add(out, bell(_t(0.8), note_hz(root, scale, 0, 3), "pluck", 0.8), 0.75, 0.22)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 4, 3), "chime", 1.0), 0.92, 0.15)
+    return out
+
+
+def _puzzle_solved(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    notes = ((0, 2), (2, 2), (4, 2), (7, 2))
+    for i, (degree, octave) in enumerate(notes):
+        timbre = "pluck" if i < 3 else "bell"
+        _add(out, bell(_t(1.0), note_hz(root, scale, degree, octave), timbre, 1.0),
+             0.05 + 0.14 * i, 0.26)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 1), 2.2, attack=0.12, release=1.0), 0.0, 0.18)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 4, 1), 2.2, attack=0.18, release=1.0), 0.0, 0.12)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 0, 4), "chime", 1.2), 0.65, 0.15)
+    return out
+
+
+def _ambush(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(1.8)
+    _add(out, noise_hit(_t(1.2), decay=5.0, seed=seed, offset=3101, bright=False), 0.0, 0.10)
+    _add(out, thump(_t(0.9), 110.0, 40.0, decay=8.0, sweep=12.0), 0.05, 0.85)
+    _add(out, noise_hit(_t(0.18), decay=28.0, seed=seed, offset=3111), 0.05, 0.38)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 1, 2), "clang", 1.0), 0.08, 0.28)
+    _add(out, riser(_t(0.7), 0.7, seed=seed, offset=3121), 0.0, 0.18)
+    return out
+
+
+def _persuasion(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 1), 2.2, attack=0.12, release=1.0), 0.0, 0.18)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 4, 1), 2.2, attack=0.18, release=1.0), 0.0, 0.12)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        _add(out, bell(_t(1.2), note_hz(root, scale, degree, octave), "bell", 1.2),
+             0.05 + 0.18 * i, 0.26 - 0.02 * i)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 0, 3), "chime", 1.0), 0.72, 0.12)
+    return out
+
+
+def _intimidation(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    _add(out, thump(_t(1.2), 90.0, 35.0, decay=5.0, sweep=7.0), 0.0, 0.85)
+    _add(out, brass(_t(1.6), note_hz(root, scale, 0, 1), 1.6,
+                   bright=0.45, attack=0.04, release=0.6), 0.05, 0.40)
+    _add(out, brass(_t(1.6), note_hz(root, scale, 1, 1), 1.6,
+                   bright=0.45, attack=0.04, release=0.6), 0.08, 0.32)
+    _add(out, bell(_t(1.6), note_hz(root, scale, 1, 1), "gong", 1.6), 0.12, 0.38)
+    _add(out, noise_hit(_t(0.3), decay=18.0, seed=seed, offset=3201), 0.0, 0.20)
+    return out
+
+
+def _deception(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    line = ((0, 2, 0.00, -40.0), (2, 2, 0.18, -80.0),
+            (4, 2, 0.36, -140.0), (3, 2, 0.58, -200.0))
+    for degree, octave, at, bend in line:
+        _add(out, brass(_t(0.9), note_hz(root, scale, degree, octave), 0.9,
+                       bright=0.50, attack=0.01, release=0.40, bend_cents=bend), at, 0.30)
+    _add(out, noise_hit(_t(0.8), decay=8.0, seed=seed, offset=3301, bright=False), 0.0, 0.12)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 3, 2), "pluck", 1.0), 0.75, 0.20)
+    return out
+
+
+def _dispel_magic(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    _add(out, whoosh(_t(1.2), 1.2, seed=seed, offset=3401, reverse=True, bright=0.7), 0.0, 0.55)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 1, 2), "clang", 1.2), 0.75, 0.35)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 0, 3), "crystal", 1.4), 0.80, 0.20)
+    _add(out, noise_hit(_t(0.3), decay=18.0, seed=seed, offset=3421), 0.78, 0.30)
+    _add(out, pad(_t(1.6), note_hz(root, scale, 0, 1), 1.6, attack=0.10, release=0.8), 0.0, 0.12)
+    return out
+
+
+def _summon(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.8)
+    _add(out, riser(_t(1.2), 1.2, seed=seed, offset=3501), 0.0, 0.35)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 1), 2.2, attack=0.40, release=1.0), 0.0, 0.18)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 4, 1), 2.2, attack=0.50, release=1.0), 0.0, 0.12)
+    for i, (degree, octave) in enumerate(((0, 3), (2, 3), (4, 3), (7, 3))):
+        _add(out, bell(_t(1.2), note_hz(root, scale, degree, octave), "crystal", 1.2),
+             0.55 + 0.12 * i, 0.24)
+    _add(out, thump(_t(0.8), 90.0, 35.0, decay=6.0, sweep=9.0), 0.90, 0.40)
+    return out
+
+
+def _teleport(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    _add(out, whoosh(_t(1.0), 1.0, seed=seed, offset=3601, reverse=True, bright=0.8), 0.0, 0.50)
+    _add(out, thump(_t(0.6), 90.0, 35.0, decay=8.0, sweep=12.0), 0.55, 0.60)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 0, 3), "crystal", 1.2), 0.58, 0.28)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 4, 3), "chime", 1.0), 0.78, 0.15)
+    return out
+
+
+def _banish(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    _add(out, whoosh(_t(1.4), 1.4, seed=seed, offset=3701, reverse=True, bright=0.4), 0.0, 0.45)
+    _add(out, brass(_t(1.6), note_hz(root, scale, 0, 1), 1.6,
+                   bright=0.45, attack=0.02, release=0.8, bend_cents=-300.0), 0.20, 0.35)
+    _add(out, bell(_t(1.6), note_hz(root, scale, 1, 1), "gong", 1.6), 0.30, 0.30)
+    _add(out, noise_hit(_t(1.2), decay=3.0, seed=seed, offset=3721, bright=False), 0.40, 0.15)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 0), 1.8, attack=0.10, release=1.0), 0.0, 0.14)
+    return out
+
+
+def _ritual_complete(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.6)
+    _add(out, riser(_t(1.8), 1.8, seed=seed, offset=3801), 0.0, 0.25)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2), (11, 2), (14, 2))):
+        timbre = "bell" if i < 4 else "crystal"
+        _add(out, bell(_t(1.4), note_hz(root, scale, degree, octave), timbre, 1.4),
+             0.10 + 0.28 * i, 0.24 - 0.01 * i)
+    _add(out, pad(_t(3.0), note_hz(root, scale, 0, 1), 3.0, attack=0.60, release=1.2), 0.0, 0.20)
+    _add(out, bell(_t(2.0), note_hz(root, scale, 0, 1), "gong", 2.0), 2.20, 0.45)
+    _add(out, noise_hit(_t(2.0), decay=1.5, seed=seed, offset=3821, bright=False), 0.0, 0.08)
+    return out
+
+
+def _villain_phase(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.2)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 0, 0), 2.8, attack=0.60, release=1.0), 0.0, 0.35)
+    _add(out, bell(_t(2.2), note_hz(root, scale, 0, 1), "gong", 2.2), 0.20, 0.50)
+    for i, degree in enumerate((1, 4, 6)):
+        _add(out, brass(_t(1.8), note_hz(root, scale, degree, 1), 1.8,
+                       bright=0.50, attack=0.30, release=0.7), 0.60 + 0.08 * i, 0.24)
+    _add(out, riser(_t(1.2), 1.2, seed=seed, offset=3901), 0.80, 0.20)
+    _add(out, thump(_t(1.4), 75.0, 30.0, decay=1.5, sweep=2.5), 1.00, 0.70)
+    return out
+
+
+def _escape(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    for at, amp in ((0.00, 0.30), (0.18, 0.25), (0.34, 0.20)):
+        _add(out, thump(_t(0.3), 150.0, 70.0, decay=18.0, sweep=20.0), at, amp)
+    _add(out, whoosh(_t(1.4), 1.4, seed=seed, offset=4001, bright=0.5), 0.20, 0.35)
+    for i, (degree, octave) in enumerate(((4, 2), (2, 2), (0, 2))):
+        _add(out, bell(_t(1.0), note_hz(root, scale, degree, octave), "pluck", 1.0),
+             0.40 + 0.20 * i, 0.20 - 0.03 * i)
+    return out
+
+
+def _capture(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    _add(out, thump(_t(1.0), 120.0, 45.0, decay=8.0, sweep=12.0), 0.0, 0.85)
+    _add(out, noise_hit(_t(0.2), decay=26.0, seed=seed, offset=4101), 0.0, 0.35)
+    for i, (degree, octave) in enumerate(((7, 2), (4, 2), (2, 2), (0, 2))):
+        timbre = "clang" if i == 0 else "bell"
+        _add(out, bell(_t(1.4), note_hz(root, scale, degree, octave), timbre, 1.4),
+             0.05 + 0.18 * i, 0.30 - 0.02 * i)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 0, 1), "gong", 1.4), 0.70, 0.35)
+    _add(out, noise_hit(_t(1.0), decay=5.0, seed=seed, offset=4121, bright=False), 0.50, 0.12)
+    return out
+
+
+def _minion_summon(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.8)
+    for i in range(3):
+        _add(out, riser(_t(0.8), 0.8, seed=seed, offset=4201 + i * 13), 0.0 + 0.35 * i, 0.18)
+        _add(out, bell(_t(1.0), note_hz(root, scale, 0 + 2 * i, 2), "clang", 1.0),
+             0.25 + 0.35 * i, 0.22)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 1), 2.4, attack=0.30, release=1.0), 0.0, 0.18)
+    _add(out, thump(_t(0.8), 90.0, 35.0, decay=6.0, sweep=9.0), 1.00, 0.40)
+    return out
+
+
+def _revived(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.0)
+    _add(out, noise_hit(_t(1.4), decay=2.0, seed=seed, offset=4301, bright=False), 0.0, 0.16)
+    for at, amp in ((0.20, 0.50), (0.70, 0.65), (1.30, 0.75), (1.90, 0.55)):
+        _add(out, thump(_t(0.8), 68.0, 32.0, decay=6.0, sweep=8.0), at, amp)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 0, 1), 2.6, attack=0.20, release=1.1), 0.0, 0.22)
+    _add(out, pad(_t(2.6), note_hz(root, scale, 4, 1), 2.6, attack=0.30, release=1.1), 0.0, 0.14)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 0, 2), "bell", 1.4), 1.20, 0.18)
+    return out
+
+
+def _last_words(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.4)
+    _add(out, noise_hit(_t(2.0), decay=2.0, seed=seed, offset=4401, bright=False), 0.0, 0.08)
+    _add(out, pad(_t(3.0), note_hz(root, scale, 0, 1), 3.0, attack=0.50, release=1.4), 0.0, 0.18)
+    _add(out, bell(_t(2.0), note_hz(root, scale, 0, 2), "bell", 2.0), 0.15, 0.22)
+    _add(out, bell(_t(1.8), note_hz(root, scale, 4, 1), "gong", 1.8), 1.60, 0.28)
+    return out
+
+
+def _session_start(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2), (7, 2))):
+        _add(out, bell(_t(1.2), note_hz(root, scale, degree, octave), "bell", 1.2),
+             0.02 + 0.14 * i, 0.30)
+    _add(out, pad(_t(2.0), note_hz(root, scale, 0, 1), 2.0, attack=0.15, release=1.0), 0.0, 0.18)
+    _add(out, pad(_t(2.0), note_hz(root, scale, 4, 1), 2.0, attack=0.20, release=1.0), 0.0, 0.10)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 0, 3), "chime", 1.0), 0.65, 0.12)
+    return out
+
+
+def _session_recap(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.8)
+    for i, (degree, octave) in enumerate(((7, 2), (4, 2), (2, 2), (0, 2))):
+        _add(out, bell(_t(1.4), note_hz(root, scale, degree, octave), "bell", 1.4),
+             0.03 + 0.18 * i, 0.28 - 0.02 * i)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 1), 2.4, attack=0.10, release=1.0), 0.0, 0.18)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 4, 1), 2.4, attack=0.15, release=1.0), 0.0, 0.10)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 0, 3), "chime", 1.2), 0.80, 0.14)
+    return out
+
+
+def _long_rest(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.0)
+    _add(out, noise_hit(_t(2.4), decay=1.2, seed=seed, offset=4501, bright=False), 0.0, 0.08)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 0, 1), 2.8, attack=0.50, release=1.3), 0.0, 0.20)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 4, 1), 2.8, attack=0.60, release=1.3), 0.0, 0.12)
+    _add(out, bell(_t(1.6), note_hz(root, scale, 0, 3), "chime", 1.6), 0.90, 0.16)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 4, 3), "crystal", 1.4), 1.30, 0.12)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Registry / rendering
 # ---------------------------------------------------------------------------
@@ -372,6 +702,10 @@ class StingerSpec:
     duration_s: float
     degrees: tuple[int, ...]
     build: Callable[[int, tuple[int, ...], int], np.ndarray]
+
+    @property
+    def category(self) -> str:
+        return STINGER_CATEGORIES.get(self.name, "table")
 
 
 def stinger_frames(spec: StingerSpec) -> int:
@@ -485,6 +819,204 @@ STINGERS: dict[str, StingerSpec] = {
         "A shimmering windchime cascade over a soft open fifth.",
         3.0, (0, 2, 4, 7, 9, 11, 14), _divine_inspiration,
     ),
+    "stealth": StingerSpec(
+        "stealth", "Stealth success",
+        "A hush, soft footfalls, and a sneaky descending pluck line.",
+        2.0, (0, 2, 4, 7), _stealth,
+    ),
+    "trap_triggered": StingerSpec(
+        "trap_triggered", "Trap triggered",
+        "A mechanical snap, low impact, and a sour alarm shimmer.",
+        2.2, (0, 1, 4, 7), _trap_triggered,
+    ),
+    "treasure": StingerSpec(
+        "treasure", "Treasure",
+        "A bright bell and crystal arpeggio over a warm pad.",
+        2.4, (0, 2, 4, 7, 11), _treasure,
+    ),
+    "healing": StingerSpec(
+        "healing", "Healing",
+        "A warm rising pad, soft bells, and a relieved breath.",
+        2.6, (0, 2, 4, 7), _healing,
+    ),
+    "stabilized": StingerSpec(
+        "stabilized", "Stabilized",
+        "A slowing heartbeat resolves into a held fifth and relief.",
+        3.0, (0, 4, 7), _stabilized,
+    ),
+    "afflicted": StingerSpec(
+        "afflicted", "Condition applied",
+        "A sour b2 brass fall, low thump, and unstable gong tail.",
+        2.0, (0, 1, 4), _afflicted,
+    ),
+    "insight": StingerSpec(
+        "insight", "Insight",
+        "A clear high bell, a hush, and a rising third of understanding.",
+        2.0, (0, 2, 4, 7), _insight,
+    ),
+    "legendary_resistance": StingerSpec(
+        "legendary_resistance", "Legendary resistance",
+        "A reverse suck-in into a huge gong and a flat refusal.",
+        3.2, (0, 1, 4), _legendary_resistance,
+    ),
+    "secret_door": StingerSpec(
+        "secret_door", "Secret door",
+        "Stone shifts, a low rumble, and a reveal chime.",
+        2.4, (0, 4, 7), _secret_door,
+    ),
+    "lock_picked": StingerSpec(
+        "lock_picked", "Lock picked",
+        "Delicate ticks, a final click, and a tiny flourish.",
+        2.0, (0, 4, 7), _lock_picked,
+    ),
+    "puzzle_solved": StingerSpec(
+        "puzzle_solved", "Puzzle solved",
+        "Interlocking notes resolve into a warm chord.",
+        2.6, (0, 2, 4, 7), _puzzle_solved,
+    ),
+    "ambush": StingerSpec(
+        "ambush", "Ambush",
+        "A sudden hush, low impact, and a rising threat.",
+        1.8, (0, 1, 4), _ambush,
+    ),
+    "persuasion": StingerSpec(
+        "persuasion", "Persuasion",
+        "A warm cadence resolving upward to a confident close.",
+        2.4, (0, 2, 4, 7), _persuasion,
+    ),
+    "intimidation": StingerSpec(
+        "intimidation", "Intimidation",
+        "Low brass, a minor second, and a heavy pulse.",
+        2.2, (0, 1, 4), _intimidation,
+    ),
+    "deception": StingerSpec(
+        "deception", "Deception",
+        "A slippery descending run that never quite resolves.",
+        2.0, (0, 2, 3, 4), _deception,
+    ),
+    "dispel_magic": StingerSpec(
+        "dispel_magic", "Dispel magic",
+        "A reverse whoosh, crystal shatter, and an unweaving tail.",
+        2.0, (0, 1, 4), _dispel_magic,
+    ),
+    "summon": StingerSpec(
+        "summon", "Summon",
+        "A rising cluster blooms into a portal and arrival accent.",
+        2.8, (0, 2, 4, 7), _summon,
+    ),
+    "teleport": StingerSpec(
+        "teleport", "Teleport",
+        "A fold-in whoosh and a bright arrival chime.",
+        2.0, (0, 4, 7), _teleport,
+    ),
+    "banish": StingerSpec(
+        "banish", "Banish",
+        "A collapsing tone and a sucked-out tail.",
+        2.4, (0, 1, 4), _banish,
+    ),
+    "ritual_complete": StingerSpec(
+        "ritual_complete", "Ritual complete",
+        "A long rising pattern into a final gong.",
+        3.6, (0, 2, 4, 7, 11, 14), _ritual_complete,
+    ),
+    "villain_phase": StingerSpec(
+        "villain_phase", "Villain phase change",
+        "A low gong, rising dissonance, and a second-phase reveal.",
+        3.2, (0, 1, 4, 6), _villain_phase,
+    ),
+    "escape": StingerSpec(
+        "escape", "Escape",
+        "Hurried footsteps, a whoosh, and a fading motif.",
+        2.2, (0, 2, 4), _escape,
+    ),
+    "capture": StingerSpec(
+        "capture", "Capture",
+        "Impact, chains, and a descending line into a low gong.",
+        2.6, (0, 2, 4, 7), _capture,
+    ),
+    "minion_summon": StingerSpec(
+        "minion_summon", "Summon minions",
+        "Three overlapping summons and a low arrival pulse.",
+        2.8, (0, 2, 4), _minion_summon,
+    ),
+    "revived": StingerSpec(
+        "revived", "Revived",
+        "A gasp, a returning heartbeat, and a warm chord.",
+        3.0, (0, 4, 7), _revived,
+    ),
+    "last_words": StingerSpec(
+        "last_words", "Last words",
+        "A sparse held note, breath, and a final low bell.",
+        3.4, (0, 4, 7), _last_words,
+    ),
+    "session_start": StingerSpec(
+        "session_start", "Session start",
+        "A short warm motif for the top of the session.",
+        2.4, (0, 2, 4, 7), _session_start,
+    ),
+    "session_recap": StingerSpec(
+        "session_recap", "Session recap",
+        "A resolving cadence for the “previously on…” beat.",
+        2.8, (0, 2, 4, 7), _session_recap,
+    ),
+    "long_rest": StingerSpec(
+        "long_rest", "Long rest",
+        "A slow exhale, dawn chime, and restored drone.",
+        3.0, (0, 4, 7), _long_rest,
+    ),
+}
+
+#: Site/CLI grouping for the stinger library.  Every stinger must appear here.
+STINGER_CATEGORIES: dict[str, str] = {
+    "nat20": "checks",
+    "crit_fail": "checks",
+    "saving_throw": "checks",
+    "perception_check": "checks",
+    "roll_for_initiative": "checks",
+    "insight": "checks",
+    "hit": "combat",
+    "miss": "combat",
+    "finishing_blow": "combat",
+    "area_of_effect": "combat",
+    "ambush": "combat",
+    "trap_triggered": "combat",
+    "afflicted": "combat",
+    "stealth": "exploration",
+    "treasure": "exploration",
+    "secret_door": "exploration",
+    "lock_picked": "exploration",
+    "puzzle_solved": "exploration",
+    "persuasion": "social",
+    "intimidation": "social",
+    "deception": "social",
+    "casting_spell": "magic",
+    "counterspell": "magic",
+    "dispel_magic": "magic",
+    "summon": "magic",
+    "teleport": "magic",
+    "banish": "magic",
+    "ritual_complete": "magic",
+    "boss_reveal": "villain",
+    "lair_action": "villain",
+    "recharge_legendary_action": "villain",
+    "legendary_resistance": "villain",
+    "villain_phase": "villain",
+    "escape": "villain",
+    "capture": "villain",
+    "minion_summon": "villain",
+    "failed_death_save": "recovery",
+    "succeeded_death_save": "recovery",
+    "tpk": "recovery",
+    "healing": "recovery",
+    "stabilized": "recovery",
+    "revived": "recovery",
+    "last_words": "recovery",
+    "level_up": "table",
+    "heroic_inspiration": "table",
+    "divine_inspiration": "table",
+    "session_start": "table",
+    "session_recap": "table",
+    "long_rest": "table",
 }
 
 
@@ -572,6 +1104,7 @@ def render_stinger_library(
         entries.append(
             {
                 "name": name,
+                "category": spec.category,
                 "event": spec.event,
                 "description": spec.description,
                 "duration_seconds": round(stinger_duration_s(spec), 3),

@@ -56,8 +56,12 @@ def _print_list() -> None:
     for name, scene in SCENES.items():
         print(f"  {name:<12} {scene.description}")
     print("\nStingers:")
+    current_category = None
     for name, spec in STINGERS.items():
-        print(f"  {name:<18} {stinger_duration_s(spec):.1f}s  {spec.event}")
+        if spec.category != current_category:
+            current_category = spec.category
+            print(f"  [{current_category}]")
+        print(f"  {name:<30} {stinger_duration_s(spec):.1f}s  {spec.event}")
 
 
 def _build_parser() -> argparse.ArgumentParser:

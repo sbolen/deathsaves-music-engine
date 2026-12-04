@@ -480,6 +480,45 @@ class RenderedScene(unittest.TestCase):
             self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)
             self.assertLessEqual(STINGERS[name].duration_s, 4.0)
 
+    def test_stinger_catalog_has_categories_and_new_moments(self):
+        """The stinger library is grouped like the scenes, with no orphan entries."""
+        expected_categories = {
+            "checks": {"nat20", "crit_fail", "saving_throw", "perception_check",
+                       "roll_for_initiative", "insight"},
+            "combat": {"hit", "miss", "finishing_blow", "area_of_effect",
+                       "ambush", "trap_triggered", "afflicted"},
+            "exploration": {"stealth", "treasure", "secret_door", "lock_picked",
+                            "puzzle_solved"},
+            "social": {"persuasion", "intimidation", "deception"},
+            "magic": {"casting_spell", "counterspell", "dispel_magic", "summon",
+                      "teleport", "banish", "ritual_complete"},
+            "villain": {"boss_reveal", "lair_action", "recharge_legendary_action",
+                        "legendary_resistance", "villain_phase", "escape",
+                        "capture", "minion_summon"},
+            "recovery": {"failed_death_save", "succeeded_death_save", "tpk",
+                         "healing", "stabilized", "revived", "last_words"},
+            "table": {"level_up", "heroic_inspiration", "divine_inspiration",
+                      "session_start", "session_recap", "long_rest"},
+        }
+        actual: dict[str, set[str]] = {}
+        for name, spec in STINGERS.items():
+            self.assertIn(spec.category, expected_categories, name)
+            actual.setdefault(spec.category, set()).add(name)
+        self.assertEqual(actual, expected_categories)
+        self.assertEqual(len(STINGERS), 49)
+        for name in (
+            "stealth", "trap_triggered", "treasure", "healing", "stabilized",
+            "afflicted", "insight", "legendary_resistance", "secret_door",
+            "lock_picked", "puzzle_solved", "ambush", "persuasion",
+            "intimidation", "deception", "dispel_magic", "summon", "teleport",
+            "banish", "ritual_complete", "villain_phase", "escape", "capture",
+            "minion_summon", "revived", "last_words", "session_start",
+            "session_recap", "long_rest",
+        ):
+            self.assertIn(name, STINGERS)
+            self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)
+            self.assertLessEqual(STINGERS[name].duration_s, 4.0)
+
     def test_stingers_are_short_loud_and_deterministic(self):
         for name, spec in STINGERS.items():
             first = build_stinger(name, seed=11)

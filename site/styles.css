@@ -893,6 +893,7 @@ h1 em {
   white-space: nowrap;
 }
 .scene-card[hidden],
+.stinger[hidden],
 .scene-group-head[hidden] {
   display: none;
 }
