@@ -4,9 +4,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `1de52be` (Settlements scene batch)
-- **State:** stinger expansion + category browser staged locally for preview
-  (46 scenes, 49 stingers, 33 tests); deployed site has 46 scenes/20 stingers
+- **Latest feature commit:** `9b6716b` (29 stinger moments + category browser)
+- **State:** clean working tree, deployed, 46 scenes, 49 stingers, 33 tests
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -198,18 +197,18 @@ CLI both use.
   artifact, and deploys `site/` with Wrangler when the secrets exist.
 - GitHub secrets (names only): `CLOUDFLARE_API_TOKEN`,
   `CLOUDFLARE_ACCOUNT_ID`.
-- Latest successful deploy: **manual Wrangler** deployment `bb2211dc` of
-  `site/` for the 46-scene catalogue (Settlements batch). GitHub Actions run
-  `47247704846` was cancelled immediately after the manual deploy, following
-  the same runner-stuck pattern; the local Wrangler OAuth deploy is now the
-  reliable path. Previous deploys: 38 scenes via manual Wrangler `5f86adb7`;
-  Actions run `47244128373` was cancelled after getting stuck without job
-  steps; 32 scenes via manual Wrangler `352e3bc7`; Shadowfell/navigation
-  Actions run `47242058541` also completed successfully (12m24s); 31 scenes via
-  Actions `47223672972` (11m28s); Eberron run `47219755462` was cancelled
-  before build completion so the owner could preview locally;
-  typeface/stingers `46901336160` (5m38s), Feywild `46889926528` (4m50s),
-  crossfades `46810945652` (14m20s).
+- Latest successful deploy: **manual Wrangler** deployment `f1977776` of
+  `site/` for 46 scenes and 49 stingers (stinger expansion + category browser).
+  GitHub Actions run `47250264301` was cancelled immediately after the manual
+  deploy, following the runner-stuck pattern. Previous deploys: 46 scenes via
+  manual Wrangler `bb2211dc` (Settlements batch); Actions run `47247704846`
+  cancelled; 38 scenes via manual Wrangler `5f86adb7`; Actions run `47244128373`
+  cancelled after getting stuck without job steps; 32 scenes via manual
+  Wrangler `352e3bc7`; Shadowfell/navigation Actions run `47242058541` also
+  completed successfully (12m24s); 31 scenes via Actions `47223672972`
+  (11m28s); Eberron run `47219755462` was cancelled before build completion so
+  the owner could preview locally; typeface/stingers `46901336160` (5m38s),
+  Feywild `46889926528` (4m50s), crossfades `46810945652` (14m20s).
 - The Pages project is **Direct Upload**, not Git integration. Cloudflare's
   build image does not list ffmpeg, so GitHub Actions builds the audio and
   Wrangler uploads `site/`.
@@ -552,4 +551,12 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Tests: 33 pass. New coverage asserts the exact category membership sets, no
   orphan categories, 49 total stingers, and the 29 new names at 1–4 s.
 - Rebuilt `site/audio` locally: 46 scenes and 49 stingers. Previewed at
-  `http://localhost:8000/`; awaiting owner approval before commit/push/deploy.
+  `http://localhost:8000/`; owner approved, then committed and deployed.
+- Commit `9b6716b`. Pushed to `main`; Actions run `47250264301` was cancelled
+  following the runner-stuck pattern, and `site/` was deployed directly with
+  `npx wrangler pages deploy site --branch=main` (deployment `f1977776`).
+- Live verification: `/audio/manifest.json` lists 46 scenes and 49 stingers
+  across categories Checks 6 / Combat 7 / Exploration 5 / Social 3 / Magic 7 /
+  Villain 8 / Recovery 7 / Table 6; all 29 new stinger MP3s return 200; the page
+  fallback counts are 46 and 49; the live Villain & Boss filter shows all eight;
+  no console errors.
