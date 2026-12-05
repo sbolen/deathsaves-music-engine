@@ -839,6 +839,8 @@ h1 em {
 }
 .section-lede {
   color: var(--muted);
+  /* 1.2× the 1rem body paragraph. */
+  font-size: 1.2rem;
   margin: 16px 0 0;
 }
 
