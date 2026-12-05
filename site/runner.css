@@ -41,7 +41,7 @@
 
 .runner-hero-actions .button {
   padding: 10px 16px;
-  font-size: 0.82rem;
+  font-size: var(--type-small);
 }
 
 .runner-summary {
@@ -63,7 +63,7 @@
 
 .runner-summary dt {
   color: var(--faint);
-  font-size: 0.62rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -127,7 +127,7 @@
 
 .runner-count {
   color: var(--faint);
-  font-size: 0.72rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -135,7 +135,7 @@
 
 .runner-hint {
   color: var(--faint);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   line-height: 1.5;
   margin: 0 0 12px;
 }
@@ -167,7 +167,7 @@
 .turn-meta {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   line-height: 1.5;
 }
 
@@ -180,7 +180,7 @@
 
 .runner-small {
   padding: 9px 14px;
-  font-size: 0.78rem;
+  font-size: var(--type-label);
 }
 
 .turn-tools {
@@ -194,7 +194,7 @@
 
 .turn-tools .button {
   padding: 9px 14px;
-  font-size: 0.78rem;
+  font-size: var(--type-label);
 }
 
 /* -------------------------------------------------------------- combatants */
@@ -248,7 +248,7 @@
 
 .dex-note {
   color: var(--faint);
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -284,7 +284,7 @@
   border-radius: 999px;
   padding: 2px 7px;
   color: var(--faint);
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -318,7 +318,7 @@
 
 .combatant-link {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   text-decoration: none;
 }
 
@@ -329,7 +329,7 @@
   background: transparent;
   color: var(--faint);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   padding: 2px 4px;
   cursor: pointer;
 }
@@ -365,7 +365,7 @@
 .hp-numbers {
   min-width: 68px;
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -373,7 +373,7 @@
 
 .hp-temp {
   color: var(--highlight);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   white-space: nowrap;
 }
 
@@ -390,7 +390,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   padding: 5px 9px;
   cursor: pointer;
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
@@ -425,7 +425,7 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--text);
   font: inherit;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   padding: 3px 8px;
   cursor: pointer;
 }
@@ -458,7 +458,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.7rem;
+  font-size: var(--type-label);
   padding: 6px 8px;
   text-align: left;
   cursor: pointer;
@@ -485,7 +485,7 @@
 
 .combatant-more summary {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   cursor: pointer;
 }
 
@@ -502,7 +502,7 @@
   align-items: center;
   gap: 5px;
   color: var(--faint);
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
 }
 
 .more-grid input {
@@ -513,7 +513,7 @@
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: var(--type-copy);
 }
 
 /* --------------------------------------------------------------- reminders */
@@ -553,7 +553,7 @@
 
 .reminder-label {
   color: var(--faint);
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -561,7 +561,7 @@
 .reminder-count {
   min-width: 42px;
   color: var(--highlight);
-  font-size: 0.76rem;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -579,7 +579,7 @@
 .reminder-detail {
   margin: 8px 0 0;
   color: var(--faint);
-  font-size: 0.7rem;
+  font-size: var(--type-label);
   line-height: 1.45;
 }
 
@@ -602,7 +602,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--type-small);
   text-align: left;
   cursor: pointer;
   transition: border-color 120ms ease, background 120ms ease;
@@ -629,7 +629,7 @@
   border-radius: 6px;
   background: var(--soft-2);
   color: var(--muted);
-  font-size: 0.64rem;
+  font-size: var(--type-micro);
   font-weight: 700;
 }
 
@@ -644,7 +644,7 @@
 
 .stinger-library summary {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   cursor: pointer;
 }
 
@@ -662,7 +662,7 @@
   grid-column: 1 / -1;
   margin: 8px 0 2px;
   color: var(--faint);
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }

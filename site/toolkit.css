@@ -61,7 +61,7 @@
 
 .toolkit-stats dt {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--faint);
@@ -142,7 +142,7 @@
   border-radius: 6px;
   padding: 1px 7px;
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: var(--type-micro);
   color: var(--muted);
   background: var(--code-bg);
 }
@@ -173,7 +173,7 @@
   border-radius: 999px;
   padding: 6px 12px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   cursor: pointer;
   text-decoration: none;
   transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
@@ -201,7 +201,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: var(--type-label);
   color: var(--faint);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -214,7 +214,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   letter-spacing: normal;
   text-transform: none;
   padding: 7px 30px 7px 12px;
@@ -232,7 +232,7 @@
 .result-count {
   margin: 12px 0 0;
   color: var(--faint);
-  font-size: 0.78rem;
+  font-size: var(--type-label);
   letter-spacing: 0.04em;
 }
 
@@ -283,7 +283,7 @@
 }
 
 .result-name {
-  font-size: 0.94rem;
+  font-size: var(--type-copy);
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -293,7 +293,7 @@
 .result-meta {
   grid-column: 1;
   color: var(--faint);
-  font-size: 0.74rem;
+  font-size: var(--type-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -304,7 +304,7 @@
   grid-row: 1;
   align-self: center;
   color: var(--faint);
-  font-size: 0.64rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--line);
@@ -318,7 +318,7 @@
 .detail-error {
   padding: 26px 20px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .toolkit-detail {
@@ -353,7 +353,7 @@
 
 .detail-kind {
   margin: 0 0 6px;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
@@ -381,7 +381,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 3px 9px;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -412,7 +412,7 @@
   margin: 0 0 16px;
   padding: 12px 0;
   border-block: 1px solid var(--line);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
 }
 
 .statline span {
@@ -440,7 +440,7 @@
 
 .ability-grid dt {
   margin: 0;
-  font-size: 0.64rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
@@ -448,21 +448,21 @@
 
 .ability-grid dd {
   margin: 4px 0 0;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   color: var(--text);
 }
 
 .ability-grid small {
   display: block;
   color: var(--faint);
-  font-size: 0.72rem;
+  font-size: var(--type-micro);
 }
 
 .statlist {
   display: grid;
   gap: 7px;
   margin: 0 0 20px;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
 }
 
 .statlist div {
@@ -475,7 +475,7 @@
   margin: 0;
   font-weight: 600;
   color: var(--accent);
-  font-size: 0.82rem;
+  font-size: var(--type-small);
 }
 
 .statlist dd {
@@ -513,7 +513,7 @@
 
 .entry-usage {
   color: var(--faint);
-  font-size: 0.78rem;
+  font-size: var(--type-label);
   font-style: italic;
 }
 
@@ -521,7 +521,7 @@
 
 .md {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--type-copy);
   line-height: 1.62;
 }
 
@@ -554,7 +554,7 @@
   width: 100%;
   border-collapse: collapse;
   margin: 10px 0 14px;
-  font-size: 0.82rem;
+  font-size: var(--type-small);
 }
 
 .md th,
@@ -601,7 +601,7 @@
 
 .property-grid dt {
   margin: 0;
-  font-size: 0.64rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent);
@@ -609,7 +609,7 @@
 
 .property-grid dd {
   margin: 4px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   color: var(--text);
 }
 
@@ -644,7 +644,7 @@
   color: var(--text);
   background: var(--surface-1);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   text-decoration: none;
   cursor: pointer;
   transition: border-color 120ms ease, transform 120ms ease;
@@ -684,7 +684,7 @@
 .audio-suggest-note {
   margin: 10px 0 0;
   color: var(--faint);
-  font-size: 0.76rem;
+  font-size: var(--type-label);
 }
 
 /* ------------------------------------------------------- mini player */
@@ -721,7 +721,7 @@
   background: var(--accent);
   color: var(--accent-contrast);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--type-small);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -730,7 +730,7 @@
 .mini-player-eyebrow {
   display: block;
   color: var(--faint);
-  font-size: 0.6rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -767,7 +767,7 @@
 }
 .mini-player-time {
   color: var(--faint);
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -777,7 +777,7 @@
   align-items: center;
   gap: 8px;
   color: var(--faint);
-  font-size: 0.62rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -786,7 +786,7 @@
   grid-area: open;
   justify-self: end;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--type-label);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -833,20 +833,20 @@ body.has-mini-player { padding-bottom: 96px; }
 .legal-card p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   line-height: 1.55;
 }
 
 .legal-card .legal-license {
   margin-top: 8px;
   color: var(--faint);
-  font-size: 0.76rem;
+  font-size: var(--type-label);
 }
 
 .legal-note {
   margin-top: 16px;
   color: var(--faint);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   max-width: 80ch;
 }
 
@@ -890,6 +890,11 @@ body.has-mini-player { padding-bottom: 96px; }
 
   .toolkit-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Keep selects at 16px on phones so iOS never zooms a focused field. */
+  .source-select select {
+    font-size: var(--type-copy);
   }
 
   .toolkit-controls {

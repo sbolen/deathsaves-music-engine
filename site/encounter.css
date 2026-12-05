@@ -100,13 +100,13 @@
 .enc-hint {
   margin: 10px 0 0;
   color: var(--faint);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   line-height: 1.5;
 }
 
 .enc-count {
   color: var(--faint);
-  font-size: 0.74rem;
+  font-size: var(--type-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -115,7 +115,7 @@
 
 .enc-small {
   padding: 6px 11px;
-  font-size: 0.76rem;
+  font-size: var(--type-label);
 }
 
 /* --------------------------------------------------------------- party */
@@ -132,7 +132,7 @@
 }
 
 .field span {
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--faint);
@@ -216,7 +216,7 @@
 
 .monster-row-name {
   color: var(--text);
-  font-size: 0.92rem;
+  font-size: var(--type-copy);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -225,7 +225,7 @@
 .monster-row-meta {
   grid-column: 1;
   color: var(--faint);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -239,7 +239,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: var(--type-label);
   padding: 5px 10px;
   cursor: pointer;
 }
@@ -273,7 +273,7 @@
 .roster-row:last-child { border-bottom: 0; }
 
 .roster-name {
-  font-size: 0.92rem;
+  font-size: var(--type-copy);
   color: var(--text);
   text-decoration: none;
 }
@@ -283,7 +283,7 @@
 .roster-meta {
   grid-column: 1;
   color: var(--faint);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
 }
 
 .qty {
@@ -312,14 +312,14 @@
 .qty output {
   min-width: 26px;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: var(--type-small);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .roster-xp {
   color: var(--faint);
-  font-size: 0.74rem;
+  font-size: var(--type-label);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -337,7 +337,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 5px 12px;
-  font-size: 0.72rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -413,14 +413,14 @@
 
 .summary-xp small {
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: var(--type-label);
   color: var(--faint);
   letter-spacing: 0.04em;
 }
 
 .summary-detail {
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.9rem;
 }
 
 .budget-grid {
@@ -439,7 +439,7 @@
 
 .budget-cell dt {
   margin: 0;
-  font-size: 0.62rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--faint);
@@ -447,7 +447,7 @@
 
 .budget-cell dd {
   margin: 4px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -476,7 +476,7 @@
   display: inline-block;
   margin-top: 10px;
   color: var(--highlight);
-  font-size: 0.78rem;
+  font-size: var(--type-small);
   text-decoration: none;
 }
 
@@ -514,7 +514,7 @@
 
 .enc-statblock-qty {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   white-space: nowrap;
 }
 
@@ -526,7 +526,7 @@
 
 .enc-statblock-link {
   color: var(--faint);
-  font-size: 0.72rem;
+  font-size: var(--type-label);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -540,7 +540,7 @@
   color: var(--muted);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
 }
 
 .enc-statline {
@@ -549,7 +549,7 @@
   gap: 6px 14px;
   padding: 7px 0;
   border-block: 1px solid var(--line);
-  font-size: 0.78rem;
+  font-size: var(--type-small);
   color: var(--muted);
 }
 
@@ -571,7 +571,7 @@
 
 .enc-abilities dt {
   margin: 0;
-  font-size: 0.58rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
@@ -579,20 +579,20 @@
 
 .enc-abilities dd {
   margin: 2px 0 0;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   color: var(--text);
 }
 
 .enc-abilities small {
   color: var(--faint);
-  font-size: 0.66rem;
+  font-size: var(--type-micro);
 }
 
 .enc-statlist {
   display: grid;
   gap: 3px;
   margin: 6px 0 8px;
-  font-size: 0.76rem;
+  font-size: var(--type-small);
 }
 
 .enc-statlist div {
@@ -618,7 +618,7 @@
 
 .enc-actions-head {
   margin: 12px 0 2px;
-  font-size: 0.68rem;
+  font-size: var(--type-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--highlight);
@@ -626,14 +626,14 @@
 
 .enc-block h4 {
   margin: 0 0 2px;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   color: var(--text);
 }
 
 .enc-block p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--type-small);
   line-height: 1.45;
 }
 
@@ -641,7 +641,7 @@
 
 .enc-block .dice {
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   background: var(--code-bg);
   border: 1px solid var(--line-soft);
   border-radius: 4px;
