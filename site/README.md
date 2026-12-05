@@ -145,8 +145,10 @@ each mapped to an OpenColor hue:
 - The page works without JavaScript for reading, but not for playback.
 - The footer YouTube link uses the Simple Icons YouTube mark (CC0) and tints it
   with the active alignment color.
-- Sorts Mill Goudy is the serif face (`fonts/*.woff2`, converted from the
-  upstream TTFs). It is loaded locally, so the page makes no font CDN request.
+- Sorts Mill Goudy is the serif face (`fonts/sortsmillgoudy-*.woff2`, converted
+  from the upstream TTFs). Uncut Sans is the body/UI face
+  (`fonts/uncut-sans-variable.woff2` for weights 300–700 plus the regular
+  italic). Both load locally; the page makes no font CDN request.
 - Licensing is settled: MIT for the code, CC0 1.0 Universal for rendered audio,
-  and SIL OFL 1.1 for the typeface. See `../LICENSE`, `../LICENSE-AUDIO`,
-  `../LICENSING.md`, and `fonts/OFL.txt`.
+  and SIL OFL 1.1 for both typefaces. See `../LICENSE`, `../LICENSE-AUDIO`,
+  `../LICENSING.md`, `fonts/OFL.txt`, and `fonts/OFL-UncutSans.txt`.
