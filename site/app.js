@@ -821,17 +821,24 @@ function sceneCard(scene) {
   card.setAttribute("aria-pressed", "false");
 
   const alignment = scene.alignment ? ` · ${scene.alignment}` : "";
-  card.append(
-    el("span", "scale", `${noteName(scene.root_midi)} ${titleCase(scene.scale)}${alignment}`)
-  );
-  card.append(el("span", "card-title", titleCase(scene.name)));
-  card.append(el("span", "card-desc", scene.description || ""));
-
-  const foot = el("span", "card-foot");
+  const scale = `${noteName(scene.root_midi)} ${titleCase(scene.scale)}${alignment}`;
   const tilt = Number(scene.spectral_tilt_hz || 0) / 1000;
-  foot.append(el("span", null, `${tilt.toFixed(1)} kHz tilt · ${Math.round(scene.length_seconds)}s loop`));
-  foot.append(el("span", "play-dot", "▶"));
-  card.append(foot);
+
+  const dot = el("span", "play-dot", "▶");
+  dot.setAttribute("aria-hidden", "true");
+  card.append(dot);
+
+  const copy = el("span", "catalog-copy");
+  copy.append(el("span", "card-title", titleCase(scene.name)));
+  copy.append(el("span", "catalog-meta", scale));
+  copy.append(el("span", "card-desc", scene.description || ""));
+  card.append(copy);
+
+  card.title = `${titleCase(scene.name)} — ${tilt.toFixed(1)} kHz tilt, ${Math.round(scene.length_seconds)}s loop`;
+  card.setAttribute(
+    "aria-label",
+    `${titleCase(scene.name)}. ${scale}. ${scene.description || ""}`
+  );
 
   card.addEventListener("click", () => playScene(scene));
   return card;
@@ -903,14 +910,22 @@ function stingerCard(entry) {
   const button = el("button", "stinger");
   button.type = "button";
   button.dataset.category = stingerCategory(entry);
-  button.append(el("span", "stinger-event", `stinger · ${entry.name}`));
-  button.append(el("span", "card-title", entry.event || titleCase(entry.name)));
-  button.append(el("span", "card-desc", entry.description || ""));
+  button.dataset.stinger = entry.name;
 
-  const foot = el("span", "stinger-foot");
-  foot.append(el("span", null, `${Number(entry.duration_seconds || 0).toFixed(1)} s`));
-  foot.append(el("span", "hit", "HIT"));
-  button.append(foot);
+  const dot = el("span", "play-dot", "▶");
+  dot.setAttribute("aria-hidden", "true");
+  button.append(dot);
+
+  const copy = el("span", "catalog-copy");
+  copy.append(el("span", "card-title", entry.event || titleCase(entry.name)));
+  copy.append(el("span", "catalog-meta", `${Number(entry.duration_seconds || 0).toFixed(1)} s`));
+  copy.append(el("span", "card-desc", entry.description || ""));
+  button.append(copy);
+
+  const label = entry.event || titleCase(entry.name);
+  const seconds = Number(entry.duration_seconds || 0).toFixed(1);
+  button.title = `Hit ${label} (${entry.name})`;
+  button.setAttribute("aria-label", `${label}. ${seconds} seconds. ${entry.description || ""}`);
 
   button.addEventListener("click", () => hitStinger(button, entry));
   return button;
