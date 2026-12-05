@@ -55,7 +55,7 @@ SECTIONS = {
         "pages": [
             {"id": "compendium", "label": "Compendium", "href": "toolkit.html"},
             {"id": "encounter", "label": "Encounter Builder", "href": "encounter.html"},
-            {"id": "runner", "label": "Table Runner", "href": None, "soon": True},
+            {"id": "runner", "label": "Table Runner", "href": "runner.html"},
         ],
     },
     "about": {"label": "About", "href": "about.html", "pages": []},

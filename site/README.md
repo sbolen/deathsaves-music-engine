@@ -105,8 +105,7 @@ hub gets a second-row nav for its own pages:
 
 - Audio → Scenes, Stems, Stingers (in-page anchors; `nav.js` marks the section
   on screen).
-- Toolkit → Compendium, Encounter Builder, and a disabled Table Runner entry
-  that is ready for the next slice.
+- Toolkit → Compendium, Encounter Builder, Table Runner.
 
 The header, footer, and theme bar are `site/_partials/header.html` and
 `site/_partials/footer.html`. `scripts/build_site.py` inlines them and adds
@@ -118,8 +117,8 @@ nav stays visible without JavaScript.
 ## Mini player
 
 `mini-player.js` injects one `<audio>`-backed player at the bottom-right of
-`toolkit.html` and `encounter.html`. Clicking an audio suggestion loads it there
-and animates the chip's play dot. Scenes loop; stingers do not.
+`toolkit.html`, `encounter.html`, and `runner.html`. Clicking an audio suggestion
+loads it there and animates the chip's play dot. Scenes loop; stingers do not.
 
 Playback state is written to `sessionStorage` under `deathsaves-mini-player`
 (on `timeupdate` every 1.5 s, and on `pagehide`). When you move between the
@@ -130,8 +129,8 @@ lands paused with the play button ready. Stingers restore paused at the start.
 Volume persists in `localStorage` (`deathsaves-mini-volume`). The player exposes
 Media Session metadata and play/pause handlers where available.
 
-The mini player is intentionally only on the two toolkit pages; the home page
-keeps its full player bar. The "Open full player" link carries the scene key to
+The mini player is intentionally only on the tool pages; the home page keeps
+its full player bar. The "Open full player" link carries the scene key to
 `index.html?scene=<key>`.
 
 ## Toolkit
@@ -148,7 +147,8 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
   environments, spell schools, and conditions to scene and stinger keys.
 - The page loads the manifest and search index once, then one resource file per
   type on demand. Hash routes (`#/creature/srd-2024_aboleth`) are shareable and
-  work with the `/toolkit` rewrite in `_redirects`.
+  work with Cloudflare Pages' automatic `.html` → clean-URL rewrite
+  (`/toolkit`).
 - Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in the
   persistent mini player; the full player opens from the home page with
   `?scene=<key>`.
@@ -173,12 +173,48 @@ and audio manifest as the toolkit.
 - The summary panel recommends scenes and a stinger from
   `data/audio-map.json`; chips preview them in the persistent mini player.
 - `Print` hides the builder and prints the summary plus statblocks.
-- `/encounter` is a 200 rewrite to `encounter.html` in `_redirects`.
+- Cloudflare Pages serves `/encounter` from `encounter.html` automatically; do
+  not add a rewrite (it causes a self-redirect loop).
+
+## Table runner
+
+`runner.html`, `runner.js`, and `runner.css` are the at-the-table tracker. The
+Encounter Builder's **Run this encounter** link opens it with the same
+`?rules=&party=&level=&m=` state.
+
+- **Initiative.** Roll d20 + Dexterity for every combatant, sort high-to-low
+  with a Dexterity and then name tiebreak, or enter values manually. `Sort by
+  initiative` reorders after edits.
+- **HP.** Current/max, temporary HP, quick `−5/−1/+1/+5`, and a custom amount.
+  Damage spends temporary HP first. Bloodied and Down states use text badges,
+  not color alone.
+- **Conditions.** The 15 standard conditions as toggle pips; conditions the
+  creature is immune to are disabled. Active conditions appear as removable
+  pills.
+- **Rounds.** Current turn, previous/next, and a New round button. Wrapping or
+  starting a new round resets legendary and lair reminders.
+- **Boss reminders.** Creatures with `LEGENDARY_ACTION` entries get a 3/round
+  legendary tracker plus the action names; legendary or lair-text creatures get
+  a once-per-round lair reminder.
+- **Stingers.** The quick palette maps `1`–`0`, `L` (lair action), and `B` (boss
+  reveal) to the stinger library. The full 49-entry library is in the
+  expandable panel. Stingers layer over the scene in the mini player, and the
+  hotkeys are ignored while focus is in a text field.
+- **Suggested audio.** The runner reuses the encounter's creature mix to
+  suggest a scene and stinger from `data/audio-map.json`.
+- **Persistence.** Runtime state is stored per encounter signature under
+  `deathsaves-runner-v1` in `localStorage`, including the current combatant id
+  so a reload resumes on the same turn. `Reset` clears that encounter's saved
+  state.
+- **Print.** Produces a clean initiative/HP sheet. The runner loads
+  `mini-player.js` so the scene bed can keep playing while you run the fight.
+- Cloudflare Pages serves `/runner` from `runner.html` automatically; do not add
+  a rewrite.
 
 ## Sources & Licenses
 
-`legal.js` fills the `#legal-docs` grid from `data/open5e/manifest.json`. Both
-the toolkit and the encounter builder include:
+`legal.js` fills the `#legal-docs` grid from `data/open5e/manifest.json`. The
+toolkit, encounter builder, and table runner all include:
 
 - a `.section.toolkit-legal` block with the eyebrow, heading, and lede;
 - `<div class="legal-grid" id="legal-docs">`;

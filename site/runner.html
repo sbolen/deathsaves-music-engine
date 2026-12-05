@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Table Runner — DeathSaves.rip</title>
+  <meta name="description" content="Run a 5e encounter at the table: initiative with dexterity tiebreak, HP and temporary HP, conditions, round counter, legendary and lair action reminders, and stinger hotkeys.">
+  <meta property="og:title" content="Table Runner — DeathSaves.rip">
+  <meta property="og:description" content="Initiative, HP, conditions, and stingers for the encounter you built.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="theme.js?v=2026-12-05a"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-05c">
+  <link rel="stylesheet" href="toolkit.css?v=2026-12-05d">
+  <link rel="stylesheet" href="runner.css?v=2026-12-05a">
+</head>
+<body>
+  <!-- @include header section="toolkit" page="runner" -->
+
+  <main id="main">
+    <section class="runner-hero">
+      <div>
+        <p class="eyebrow">Table Runner</p>
+        <h1>Run the fight.<br><em>Keep the beat.</em></h1>
+        <p class="lede">
+          Initiative, hit points, conditions, and stingers for the encounter you
+          built. The tracker stays in this tab and resumes where you left off.
+        </p>
+        <div class="runner-hero-actions">
+          <a class="button ghost" id="edit-encounter" href="encounter.html">Edit encounter</a>
+          <a class="button ghost" href="toolkit.html">Compendium</a>
+        </div>
+      </div>
+      <dl class="runner-summary" id="runner-summary" aria-label="Encounter summary">
+        <div><dt>Combatants</dt><dd id="sum-monsters">—</dd></div>
+        <div><dt>Party</dt><dd id="sum-party">—</dd></div>
+        <div><dt>Rules</dt><dd id="sum-rules">—</dd></div>
+        <div><dt>Round</dt><dd id="sum-round">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="runner-shell" aria-label="Table runner">
+      <div class="runner-grid">
+        <div class="runner-main">
+          <section class="runner-panel turn-panel" aria-labelledby="turn-heading">
+            <div class="turn-head">
+              <div class="turn-copy">
+                <p class="eyebrow" id="round-label">Round 1</p>
+                <h2 id="turn-heading">Roll initiative</h2>
+                <p class="turn-meta" id="turn-meta">Loading the encounter…</p>
+              </div>
+              <div class="turn-buttons">
+                <button class="button ghost runner-small" id="prev-turn" type="button" disabled>← Previous</button>
+                <button class="button primary runner-small" id="next-turn" type="button" disabled>Next turn →</button>
+              </div>
+            </div>
+            <div class="turn-tools">
+              <button class="button primary" id="roll-initiative" type="button">Roll initiative</button>
+              <button class="button ghost" id="sort-initiative" type="button">Sort by initiative</button>
+              <button class="button ghost" id="new-round" type="button" disabled>New round</button>
+              <button class="button ghost" id="reset-runner" type="button">Reset</button>
+              <button class="button ghost" id="print-runner" type="button">Print</button>
+            </div>
+          </section>
+
+          <section class="runner-panel" aria-labelledby="order-heading">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Initiative</p>
+                <h2 id="order-heading">Order of battle</h2>
+              </div>
+              <span class="runner-count" id="combatant-count"></span>
+            </div>
+            <div class="combatants" id="combatants" aria-live="polite">
+              <p class="runner-hint">Loading the encounter…</p>
+            </div>
+          </section>
+        </div>
+
+        <aside class="runner-side">
+          <section class="runner-panel" aria-labelledby="reminders-heading">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Reminders</p>
+                <h2 id="reminders-heading">Boss actions</h2>
+              </div>
+            </div>
+            <div id="reminders"></div>
+          </section>
+
+          <section class="runner-panel" aria-labelledby="stingers-heading">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Stingers</p>
+                <h2 id="stingers-heading">Hit the dice.</h2>
+              </div>
+            </div>
+            <p class="runner-hint">
+              Press a key while focus is outside a text field. Stingers layer over
+              the scene playing in the corner player.
+            </p>
+            <div class="stinger-quick" id="quick-stingers"></div>
+            <details class="stinger-library">
+              <summary>All stingers</summary>
+              <div class="stinger-grid-runner" id="stinger-library"></div>
+            </details>
+          </section>
+
+          <section class="runner-panel" aria-labelledby="audio-heading">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Suggested audio</p>
+                <h2 id="audio-heading">The bed.</h2>
+              </div>
+            </div>
+            <div id="runner-audio"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section toolkit-legal" id="legal">
+      <div class="section-head">
+        <p class="eyebrow">Sources &amp; licenses</p>
+        <h2>Open content, credited.</h2>
+        <p class="section-lede">
+          This runner uses a static snapshot of openly licensed material
+          aggregated by <a href="https://open5e.com" target="_blank" rel="noopener noreferrer">Open5e</a>.
+          No proprietary D&amp;D Beyond content is used, and no request is made
+          to a third-party API while you run an encounter.
+        </p>
+      </div>
+      <div class="legal-grid" id="legal-docs">
+        <p class="muted">License text loads with the data manifest.</p>
+      </div>
+      <p class="legal-note">
+        Monster statistics and game rules come from the System Reference
+        Document, published by Wizards of the Coast under CC-BY-4.0.
+        DeathSaves.rip is not affiliated with or endorsed by Wizards of the
+        Coast.
+      </p>
+    </section>
+  </main>
+
+  <!-- @include footer section="toolkit" -->
+
+  <script src="nav.js?v=2026-12-05a" defer></script>
+  <script src="mini-player.js?v=2026-12-05a" defer></script>
+  <script src="runner.js?v=2026-12-05a" defer></script>
+  <script src="legal.js?v=2026-12-05a" defer></script>
+  <script src="support.js?v=2026-12-03a" defer></script>
+</body>
+</html>

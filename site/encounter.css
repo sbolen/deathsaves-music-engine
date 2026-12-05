@@ -459,6 +459,9 @@
   margin-top: 16px;
 }
 
+/* .button sets display: inline-flex, which otherwise defeats [hidden]. */
+#run-encounter[hidden] { display: none; }
+
 /* --------------------------------------------------------------- audio */
 
 #enc-audio .audio-suggest {

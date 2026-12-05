@@ -416,6 +416,7 @@
     const scopes = [
       document.getElementById("detail"),
       document.getElementById("enc-audio"),
+      document.getElementById("runner-audio"),
     ].filter(Boolean);
 
     (scopes.length ? scopes : [document.body]).forEach((node) => {

@@ -614,6 +614,14 @@ function renderSummary() {
   if (!pill || !fill || !numbers || !grid || !hint || !meter) return;
 
   const empty = result.count === 0;
+  const run = $("#run-encounter");
+  if (run) {
+    run.hidden = empty;
+    if (!empty) {
+      const query = buildUrl(true).split("?")[1] || "";
+      run.href = `runner.html?${query}`;
+    }
+  }
   const label = empty ? "—" : result.label;
   pill.textContent = label;
   pill.className = `difficulty-pill ${empty ? "is-trivial" : difficultyClass(result.label)}`;

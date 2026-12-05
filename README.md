@@ -19,7 +19,10 @@ trigger a Content ID claim.
 | `scripts/build_site.py` | Assembles `site/` into `dist/` and resolves the partials. |
 | `site/toolkit.html` | Static SRD compendium: monsters, spells, magic items, equipment, rules, conditions, classes, species, backgrounds, and feats, with audio suggestions. |
 | `site/encounter.html` | Encounter builder: party setup, monster search, 2024/2014 XP difficulty, suggested audio, printable statblocks, share links. |
-| `site/mini-player.js` | Persistent corner player shared by the compendium and encounter builder. |
+| `site/runner.html` | Table runner: initiative, HP/temp HP, conditions, rounds, boss reminders, stinger hotkeys. |
+| `site/runner.js` | Runner state, persistence, stinger palette, audio suggestions. |
+| `site/runner.css` | Runner layout, combatant cards, conditions, print sheet. |
+| `site/mini-player.js` | Persistent corner player shared by the compendium, encounter builder, and runner. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
 | `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
@@ -383,8 +386,10 @@ and reads `site/audio/manifest.json`. It has:
 - one button per stinger, designed for a DM to hit from a tablet;
 - a two-hub header (Audio · Toolkit · About) with a second-row nav for each hub,
   plus a mobile disclosure and an Audio scroll-spy;
-- a persistent mini player on the compendium and encounter builder that keeps a
-  scene playing while you move between the two tool pages;
+- a persistent mini player on the compendium, encounter builder, and table
+  runner that keeps a scene playing while you move between tool pages;
+- a table runner (`runner.html`) with initiative, HP and temporary HP,
+  conditions, round tracking, boss-action reminders, and stinger hotkeys;
 - an About page (`about.html`) with guides to scenes, stems, and stingers, the
   build story, and a running changelog;
 - the constraint and licensing story, because that is the differentiator.
@@ -446,6 +451,20 @@ The **encounter builder** (`site/encounter.html`) uses the same snapshot:
 - shareable URLs (`?rules=2024&party=4&level=5&m=key~2,...`) and `localStorage`
   persistence.
 
+The **table runner** (`site/runner.html`) opens from the builder’s **Run this
+encounter** link with the same URL state:
+
+- initiative rolls (d20 + Dexterity) with Dexterity and name tiebreaks, plus
+  manual entry and sorting;
+- current/max HP, temporary HP, quick damage/heal buttons, and Bloodied/Down
+  states;
+- the 15 standard conditions as toggle pips, with creature immunities disabled;
+- current turn, previous/next, round counter, and legendary/lair reminders that
+  reset on a new round;
+- stinger hotkeys (`1`–`0`, `L`, `B`) plus the full library, layering over the
+  scene in the mini player;
+- per-encounter `localStorage` persistence and a printable tracker sheet.
+
 Build and preview:
 
 ```
@@ -454,14 +473,16 @@ make html
 python3 -m http.server -d dist 8000
 # open http://localhost:8000/toolkit.html
 # open http://localhost:8000/encounter.html
+# open http://localhost:8000/runner.html
 ```
 
 The deploy workflow runs `make toolkit-data` and `make html` before uploading.
 The sync fails if a resource returns fewer entries than expected, so upstream
 breakage is visible in CI rather than on the site.
 
-The next slice is the table runner (initiative, HP, conditions, stinger
-hotkeys); see `TOOLKIT-ROADMAP.md`.
+The table runner now ships. The next slice is saved encounters and homebrew
+(Cloudflare D1 plus a small Worker), then VTT import/export; see
+`TOOLKIT-ROADMAP.md`.
 
 ## Interpreter gotcha
 

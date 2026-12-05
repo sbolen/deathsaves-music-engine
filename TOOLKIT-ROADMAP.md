@@ -1,7 +1,8 @@
 # DeathSaves Toolkit roadmap
 
-Status: **v2 encounter builder shipped** (local; compendium deployed). This
-file records the product shape, the decisions behind it, and the next slices.
+Status: **v3 table runner shipped** (local; compendium, builder, and runner
+deployed). This file records the product shape, the decisions behind it, and the
+next slices.
 
 The toolkit turns DeathSaves.rip from an ambience player into a table-side D&D
 console. The differentiator is not another SRD wiki; it is the link between
@@ -24,8 +25,9 @@ scene and stinger that fit it.
 ```
 Open5e v2 API  ──▶  scripts/sync_open5e.py  ──▶  site/data/open5e/*.json
                                                         │
-site/toolkit.html  + toolkit.js  + toolkit.css   ◀───────┤
-site/encounter.html + encounter.js + encounter.css ◀─────┘
+site/toolkit.html  + toolkit.js  + toolkit.css  ◀───────┤
+site/encounter.html + encounter.js + encounter.css ◀────┤
+site/runner.html + runner.js + runner.css        ◀──────┘
         │
         └──▶ site/audio/manifest.json + site/data/audio-map.json
 ```
@@ -47,10 +49,13 @@ site/encounter.html + encounter.js + encounter.css ◀─────┘
   The toolkit uses it for "Suggested audio".
 - `scripts/build_site.py` copies `site/` to `dist/` and inlines the shared
   header/footer partials. The header is one file (`site/_partials/header.html`)
-  with `section` and `page` parameters, so the four pages cannot drift.
-- `site/mini-player.js` is injected on the compendium and encounter pages. It
-  persists scene playback in `sessionStorage` across those two pages; the
-  player lives in the corner and hands off scenes to `?scene=<key>`.
+  with `section` and `page` parameters, so the five pages cannot drift.
+- `site/mini-player.js` is injected on the compendium, encounter builder, and
+  runner. It persists scene playback in `sessionStorage` across those tool
+  pages; the player lives in the corner and hands off scenes to `?scene=<key>`.
+- `site/runner.js` expands the encounter URL into individual combatants, rolls
+  initiative, tracks HP/conditions/rounds, and stores runtime state per
+  encounter signature in `localStorage`.
 
 ### File map
 
@@ -68,6 +73,9 @@ site/encounter.html + encounter.js + encounter.css ◀─────┘
 | `site/encounter.html` | Encounter shell: party, search, roster, summary |
 | `site/encounter.js` | XP math, URL state, statblocks, audio suggestions |
 | `site/encounter.css` | Builder layout, difficulty meter, print styles |
+| `site/runner.html` | Runner shell: turn panel, initiative list, stingers |
+| `site/runner.js` | Combatant state, HP, conditions, rounds, persistence |
+| `site/runner.css` | Runner layout, combatant cards, conditions, print sheet |
 | `site/legal.js` | Shared Sources & Licenses cards from the manifest |
 | `site/data/open5e/manifest.json` | Documents, counts, licenses, filenames |
 | `site/data/open5e/search.json` | One row per entry: key, type, doc, name, meta, text |
@@ -126,19 +134,23 @@ credit. The toolkit and encounter builder both do; keep it that way.
 - [x] Shared header/footer partials assembled into `dist/` by
       `scripts/build_site.py`
 - [x] Mobile nav disclosure and Audio section scroll-spy
-- [x] Persistent mini player on the compendium and encounter builder
-- [x] Scene playback survives navigation between the two tool pages
+- [x] Persistent mini player on the compendium, encounter builder, and runner
+- [x] Scene playback survives navigation between the tool pages
       (`sessionStorage`, with a paused fallback when autoplay is blocked)
 - [x] Scene and stinger previews hand off to the full player with `?scene=<key>`
 
-## Next — v3 table runner
+## Shipped — v3 table runner
 
-- [ ] Initiative order with dexterity tiebreak
-- [ ] HP, temporary HP, and condition pips
-- [ ] Round counter and lair/legendary action reminders
-- [ ] Stinger hotkeys wired to the existing library
-- [ ] `localStorage` persistence per encounter
-- [ ] Optional service worker for offline table use
+- [x] Initiative order with dexterity tiebreak, manual entry, and sort control
+- [x] HP, temporary HP, damage/heal controls, and Bloodied/Down states
+- [x] Condition pips with creature condition-immunity checks
+- [x] Current turn, round counter, and previous/next controls
+- [x] Legendary action tracker and lair-action reminder, reset on a new round
+- [x] Stinger hotkeys (`1`–`0`, `L`, `B`) wired to the existing library
+- [x] Full stinger palette and suggested scene/stinger from the encounter mix
+- [x] `localStorage` persistence per encounter, including the current combatant
+- [x] Printable initiative/HP sheet
+- [x] `Run this encounter` handoff from the encounter builder
 
 ## Later — v4 integrations
 
@@ -146,6 +158,7 @@ credit. The toolkit and encounter builder both do; keep it that way.
 - [ ] Optional cached proxy to Open5e for content newer than the snapshot
 - [ ] Import/export for Foundry and other VTTs
 - [ ] Character sheet links (public sheets only; no D&D Beyond internal APIs)
+- [ ] Optional service worker for offline table use
 
 ## Non-goals
 

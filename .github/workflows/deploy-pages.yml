@@ -55,6 +55,7 @@ jobs:
           test -f dist/index.html
           test -f dist/toolkit.html
           test -f dist/encounter.html
+          test -f dist/runner.html
           test -f dist/audio/manifest.json
           test -f dist/audio/dungeon/mix.mp3
           test -f dist/audio/stingers/nat20.mp3
