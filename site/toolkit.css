@@ -164,6 +164,9 @@
 
 .chip {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--muted);
@@ -372,6 +375,9 @@
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 3px 9px;
