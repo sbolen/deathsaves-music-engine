@@ -44,11 +44,16 @@ jobs:
       - name: Build site audio
         run: make site PY=python3
 
+      - name: Build toolkit data
+        run: make toolkit-data
+
       - name: Verify built site
         run: |
           test -f site/audio/manifest.json
           test -f site/audio/dungeon/mix.mp3
           test -f site/audio/stingers/nat20.mp3
+          test -f site/toolkit.html
+          test -f site/data/open5e/manifest.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -62,7 +67,12 @@ jobs:
               len(manifest["stingers"]["stingers"]),
               len(STINGERS),
           )
-          print("site audio manifest ok")
+
+          toolkit = json.loads(Path("site/data/open5e/manifest.json").read_text())
+          assert toolkit["totalEntries"] > 3000, toolkit["totalEntries"]
+          assert {"creatures", "spells", "rules"} <= set(toolkit["files"])
+          assert any(doc["key"] == "srd-2024" for doc in toolkit["documents"])
+          print("site audio + toolkit manifest ok")
           PY
 
       - name: Upload built site

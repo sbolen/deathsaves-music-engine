@@ -10,6 +10,7 @@ friction for DMs and streamers.
 | Site HTML, CSS, JavaScript, and artwork (`site/images/`) | MIT | `LICENSE` |
 | Documentation and README | MIT | `LICENSE` |
 | Demo MP3s, mixes, stems, stingers, generated audio | CC0 1.0 Universal | `LICENSE-AUDIO` |
+| SRD 5.2 / 5.1 content in `site/data/open5e/` | CC-BY-4.0 | see below |
 | Sorts Mill Goudy typeface (`site/fonts/`) | SIL Open Font License 1.1 | `site/fonts/OFL.txt` |
 | Uncut Sans typeface (`site/fonts/`) | SIL Open Font License 1.1 | `site/fonts/OFL-UncutSans.txt` |
 
@@ -51,6 +52,32 @@ The site ships two OFL typefaces:
 Both fonts are licensed separately from the rest of the project: you may
 bundle and embed them with this site, but you may not sell them on their own,
 and any derivative font must not use their reserved names.
+
+## SRD content — CC-BY-4.0
+
+`site/data/open5e/` is a static snapshot of the System Reference Document 5.2
+and 5.1, aggregated by [Open5e](https://open5e.com). That content is licensed
+under Creative Commons Attribution 4.0 International (CC-BY-4.0). It is **not**
+covered by the project's MIT license, and the MIT grant in `LICENSE` does not
+apply to it.
+
+The required attribution is reproduced verbatim in `site/toolkit.html` and in
+`site/data/open5e/manifest.json`:
+
+> This work includes material from the System Reference Document 5.2 (“SRD
+> 5.2”) by Wizards of the Coast LLC, available at
+> https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative
+> Commons Attribution 4.0 International License, available at
+> https://creativecommons.org/licenses/by/4.0/legalcode.
+
+> This work includes material taken from the System Reference Document 5.1
+> (“SRD 5.1”) by Wizards of the Coast LLC and available at
+> https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is
+> licensed under the Creative Commons Attribution 4.0 International License
+> available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Do not add OGL 1.0a-only sources to the snapshot without also shipping the OGL
+text and the Section 15 copyright notices. See `TOOLKIT-ROADMAP.md`.
 
 ## Dependencies and trademarks
 

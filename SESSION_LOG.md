@@ -1,11 +1,13 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-03
+- **Last updated:** 2026-12-05
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** `9b6716b` (29 stinger moments + category browser)
-- **State:** clean working tree, deployed, 46 scenes, 49 stingers, 33 tests
+- **Latest feature commit:** uncommitted — toolkit compendium (SRD 5.2 + 5.1)
+- **State:** working tree has the toolkit compendium; 46 scenes, 49 stingers,
+  33 tests; generated `site/data/open5e/` is gitignored and rebuilt with
+  `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -21,6 +23,8 @@ and what is still open.
 5. `gh run list --repo sbolen/deathsaves-music-engine --limit 3`.
 6. Check https://deathsaves.rip and https://www.deathsaves.rip.
 7. If deployment/account work is needed, see the Cloudflare section below.
+8. For the toolkit, `make toolkit-data` (stdlib, network) then open
+   `http://localhost:8000/toolkit.html`; `site/data/open5e/` is generated.
 
 Do not put API tokens or secret values in this file. Secret names only.
 
@@ -178,6 +182,25 @@ CLI both use.
   pauses the bed, resuming the bed stops stems.
 - Stinger buttons are outside the bed crossfade, so one-shots cut through.
 
+## Toolkit
+
+- Static compendium at `site/toolkit.html`, `site/toolkit.js`, and
+  `site/toolkit.css`. Plain HTML/CSS/JS; the existing `theme.js` and
+  `styles.css` provide the shell.
+- Data comes from `scripts/sync_open5e.py`: SRD 5.2 (2024) and 5.1 (2014),
+  normalized into `site/data/open5e/*.json` plus one search index.
+  3,419 entries, ~4.9 MiB raw, 539 KiB search index. `site/data/open5e/` is
+  generated and gitignored.
+- Only CC-BY-4.0 documents are synced. Attribution is verbatim in the manifest
+  and the toolkit legal section; the snapshot is not MIT. See `LICENSING.md`.
+- Default source is 2024; the source select switches to 2014 or all.
+- `site/data/audio-map.json` is curated: creature type and environment, spell
+  school, and condition map to scene and stinger keys. Detail pages preview the
+  MP3s in place and deep-link the home player with `?scene=<key>`.
+- Hash routes: `#/<entryType>/<key>`, e.g. `#/creature/srd-2024_aboleth`.
+- The deploy workflow runs `make toolkit-data` before upload and verifies the
+  manifest has more than 3,000 entries.
+
 ## Cloudflare / deployment
 
 - Account: **Stephen Bolen**, account ID `747d59206e260d8cad71f0cbcc730464`.
@@ -259,6 +282,10 @@ make test
 # site audio
 make site
 
+# SRD snapshot for the toolkit (stdlib only; network)
+make toolkit-data
+python3 scripts/sync_open5e.py --docs srd-2024
+
 # local site
 python3 -m http.server -d site 8000
 
@@ -288,6 +315,15 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   adding assets.
 - `bells` is a historical stem name. If renaming ever happens, update the
   manifest, site, tests, and README together.
+- Toolkit: the Open5e `conditions` endpoint only contains A5E conditions; 5e
+  conditions are read from the `ConditionDescription` fixtures. Re-check this on
+  an Open5e release.
+- Toolkit: Open5e currently ignores `document__key` on `items` and `magicitems`;
+  the sync filters those records itself and will keep doing so.
+- Toolkit: duplicate rule names across rulesets render as identical rows. Add a
+  ruleset label to `search_meta` if it becomes confusing.
+- Toolkit: encounter builder, initiative/HP runner, and saved encounters are
+  not built. See `TOOLKIT-ROADMAP.md`.
 
 ## Session log policy
 
@@ -560,3 +596,114 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   Villain 8 / Recovery 7 / Table 6; all 29 new stinger MP3s return 200; the page
   fallback counts are 46 and 49; the live Villain & Boss filter shows all eight;
   no console errors.
+
+## 2026-12-04 — Elemental Air 8-hour video
+
+- Added the `air` palette / light renderer to
+  `scripts/astral_8h/render_visual_loop.py`: no stars, pale sky gradient, three
+  drifting cloud layers (soft haze, mid clouds, high cirrus), domain-warped
+  periodic FFT fields, precomputed cloud shading, and a six-mood colour drift
+  (Dawn → Morning → Noon → Golden → Rose → Lavender).
+- Added `scripts/air_8h/contact_sheet.py`; iterated the contact sheet until the
+  background cloud layer had visible texture while keeping the near/mid clouds
+  thin and wispy.
+- Added `scripts/air_8h/finalize.sh` and `scripts/air_8h/README.md`. The Air
+  master uses a 600 s loop × 48 = 28,800 s, with stream-copied video and a 1 s
+  quarter-sine audio ramp.
+- Built a light-mode True Neutral watermark (`#1864ab`, the site's
+  `[data-mode="light"][data-theme="true-neutral"]` `--accent`) for both the d20
+  and wordmark. `make_watermark.py` now supports `--ink`, `--icon-ink`,
+  `--text-ink`, `--shadow`, and `--suffix`; the original white assets are
+  unchanged.
+- Rendered `elemental_air` audio for 8 h at seed 11: `mix.flac`, 28,800.000 s,
+  1.38 GB, mix RMS −20.8 dBFS.
+- First visual loop render exposed a real 600 s seam: the far and cirrus layers
+  used fractional tile speeds (0.55 and 1.35) and jumped at the wrap. Fixed by
+  requiring whole texture tiles per loop: far 1×1, mid 2×1, cirrus 3×1. The
+  corrected seam difference is 0.598 vs 0.110–0.127 interior frame steps.
+- Final master: `renders/elemental_air_8h/elemental_air_8h_4k.mp4`, 50.68 GB,
+  28,800.000 s, 864,000 video packets, 3840×2160 / 30 fps / H.264 / BT.709,
+  AAC 296 kb/s. `verify.py` result: PASS.
+- Also wrote the 5-minute preview (531.6 MB) and 4K poster. SHA-256 values are
+  in `renders/elemental_air_8h/SHA256SUMS`; the master is
+  `52380923d7648e2d5491aa5b2dfb29e80ae1f2b53023bbd386a130182a8159fc`.
+- Added the Air variant and the integer-tile seam rule to
+  `8-HOUR-VIDEO.md` §13 and a consolidated instrument/pulse palette section to
+  `README.md`.
+- No site code or deployment changes in this pass.
+
+## 2026-12-04 — Elemental Earth 8-hour video
+
+- Added the `earth` planet mode to `scripts/astral_8h/render_visual_loop.py`:
+  an off-frame blue-green planet with ocean/land/coast fields, warm desert
+  patches, ridged mountain ranges with small snow caps, sparse clouds, a cyan
+  atmosphere rim, faint stars, and a four-mood drift (Atlantic → Teal →
+  Emerald → Blue-green).
+- Extended `scripts/air_8h/contact_sheet.py` to support palette-specific
+  titles, mood names, and palette strips; Earth uses the white watermark.
+- Added `scripts/earth_8h/finalize.sh` and `scripts/earth_8h/README.md`.
+- Rendered the `elemental_earth` audio bed for 8 h at seed 11: `mix.flac`,
+  28,800.000 s, 0.90 GB, mix RMS −21.6 dBFS. Audio seam ratios 0.98 / 0.74.
+- Rendered the 600 s 4K Earth loop in 283 min. Seam difference 0.578 vs
+  0.157–0.219 interior frame steps.
+- Final master: `renders/elemental_earth_8h/elemental_earth_8h_4k.mp4`,
+  38.26 GB, 28,800.000 s, 864,000 video packets, 3840×2160 / 30 fps,
+  H.264 / BT.709, AAC 259 kb/s. `verify.py` result: PASS.
+- Wrote the 5-minute preview (446 MB) and 4K poster. SHA-256 values are in
+  `renders/elemental_earth_8h/SHA256SUMS`; the master is
+  `fed83e5b2582e102372d4c16692b58ff0ceab34139481a21e1dfedc4c6b5458e`.
+- Added the Earth variant to `8-HOUR-VIDEO.md` §14. No site code or deployment
+  changes in this pass.
+
+## 2026-12-04 — Elemental Fire 8-hour video
+
+- Added the `fire` mode to `scripts/astral_8h/render_visual_loop.py`: lava sea,
+  volcanic ridge, cooled crust plates, glowing cracks, open flames, ash
+  embers, and an ash sky. Added anisotropic flame textures, flame-tongue
+  sprites, and ash point layers.
+- Extended `scripts/air_8h/contact_sheet.py` with the Fire palette/mood strip;
+  Fire uses the white watermark.
+- Added `scripts/fire_8h/finalize.sh` and `scripts/fire_8h/README.md`.
+- Rendered the `elemental_fire` audio bed for 8 h at seed 11: `mix.flac`,
+  28,800.000 s, 1.1 GB, mix RMS −23.5 dBFS. Audio seam ratios 0.03 / 0.78.
+- Rendered the 600 s 4K Fire loop in 354 min. Seam difference 1.482 vs
+  0.852–1.025 interior frame steps.
+- Final master: `renders/elemental_fire_8h/elemental_fire_8h_4k.mp4`,
+  86.94 GB, 28,800.000 s, 864,000 video packets, 3840×2160 / 30 fps,
+  H.264 / BT.709, AAC 274 kb/s. `verify.py` result: PASS.
+- Wrote the 5-minute preview (837 MB) and 4K poster. SHA-256 values are in
+  `renders/elemental_fire_8h/SHA256SUMS`; the master is
+  `5d200aeb4233a1d01ca62a47b7c17ada2c9ce915c1243a908e243feb67ea4f85`.
+- Added the Fire variant to `8-HOUR-VIDEO.md` §15. No site code or deployment
+  changes in this pass.
+
+## 2026-12-05 — Toolkit compendium (Open5e)
+
+- Chose Open5e as the content source after confirming D&D Beyond Maps has no
+  official API. Only CC-BY-4.0 documents are used: SRD 5.2 (2024) and SRD 5.1
+  (2014). No OGL-only sources in v1.
+- Added `scripts/sync_open5e.py` (stdlib only). It fetches the Open5e v2
+  resources, enforces `document__key` locally for `items`/`magicitems`, reads
+  5e conditions from the `ConditionDescription` fixtures, normalizes each
+  record, and writes `site/data/open5e/*.json`, `search.json`, and
+  `manifest.json`. Minimum-count checks fail the build on upstream regressions.
+- Added the static toolkit page: type chips, source filter, `/` and ⌘K search,
+  deep links, statblock and spell/item/rule/class/species/background/feat/
+  condition renderers, markdown tables, source/license badges, and a legal
+  section with the verbatim CC-BY-4.0 attributions.
+- Added `site/data/audio-map.json` (curated): creature type/environment, spell
+  school, and condition to scene/stinger keys. The detail panel plays previews
+  in place and links to `index.html?scene=<key>`.
+- Added `?scene=<key>` handling to `app.js`; verified it opens the player bar on
+  `boss_lair`.
+- Added `make toolkit-data`, a deploy-workflow step, `_headers` rules for
+  `/data/*`, a `/toolkit` rewrite, and Toolkit links in the nav and footers.
+- Data at this snapshot: 3,419 entries (creatures 656, spells 658, magic items
+  1,259, equipment 440, rules 283, conditions 30, classes 48, species 22,
+  backgrounds 5, feats 18); 4.9 MiB raw, 539 KiB search index.
+- Verified locally in Chromium: no console errors; all ten entry types render;
+  deep links work; search and source switch work; scene and stinger previews
+  load; `?scene=boss_lair` selects the correct bed. `node --check` passes for
+  `toolkit.js` and `app.js`.
+- Pre-existing uncommitted 8-hour video scripts were left untouched. Not
+  committed or deployed; owner approval still required before push.

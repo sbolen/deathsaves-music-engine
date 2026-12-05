@@ -20,3 +20,6 @@ Thumbs.db
 renders/*
 !renders/.gitignore
 site/audio/
+
+# Generated SRD snapshot for the toolkit. Rebuild with `make toolkit-data`.
+site/data/open5e/

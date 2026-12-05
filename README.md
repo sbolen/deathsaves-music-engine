@@ -15,6 +15,9 @@ trigger a Content ID claim.
 | `deathsaves_dungeon_loop.mp3` | Rendered demo from the dungeon scene. |
 | `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
 | `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades, alignment themes, and a light/dark toggle. |
+| `site/toolkit.html` | Static SRD compendium: monsters, spells, magic items, equipment, rules, conditions, classes, species, backgrounds, and feats, with audio suggestions. |
+| `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
+| `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
 | `SESSION_LOG.md` | Durable build/session log for compaction recovery: current state, decisions, commits, deployment IDs, open issues. |
 | `MATERIAL-PLANE-ROADMAP.md` | Backlog of Material Plane scene ideas with keys, table uses, and sonic palettes. |
@@ -49,6 +52,9 @@ python3 -m venv .venv
 
 # see what is available
 .venv/bin/python dungeon_ambience.py --list
+
+# snapshot the SRD for the toolkit (needs network; stdlib only)
+make toolkit-data
 ```
 
 `--length` is the **loop length** in seconds. Accepts `58`, `58s`, `10m`, `2h`.
@@ -133,6 +139,46 @@ Every scene renders four stable stems:
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
 | `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, or mountain wind and rockfall. |
+
+### Instrument palette
+
+The raw voices live in `deathsaves/instruments.py`. Scenes choose a timbre,
+register, density, and processing for them; the voices themselves are shared.
+
+| Family | Voices |
+|---|---|
+| Struck / pitched resonators | `bell`, `pluck`, `chime`, `gong`, `clang`, `crystal`, `stone`, `ember`, `drop`, `iron`, `bone`, `shadow` |
+| Sustained pitched | `organ`, `strings`, `synth`, `choir`, `pad` |
+| Percussive / transient / noise | `thump`, `wood`, `noise_hit`, `noise_swell`, `riser`, `whoosh`, `raven` |
+| Stinger-only | `brass` (plus the voices above) |
+| Beds | `drone` (detuned additive partials + breathing LFO + lowpass) and `air` (pink noise through a scene band + gusting LFO) |
+
+The struck voices are all one inharmonic `bell()` generator with different
+partial tables; `gong` adds a detuned self-beat, and `organ`/`strings`/`synth`/
+`choir` are separate additive or formant-filtered ensembles.
+
+### Pulse recipes
+
+`deathsaves/stems.py` builds rhythmic `pulse` stems from these top-level
+recipes: `heartbeat`, `stomp`, `hoof`, `crackle`, `gong_drum`, `war`,
+`clockwork`, `breath`, `forge`, `gust`, `quake`, `flame`, `tide`, `march`,
+`wild`, `chaos`, `souls`, `storm`, `whisper`, `bustle`, `ritual`, `woodland`,
+`sea`, and `mountain`.
+
+Each recipe is a small composition, not a single sample — for example `war`
+uses kick/tom/snare/hat events, `forge` uses kick/snare/anvil/steam, `sea` uses
+wave/hull/gull-chirp events, and `souls` layers choir wails with iron chains.
+The one-shot event recipes are in `_pulse_signal()` in `deathsaves/stems.py`.
+
+### Where the full lists live
+
+- `README.md` — this section and the scene tables above.
+- `deathsaves/scenes.py` — canonical list of all 46 scene parameter sets.
+- `deathsaves/instruments.py` — canonical `VOICES` table and voice functions.
+- `deathsaves/stems.py` — canonical `schedule_pulses()` and `_pulse_signal()`.
+- `dungeon_ambience.py --list` — scene names and summaries from the CLI.
+- `site/audio/manifest.json` — the site's browsable scene manifest, including
+  categories, root/scale, alignment, and render metadata.
 
 ## Output layout
 
@@ -355,6 +401,40 @@ uses two streaming decks and an equal-power crossfade; scene metadata
 (`game_state`, `intensity`, and optional `transition` hints) chooses the fade
 length and a lowpass sweep for distant keys. The site is live at
 <https://deathsaves.rip> and is plain static files, so any static host works.
+
+## Toolkit
+
+`site/toolkit.html` is a static compendium built from the 5.2 (2024) and 5.1
+(2014) System Reference Documents. It covers monsters, spells, magic items,
+equipment, rules, conditions, classes, species, backgrounds, and feats.
+
+- **No runtime API.** `scripts/sync_open5e.py` pulls the Open5e v2 dataset at
+  build time, normalizes it, and writes `site/data/open5e/*.json` plus one
+  search index. The browser loads one resource file at a time.
+- **No framework.** Plain HTML, CSS, and JavaScript. Hash routes give every
+  entry a shareable URL, e.g.
+  `toolkit.html#/creature/srd-2024_aboleth`.
+- **Audio-aware.** `site/data/audio-map.json` maps creature types,
+  environments, spell schools, and conditions to scenes and stingers. The
+  detail panel plays previews and links to the full player with `?scene=<key>`.
+- **Open content only.** SRD 5.2 and 5.1 are CC-BY-4.0. Attribution is rendered
+  in the toolkit and stored in `site/data/open5e/manifest.json`. The snapshot is
+  not MIT-licensed; see `LICENSING.md` and `TOOLKIT-ROADMAP.md`.
+
+Build and preview:
+
+```
+make toolkit-data
+python3 -m http.server -d site 8000
+# open http://localhost:8000/toolkit.html
+```
+
+The deploy workflow runs `make toolkit-data` before uploading. The sync fails
+if a resource returns fewer entries than expected, so upstream breakage is
+visible in CI rather than on the site.
+
+The next slices are the encounter builder and a table runner; see
+`TOOLKIT-ROADMAP.md`.
 
 ## Interpreter gotcha
 

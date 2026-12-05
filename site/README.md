@@ -76,6 +76,28 @@ re-running the build is enough to update the track list.
   outline pill so it reads as project information rather than another player
   section.
 
+## Toolkit
+
+`toolkit.html`, `toolkit.js`, and `toolkit.css` are a second static page: a
+searchable SRD compendium (monsters, spells, magic items, equipment, rules,
+conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
+
+- `../scripts/sync_open5e.py` writes `data/open5e/{resource}.json`,
+  `data/open5e/search.json`, and `data/open5e/manifest.json`. Run
+  `make toolkit-data` from the engine directory; the deploy workflow does it
+  automatically.
+- `data/audio-map.json` is curated, not generated. It maps creature types and
+  environments, spell schools, and conditions to scene and stinger keys.
+- The page loads the manifest and search index once, then one resource file per
+  type on demand. Hash routes (`#/creature/srd-2024_aboleth`) are shareable and
+  work with the `/toolkit` rewrite in `_redirects`.
+- Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in place;
+  the full player opens from the home page with `?scene=<key>`.
+- The legal section renders the CC-BY-4.0 attribution from the manifest. Do not
+  add OGL-only content without the corresponding notices.
+- `_headers` caches `/data/open5e/*` and `/data/audio-map.json` for an hour;
+  `toolkit.html` and `toolkit.js` revalidate so a deploy is visible immediately.
+
 ## Themes
 
 Every page carries a theme selector under the header navigation. There are ten

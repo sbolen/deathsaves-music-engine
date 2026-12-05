@@ -1,3 +1,6 @@
 # Canonical apex. Add www.deathsaves.rip as a custom domain in the Pages
 # project for this to apply; if you prefer www, reverse these two hosts.
 https://www.deathsaves.rip/* https://deathsaves.rip/:splat 301!
+
+# Pretty URL for the toolkit. Hash routes (#/creature/key) do the rest.
+/toolkit /toolkit.html 200

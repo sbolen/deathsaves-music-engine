@@ -1000,6 +1000,16 @@ async function init() {
     renderScenes(scenes);
     renderStingers(stingers);
 
+    const requestedScene = new URLSearchParams(location.search).get("scene");
+    if (requestedScene) {
+      const scene = scenes.find((entry) => entry.name === requestedScene);
+      if (scene) {
+        playScene(scene);
+        const card = document.querySelector(`.scene-card[data-scene="${requestedScene}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
     const dungeon = scenes.find((s) => s.name === "dungeon") || scenes[0];
     $("#hero-play").addEventListener("click", () => playScene(dungeon));
   } catch (_) {

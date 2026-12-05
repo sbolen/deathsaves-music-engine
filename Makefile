@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test audio site deploy demo clean
+.PHONY: venv test audio site toolkit-data deploy demo clean
 
 venv:
 	python3 -m venv .venv
@@ -18,8 +18,12 @@ audio:
 site:
 	./scripts/build_site_audio.sh
 
+# static SRD snapshot for the toolkit (SRD 5.2 + 5.1, CC-BY-4.0)
+toolkit-data:
+	python3 scripts/sync_open5e.py
+
 # manual fallback: run `npx wrangler login` once, then `make deploy`
-deploy: site
+deploy: site toolkit-data
 	npx wrangler pages deploy site --branch=main
 
 # refresh the historical demo file with the current dungeon scene
@@ -28,4 +32,4 @@ demo:
 	cp renders/dungeon/mix.mp3 deathsaves_dungeon_loop.mp3
 
 clean:
-	rm -rf renders site/audio
+	rm -rf renders site/audio site/data/open5e

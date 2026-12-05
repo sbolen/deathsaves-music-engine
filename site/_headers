@@ -44,3 +44,18 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+
+/toolkit.html
+  Cache-Control: no-cache
+
+/toolkit.js
+  Cache-Control: no-cache
+
+/toolkit.css
+  Cache-Control: public, max-age=3600
+
+/data/open5e/*
+  Cache-Control: public, max-age=3600
+
+/data/audio-map.json
+  Cache-Control: public, max-age=3600
