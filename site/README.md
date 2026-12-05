@@ -306,7 +306,7 @@ OpenColor hue:
   use in a VTT.
 - `styles.css` and `toolkit.css` are linked with a `?v=` query. Cloudflare serves
   the bare file from a four-hour edge cache despite `_headers`, so bump the
-  version on all four pages whenever either stylesheet changes.
+  version on every page whenever either stylesheet changes.
 - The page works without JavaScript for reading, but not for playback.
 - The footer YouTube link uses the Simple Icons YouTube mark (CC0) and tints it
   with the active alignment color.
