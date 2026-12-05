@@ -1,7 +1,7 @@
 # DeathSaves Toolkit roadmap
 
-Status: **v1 compendium shipped** (local, not yet deployed). This file records
-the product shape, the decisions behind it, and the next slices.
+Status: **v2 encounter builder shipped** (local; compendium deployed). This
+file records the product shape, the decisions behind it, and the next slices.
 
 The toolkit turns DeathSaves.rip from an ambience player into a table-side D&D
 console. The differentiator is not another SRD wiki; it is the link between
@@ -17,13 +17,15 @@ scene and stinger that fit it.
 | Data strategy | **Build-time snapshot** | Fast, offline-capable, no runtime dependency, kind to Open5e |
 | Content scope | **CC-BY-4.0 documents only** | Avoid OGL 1.0a Section 15 compliance for v1 |
 | Framework | **None** | Matches the existing static site; no page build step |
+| Color | **OpenColor, contrast-checked** | One palette family per meaning; shades chosen per mode |
 
 ## Architecture
 
 ```
 Open5e v2 API  ──▶  scripts/sync_open5e.py  ──▶  site/data/open5e/*.json
                                                         │
-site/toolkit.html + toolkit.js + toolkit.css  ◀─────────┘
+site/toolkit.html  + toolkit.js  + toolkit.css   ◀───────┤
+site/encounter.html + encounter.js + encounter.css ◀─────┘
         │
         └──▶ site/audio/manifest.json + site/data/audio-map.json
 ```
@@ -52,6 +54,10 @@ site/toolkit.html + toolkit.js + toolkit.css  ◀─────────┘
 | `site/toolkit.html` | Page shell, controls, legal section |
 | `site/toolkit.js` | Router, filters, renderers, audio previews |
 | `site/toolkit.css` | Master-detail layout and statblock styles |
+| `site/encounter.html` | Encounter shell: party, search, roster, summary |
+| `site/encounter.js` | XP math, URL state, statblocks, audio suggestions |
+| `site/encounter.css` | Builder layout, difficulty meter, print styles |
+| `site/legal.js` | Shared Sources & Licenses cards from the manifest |
 | `site/data/open5e/manifest.json` | Documents, counts, licenses, filenames |
 | `site/data/open5e/search.json` | One row per entry: key, type, doc, name, meta, text |
 | `site/data/open5e/*.json` | One normalized array per resource |
@@ -67,6 +73,10 @@ Do not add OGL-only documents (Kobold Press, Monstrous Menagerie, etc.) without
 implementing OGL 1.0a Section 15 notices. A5E's Adventurer's Guide, Dungeon
 Delver's Guide, and Gate Pass Gazette are dual-licensed, but mixing A5E
 mechanics into a 5e toolkit is a product decision, not a free addition.
+
+Every page that uses the snapshot must render the full **Sources & Licenses**
+block from `site/legal.js` and `data/open5e/manifest.json`, not a one-line
+credit. The toolkit and encounter builder both do; keep it that way.
 
 ## Shipped — v1 compendium
 
@@ -84,16 +94,22 @@ mechanics into a 5e toolkit is a product decision, not a free addition.
 - [x] Verbatim CC-BY-4.0 attribution
 - [x] Build step in `.github/workflows/deploy-pages.yml`
 
-## Next — v2 encounter builder
+## Shipped — v2 encounter builder
 
-- [ ] Party size and level inputs
-- [ ] XP budget and difficulty for 2024 and 2014 rules, clearly labeled
-- [ ] Add monsters from the compendium to a local encounter
-- [ ] Combined statblock view and print stylesheet
-- [ ] Recommend a scene from the encounter's mix of creature types
-- [ ] Share an encounter in the URL (compact base64 state; no backend)
+- [x] Party size and level inputs
+- [x] XP budget and difficulty for 2024 (Low / Moderate / High) and 2014
+      (Easy / Medium / Hard / Deadly), clearly labeled
+- [x] 2014 monster-count multiplier with the under-3 / 6+ party adjustment
+- [x] Add monsters from the compendium to a local encounter
+- [x] Roster with quantity controls and per-monster XP
+- [x] Combined statblock view and print stylesheet
+- [x] Scene and stinger recommendation from the encounter's mix
+- [x] Share an encounter in the URL (no backend)
+- [x] `localStorage` persistence and ruleset remapping by monster name
+- [x] `Add to encounter` links from the compendium and `Full statblock` links
+      back from the builder
 
-## Later — v3 table runner
+## Next — v3 table runner
 
 - [ ] Initiative order with dexterity tiebreak
 - [ ] HP, temporary HP, and condition pips

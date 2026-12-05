@@ -474,9 +474,9 @@ function vizPalette() {
   if (!vizPaletteCache) {
     const styles = getComputedStyle(document.documentElement);
     vizPaletteCache = {
-      low: styles.getPropertyValue("--viz-low").trim() || "#a85a2c",
-      mid: styles.getPropertyValue("--viz-mid").trim() || "#c9a86a",
-      high: styles.getPropertyValue("--viz-high").trim() || "#f0d9a8",
+      low: styles.getPropertyValue("--viz-low").trim() || "#f76707", /* orange-7 */
+      mid: styles.getPropertyValue("--viz-mid").trim() || "#ff922b", /* orange-5 */
+      high: styles.getPropertyValue("--viz-high").trim() || "#ffd43b", /* yellow-4 */
     };
   }
   return vizPaletteCache;

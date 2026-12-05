@@ -16,6 +16,7 @@ trigger a Content ID claim.
 | `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
 | `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades, alignment themes, and a light/dark toggle. |
 | `site/toolkit.html` | Static SRD compendium: monsters, spells, magic items, equipment, rules, conditions, classes, species, backgrounds, and feats, with audio suggestions. |
+| `site/encounter.html` | Encounter builder: party setup, monster search, 2024/2014 XP difficulty, suggested audio, printable statblocks, share links. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
 | `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
@@ -421,20 +422,30 @@ equipment, rules, conditions, classes, species, backgrounds, and feats.
   in the toolkit and stored in `site/data/open5e/manifest.json`. The snapshot is
   not MIT-licensed; see `LICENSING.md` and `TOOLKIT-ROADMAP.md`.
 
+The **encounter builder** (`site/encounter.html`) uses the same snapshot:
+
+- party size and level, with the 2024 Low/Moderate/High XP budgets or the 2014
+  Easy/Medium/Hard/Deadly thresholds and monster-count multiplier;
+- monster search, a quantity roster, and combined printable statblocks;
+- a scene and stinger suggestion derived from the encounter's creature mix;
+- shareable URLs (`?rules=2024&party=4&level=5&m=key~2,...`) and `localStorage`
+  persistence.
+
 Build and preview:
 
 ```
 make toolkit-data
 python3 -m http.server -d site 8000
 # open http://localhost:8000/toolkit.html
+# open http://localhost:8000/encounter.html
 ```
 
 The deploy workflow runs `make toolkit-data` before uploading. The sync fails
 if a resource returns fewer entries than expected, so upstream breakage is
 visible in CI rather than on the site.
 
-The next slices are the encounter builder and a table runner; see
-`TOOLKIT-ROADMAP.md`.
+The next slice is the table runner (initiative, HP, conditions, stinger
+hotkeys); see `TOOLKIT-ROADMAP.md`.
 
 ## Interpreter gotcha
 

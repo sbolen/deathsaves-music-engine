@@ -172,6 +172,7 @@
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+  text-decoration: none;
   transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
@@ -807,7 +808,7 @@
   .toolkit-detail {
     border: 0;
     background: none;
-    color: #000;
+    color: #000000;
     padding: 0;
   }
 
@@ -816,11 +817,11 @@
   .statblock-meta,
   .statlist dd,
   .entry-block p {
-    color: #222;
+    color: var(--oc-gray-9);
   }
 
   .badge {
-    color: #444;
-    border-color: #999;
+    color: var(--oc-gray-8);
+    border-color: var(--oc-gray-6);
   }
 }

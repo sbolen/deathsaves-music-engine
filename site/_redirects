@@ -4,3 +4,6 @@ https://www.deathsaves.rip/* https://deathsaves.rip/:splat 301!
 
 # Pretty URL for the toolkit. Hash routes (#/creature/key) do the rest.
 /toolkit /toolkit.html 200
+
+# Encounter builder.
+/encounter /encounter.html 200

@@ -54,6 +54,18 @@
 /toolkit.css
   Cache-Control: public, max-age=3600
 
+/encounter.html
+  Cache-Control: no-cache
+
+/encounter.js
+  Cache-Control: no-cache
+
+/encounter.css
+  Cache-Control: public, max-age=3600
+
+/legal.js
+  Cache-Control: no-cache
+
 /data/open5e/*
   Cache-Control: public, max-age=3600
 

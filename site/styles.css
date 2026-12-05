@@ -36,9 +36,39 @@
 
 :root {
   color-scheme: dark;
-  --blood: #8e3535;
-  --accent-contrast: #1b1008;
-  --track: #6b6b78;
+
+  /* OpenColor (https://yeun.github.io/open-color/, MIT).
+     Every accent and semantic color on the site comes from these families.
+     Dark mode uses the lighter shades; light mode uses the darkened shade-9
+     variants defined further down. */
+  --oc-gray-0: #f8f9fa;
+  --oc-gray-1: #f1f3f5;
+  --oc-gray-2: #e9ecef;
+  --oc-gray-3: #dee2e6;
+  --oc-gray-4: #ced4da;
+  --oc-gray-5: #adb5bd;
+  --oc-gray-6: #868e96;
+  --oc-gray-7: #495057;
+  --oc-gray-8: #343a40;
+  --oc-gray-9: #212529;
+  --oc-teal-4: #38d9a9;
+  --oc-teal-9: #087f5b;
+  --oc-yellow-4: #ffd43b;
+  --oc-yellow-5: #fcc419;
+  --oc-yellow-9: #e67700;
+  --oc-orange-4: #ffa94d;
+  --oc-orange-5: #ff922b;
+  --oc-orange-6: #fd7e14;
+  --oc-orange-7: #f76707;
+  --oc-orange-8: #e8590c;
+  --oc-orange-9: #d9480f;
+  --oc-red-3: #ffa8a8;
+  --oc-red-4: #ff6b6b;
+  --oc-red-9: #c92a2a;
+
+  --blood: var(--oc-red-9);
+  --accent-contrast: var(--oc-gray-9);
+  --track: var(--oc-gray-6);
   --bg-1: #09090b;
   --bg-2: #0b0b0e;
   --bg-3: #08080a;
@@ -59,14 +89,22 @@
   --soft-2: rgba(255, 255, 255, 0.03);
   --row-hover: rgba(255, 255, 255, 0.02);
   --code-bg: #0d0d11;
-  --code-text: #d8d2c4;
+  --code-text: var(--oc-gray-3);
   --option-bg: #141418;
   --thumb-ring: #141418;
   --shadow-card: rgba(0, 0, 0, 0.35);
   --shadow-bar: rgba(0, 0, 0, 0.5);
   --noise-opacity: 0.045;
-  --error-bg: rgba(142, 53, 53, 0.12);
-  --error-text: #e8c5c0;
+  --error-bg: rgba(201, 42, 42, 0.12);
+  --error-text: var(--oc-red-3);
+
+  /* Encounter difficulty — OpenColor families:
+     trivial = gray, low = teal, moderate = yellow, high = orange, deadly = red. */
+  --difficulty-trivial: var(--oc-gray-5);
+  --difficulty-low: var(--oc-teal-4);
+  --difficulty-moderate: var(--oc-yellow-4);
+  --difficulty-high: var(--oc-orange-4);
+  --difficulty-deadly: var(--oc-red-4);
   --radius: 14px;
   --max: 1180px;
   --sans: "Uncut Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -84,17 +122,17 @@
 
 :root,
 [data-theme="default"] {
-  --accent: #d47a3f;
-  --accent-soft: #a85a2c;
-  --accent-strong: #e08a4c;
-  --highlight: #c9a86a;
-  --glow: rgba(140, 66, 30, 0.18);
-  --viz-low: #a85a2c;
-  --viz-mid: #c9a86a;
-  --viz-high: #f0d9a8;
-  --text: #e9e4d7;
-  --muted: #adb5bd; /* OpenColor gray-5: neutral body copy on dark */
-  --faint: #9d887c;
+  --accent: var(--oc-orange-6);
+  --accent-soft: var(--oc-orange-7);
+  --accent-strong: var(--oc-orange-5);
+  --highlight: var(--oc-yellow-5);
+  --glow: rgba(253, 126, 20, 0.18); /* orange-6 */
+  --viz-low: var(--oc-orange-7);
+  --viz-mid: var(--oc-orange-5);
+  --viz-high: var(--oc-yellow-4);
+  --text: var(--oc-gray-2);
+  --muted: var(--oc-gray-5); /* neutral body copy on dark */
+  --faint: var(--oc-gray-6);
   --line: #2a2a32;
   --line-soft: #202027;
   --line-strong: #3a3a44;
@@ -241,9 +279,9 @@
 
 :root[data-mode="light"] {
   color-scheme: light;
-  --bg-1: #f8f9fa;
-  --bg-2: #f1f3f5;
-  --bg-3: #e9ecef;
+  --bg-1: var(--oc-gray-0);
+  --bg-2: var(--oc-gray-1);
+  --bg-3: var(--oc-gray-2);
   --bg-radial-2: rgba(134, 142, 150, 0.10);
   --surface-1: rgba(248, 249, 250, 0.92);
   --surface-2: rgba(241, 243, 245, 0.94);
@@ -260,23 +298,32 @@
   --soft-1: rgba(33, 37, 41, 0.03);
   --soft-2: rgba(33, 37, 41, 0.06);
   --row-hover: rgba(33, 37, 41, 0.04);
-  --code-bg: #f8f9fa;
-  --code-text: #212529;
-  --option-bg: #f8f9fa;
-  --thumb-ring: #f8f9fa;
+  --code-bg: var(--oc-gray-0);
+  --code-text: var(--oc-gray-9);
+  --option-bg: var(--oc-gray-0);
+  --thumb-ring: var(--oc-gray-0);
   --shadow-card: rgba(33, 37, 41, 0.10);
   --shadow-bar: rgba(33, 37, 41, 0.16);
   --noise-opacity: 0.025;
   --error-bg: rgba(201, 42, 42, 0.08);
-  --error-text: #862e2c;
-  --accent-contrast: #f8f9fa;
-  --track: #495057;
-  --text: #212529;
-  --muted: #343a40;
-  --faint: #495057;
-  --line: #dee2e6;
-  --line-soft: #e9ecef;
-  --line-strong: #ced4da;
+  --error-text: var(--oc-red-9);
+  --accent-contrast: var(--oc-gray-0);
+  --track: var(--oc-gray-7);
+  --text: var(--oc-gray-9);
+  --muted: var(--oc-gray-8);
+  --faint: var(--oc-gray-7);
+  --line: var(--oc-gray-3);
+  --line-soft: var(--oc-gray-2);
+  --line-strong: var(--oc-gray-4);
+
+  /* Difficulty families stay OpenColor: teal, yellow, orange, red, gray.
+     yellow-9 and orange-9 are darkened here to clear 4.5:1 on light panels. */
+  --difficulty-trivial: var(--oc-gray-7);
+  --difficulty-low: var(--oc-teal-9);
+  --difficulty-moderate: #a85f00;
+  --difficulty-high: #c3410e;
+  --difficulty-deadly: var(--oc-red-9);
+
   --glow: rgba(73, 80, 87, 0.10);
 }
 
@@ -293,14 +340,15 @@
 
 /* Light-mode palettes: darkened OpenColor shade 8/9 accents. */
 [data-mode="light"][data-theme="default"] {
+  /* orange-9 / yellow-9 darkened for 4.5:1 on the light panels */
   --accent: #b84214;
-  --accent-soft: #e8590c;
+  --accent-soft: var(--oc-orange-8);
   --accent-strong: #a13e17;
   --highlight: #9b5810;
   --glow: rgba(184, 66, 20, 0.10);
   --viz-low: #a13e17;
   --viz-mid: #b84214;
-  --viz-high: #e8590c;
+  --viz-high: var(--oc-orange-8);
 }
 
 [data-mode="light"][data-theme="lawful-good"] {
@@ -1050,7 +1098,7 @@ h1 em {
 .mute[aria-pressed="true"] {
   background: var(--blood);
   border-color: var(--blood);
-  color: #fff;
+  color: #ffffff;
 }
 .mixer-foot {
   display: flex;

@@ -286,7 +286,6 @@ async function init() {
     renderStats();
     renderSourceSelect();
     renderTypeChips();
-    renderLegal();
     bindEvents();
     applyHash();
     renderResults();
@@ -368,27 +367,6 @@ function renderTypeChips() {
     const badge = el("span", "chip-count", formatNumber(count));
     button.append(badge);
     row.append(button);
-  });
-}
-
-function renderLegal() {
-  const grid = $("#legal-docs");
-  if (!grid) return;
-  grid.replaceChildren();
-  manifest.documents.forEach((doc) => {
-    const card = el("div", "legal-card");
-    card.append(el("h3", null, doc.displayName));
-    card.append(el("p", null, doc.attribution));
-    const license = el("p", "legal-license");
-    license.append(document.createTextNode("License: "));
-    const link = el("a", null, doc.license);
-    link.href = "https://creativecommons.org/licenses/by/4.0/legalcode";
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    license.append(link);
-    license.append(document.createTextNode(` · Publisher: ${doc.publisher}`));
-    card.append(license);
-    grid.append(card);
   });
 }
 
@@ -529,6 +507,14 @@ function renderEntry(entry, entryType) {
   copy.type = "button";
   copy.dataset.copyLink = "";
   badges.append(copy);
+  if (entryType === "creature") {
+    const rules = entry.doc === "srd-2014" ? "2014" : "2024";
+    const encounter = el("a", "chip", "Add to encounter");
+    encounter.href = `encounter.html?rules=${rules}&party=4&level=5&m=${encodeURIComponent(
+      entry.key
+    )}~1`;
+    badges.append(encounter);
+  }
   head.append(badges);
   fragment.append(head);
 

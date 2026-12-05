@@ -98,15 +98,46 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
 - `_headers` caches `/data/open5e/*` and `/data/audio-map.json` for an hour;
   `toolkit.html` and `toolkit.js` revalidate so a deploy is visible immediately.
 
+## Encounter builder
+
+`encounter.html`, `encounter.js`, and `encounter.css` build on the same snapshot
+and audio manifest as the toolkit.
+
+- Party size/level drive the 2024 XP budget (Low / Moderate / High) or the 2014
+  thresholds (Easy / Medium / Hard / Deadly) with the monster-count multiplier
+  and the under-3 / 6+ party adjustment.
+- Monster search reads `data/open5e/search.json`; statblocks read
+  `data/open5e/creatures.json`. No runtime API calls.
+- State lives in the URL (`?rules=2024&party=4&level=5&m=key~2,...`) and in
+  `localStorage` under `deathsaves-encounter-v1`. Switching rulesets remaps
+  monsters by name where both SRDs have them.
+- The summary panel recommends scenes and a stinger from
+  `data/audio-map.json`; chips preview the MP3s in place.
+- `Print` hides the builder and prints the summary plus statblocks.
+- `/encounter` is a 200 rewrite to `encounter.html` in `_redirects`.
+
+## Sources & Licenses
+
+`legal.js` fills the `#legal-docs` grid from `data/open5e/manifest.json`. Both
+the toolkit and the encounter builder include:
+
+- a `.section.toolkit-legal` block with the eyebrow, heading, and lede;
+- `<div class="legal-grid" id="legal-docs">`;
+- `<script src="legal.js" defer>`.
+
+Any new page that reads the SRD snapshot should include the same block and
+script. The cards carry the verbatim CC-BY-4.0 attribution; do not replace them
+with a one-line credit.
+
 ## Themes
 
 Every page carries a theme selector under the header navigation. There are ten
-palettes: Default (the original ember/gold scheme) plus the nine alignments,
-each mapped to an OpenColor hue:
+palettes: Default (orange + yellow) plus the nine alignments, each mapped to an
+OpenColor hue:
 
 | Theme | OpenColor hue |
 |---|---|
-| Default | ember / gold (original) |
+| Default | orange + yellow |
 | Lawful Good | teal |
 | Neutral Good | green |
 | Chaotic Good | lime |
@@ -120,8 +151,16 @@ each mapped to an OpenColor hue:
 - Palettes live in `styles.css` as `--accent`, `--highlight`, `--glow`, and
   `--viz-*` tokens on `[data-theme]` selectors. Body text is faintly tinted with
   the hue; secondary copy uses neutral OpenColor gray-5 (`#adb5bd`) on dark so
-  the page keeps its color mostly in the accents. The default palette keeps the
-  warm ember/gold values.
+  the page keeps its color mostly in the accents. The default palette uses
+  OpenColor orange-6 with a yellow-5 highlight.
+- Semantic colors are OpenColor families too. `styles.css` exposes
+  `--difficulty-*` tokens: low/easy is teal, moderate/medium is yellow,
+  high/hard is orange, deadly is red, and trivial is gray. Dark mode uses
+  shade-4/5; light mode uses shade-9, with the yellow and orange shades
+  darkened slightly to clear 4.5:1 on the light panels.
+- The near-black dark surfaces and hairlines are neutral derivatives of
+  OpenColor gray-9; the light-mode alignment accents are darkened shade-8/9
+  variants so every family keeps its text contrast.
 - `theme.js` runs in `<head>`, applies the saved theme before first paint,
   fills the native **Theme Alignment** dropdown (Default first), and stores the
   choice in `localStorage` under `deathsaves-theme`.

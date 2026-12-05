@@ -94,7 +94,8 @@ use the name in a way that implies endorsement.
 The audio is synthesized from oscillators and noise. There are no sample
 libraries, ML models, or third-party recordings in the signal path.
 
-The alignment themes use color values from [OpenColor](https://yeun.github.io/open-color/)
+The site's themes and semantic colors — including the encounter difficulty
+scale — use color values from [OpenColor](https://yeun.github.io/open-color/)
 by Daniel Eden, which is MIT licensed. Only palette values are used; no
 OpenColor code is bundled.
 

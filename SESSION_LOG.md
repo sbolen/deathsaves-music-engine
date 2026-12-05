@@ -201,6 +201,23 @@ CLI both use.
 - The deploy workflow runs `make toolkit-data` before upload and verifies the
   manifest has more than 3,000 entries.
 
+## Encounter builder
+
+- `site/encounter.html`, `site/encounter.js`, and `site/encounter.css`.
+- Party size and level drive the 2024 XP budget (Low / Moderate / High, SRD 5.2
+  p. 202) or the 2014 thresholds (Easy / Medium / Hard / Deadly) with the
+  monster-count multiplier and the under-3 / 6+ party adjustment.
+- Monster search uses the same search index; statblocks use
+  `site/data/open5e/creatures.json`. No runtime API calls.
+- State is in the URL (`?rules=2024&party=4&level=5&m=key~2,...`) and
+  `localStorage` (`deathsaves-encounter-v1`). Ruleset switches remap monsters by
+  name where both SRDs have them.
+- Suggestions come from `site/data/audio-map.json`; the summary previews scenes
+  and a stinger in place and links to `index.html?scene=<key>`.
+- Print hides the builder and prints the summary plus statblocks.
+- Both the toolkit and encounter pages render the full Sources & Licenses block
+  from `site/legal.js` and `site/data/open5e/manifest.json`.
+
 ## Cloudflare / deployment
 
 - Account: **Stephen Bolen**, account ID `747d59206e260d8cad71f0cbcc730464`.
@@ -324,6 +341,15 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   ruleset label to `search_meta` if it becomes confusing.
 - Toolkit: encounter builder, initiative/HP runner, and saved encounters are
   not built. See `TOOLKIT-ROADMAP.md`.
+- Encounter builder: all characters share one level. Mixed-level parties are a
+  later refinement.
+- Encounter builder: the 2024 rules only have Low / Moderate / High, so anything
+  at or below the Low budget reads Low. The 2014 builder shows Trivial below
+  Easy.
+- Encounter builder: the compact statblock renderer duplicates part of the
+  toolkit renderer. Extract a shared module if it grows again.
+- Encounter builder: scene suggestions are heuristic (creature type and
+  environment), not curated per encounter.
 
 ## Session log policy
 
@@ -707,3 +733,49 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   `toolkit.js` and `app.js`.
 - Pre-existing uncommitted 8-hour video scripts were left untouched. Not
   committed or deployed; owner approval still required before push.
+
+## 2026-12-05 — Encounter builder
+
+- Added `site/encounter.html`, `site/encounter.js`, and `site/encounter.css`.
+- 2024 difficulty uses the SRD 5.2 XP Budget per Character table (Low /
+  Moderate / High, p. 202). 2014 uses the DMG XP thresholds (Easy / Medium /
+  Hard / Deadly) with the monster-count multiplier and the under-3 / 6+ party
+  adjustment.
+- Party size and level, monster search over the same snapshot, quantity roster,
+  a difficulty meter, budget/threshold breakdown, URL share state, and
+  `localStorage` persistence.
+- Ruleset switches remap monsters by name where both SRDs have them. Monsters
+  without an equivalent are dropped and the party hint says so.
+- Scene and stinger suggestions are weighted by monster XP, so a dragon defines
+  the mix more than the owlbears beside it.
+- Compendium detail pages now link to `encounter.html?...&m=<key>~1`; encounter
+  statblocks link back to the full compendium entry.
+- Extracted the Sources & Licenses cards into `site/legal.js`; the encounter
+  page now has the same full block as the toolkit, and future SRD pages should
+  include it.
+- Added the `/encounter` 200 rewrite, no-cache headers for the page and script,
+  nav/footer links, and raised the deploy workflow timeout to 30 minutes.
+- Verified locally: 4 owlbears at 4×level 5 = 2,800 XP → Moderate (2024) and
+  5,600 adjusted → Deadly (2014); party of 6 with one owlbear = ×0.5; party of
+  2 with two owlbears = ×2; CR 0 bat falls back to 10 XP; level 17 budgets are
+  18,000 / 28,800 / 46,800; share URLs restore the roster; no console errors.
+- Compendium deploy: commit `a57b529`, Actions run `47561501849`.
+
+## 2026-12-05 — OpenColor palette pass
+
+- Added explicit OpenColor tokens to `styles.css` and moved the default theme
+  to the orange/yellow families: dark mode uses orange-6, orange-7, orange-5,
+  and yellow-5; light mode keeps the darkened orange-9/yellow-9 contrast
+  variants.
+- Replaced the custom encounter difficulty colors with OpenColor families:
+  low/easy teal, moderate/medium yellow, high/hard orange, deadly red, trivial
+  gray. Dark mode uses shade-4/5; light mode uses shade-9, with yellow and
+  orange darkened slightly to clear 4.5:1.
+- Replaced the custom `--blood`, `--track`, `--code-text`, and error colors, plus
+  the print grays, with OpenColor values. Updated the `support.js` and `app.js`
+  fallbacks to the new default accent.
+- Contrast check: dark difficulty shades are 6.1–11.9:1 on `#1c1c22`; light
+  difficulty shades are 4.75–7.96:1 on the light panel. The default accent
+  (`orange-6`) is 6.6:1 on dark and its light counterpart is 5.34:1.
+- Documented the mapping in `site/README.md`, `LICENSING.md`, and
+  `TOOLKIT-ROADMAP.md`.

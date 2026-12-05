@@ -8,7 +8,7 @@
   const WIDGET_SRC = "https://storage.ko-fi.com/cdn/widget/Widget_2.js";
   const KOFI_ID = "L0J32BPCCE";
   const LABEL = "Support me on Ko-fi";
-  const DEFAULT_ACCENT = "#d47a3f";
+  const DEFAULT_ACCENT = "#fd7e14"; /* OpenColor orange-6 */
   const slot = document.getElementById("kofi-support");
   if (!slot) return;
 
