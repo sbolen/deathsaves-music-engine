@@ -405,3 +405,113 @@ The verified 8-hour Wildspace ramped-only master is
 `renders/wildspace_8h/wildspace_8h_4k.mp4` (48.94 GB, 28,800.000 s, 864,000
 video packets, 1 s audio ramp). It was built from a 600 s loop (48 loops); no
 clean-loop/no-ramp master was written.
+
+---
+
+## 13. Elemental Air variant
+
+The Elemental Air video is a light, starless variant of the same pipeline:
+
+- `scripts/astral_8h/render_visual_loop.py --palette air` renders pale sky,
+  three procedural cloud layers, no stars, and a six-mood colour drift
+  (Dawn → Morning → Noon → Golden → Rose → Lavender).
+- `scripts/astral_8h/render_long_audio.py --scene elemental_air` renders the
+  existing `elemental_air` scene (B2 Lydian, chimes, gust pulse).
+- The watermark is built from the site's light-mode True Neutral token
+  `#1864ab`:
+  `scripts/astral_8h/assets/watermark_4k_true_neutral.png`.
+- `scripts/air_8h/contact_sheet.py` renders the 12-sample concept sheet.
+- `scripts/air_8h/finalize.sh` builds the ramped-only 8-hour master from the
+  600 s loop (48 loops), plus a 5-minute preview and poster.
+- `scripts/air_8h/README.md` has the full command sequence and seam rules.
+
+**Seam rule for the Air clouds:** each layer must traverse a whole number of
+texture tiles per loop. The current loop uses far 1×1, mid 2×1, and cirrus 3×1
+tiles. Fractional speeds leave the far/cirrus layers at a different offset and
+produce a visible 600 s jump.
+
+The current Air outputs live in `renders/elemental_air_8h/`:
+`visual_loop_4k.mp4`, `mix.flac`, `elemental_air_8h_4k.mp4`, the 5-minute
+preview, poster, contact sheet, and checksums.
+
+---
+
+## 14. Elemental Earth variant
+
+The Earth video is an orbital-pass variant of the same pipeline:
+
+- `scripts/astral_8h/render_visual_loop.py --palette earth` renders an
+  off-frame blue-green planet with ocean/land/coast, warm deserts, ridged
+  mountains with small snow caps, sparse clouds, a cyan atmosphere rim, and a
+  faint star field.
+- `scripts/astral_8h/render_long_audio.py --scene elemental_earth` renders the
+  existing `elemental_earth` scene (A1 Phrygian, stone tremors, sub-bass).
+- The watermark is the standard white `watermark_4k.png`.
+- `scripts/air_8h/contact_sheet.py --palette earth` renders the 12-sample
+  concept sheet and Earth mood/palette strip.
+- `scripts/earth_8h/finalize.sh` builds the ramped-only 8-hour master from the
+  600 s loop (48 loops), plus a 5-minute preview and poster.
+- `scripts/earth_8h/README.md` has the full command sequence and seam rules.
+
+**Seam rule:** the surface traverses 1 whole texture tile per loop; clouds
+traverse 2. Do not use fractional speeds. The visual seam check is 0.578 vs
+0.157–0.219 interior frame steps.
+
+The verified Earth master is
+`renders/elemental_earth_8h/elemental_earth_8h_4k.mp4`: **38.26 GB**,
+28,800.000 s, 864,000 video packets, 1 s audio ramp. SHA-256:
+`fed83e5b2582e102372d4c16692b58ff0ceab34139481a21e1dfedc4c6b5458e`.
+
+---
+
+## 15. Elemental Fire variant
+
+The Fire video is a molten-lava variant of the same pipeline:
+
+- `scripts/astral_8h/render_visual_loop.py --palette fire` renders a lava sea,
+  volcanic ridge, cooled crust plates, glowing cracks, open flames, ash
+  embers, and an ash sky.
+- `scripts/astral_8h/render_long_audio.py --scene elemental_fire` renders the
+  existing `elemental_fire` scene.
+- The watermark is the standard white `watermark_4k.png`.
+- `scripts/air_8h/contact_sheet.py --palette fire` renders the Fire concept
+  sheet and Ember/Magma/Furnace/Ash palette strip.
+- `scripts/fire_8h/finalize.sh` builds the ramped-only 8-hour master from the
+  600 s loop (48 loops), plus a 5-minute preview and poster.
+- `scripts/fire_8h/README.md` has the full command sequence and seam rules.
+
+**Seam rule:** lava/smoke/flame textures use whole tile traversals; crust and
+the second flame layer use 2 tiles; flame sprites flicker on integer-cycle
+sines. The visual seam check is 1.482 vs 0.852–1.025 interior frame steps.
+
+The verified Fire master is
+`renders/elemental_fire_8h/elemental_fire_8h_4k.mp4`: **86.94 GB**,
+28,800.000 s, 864,000 video packets, 1 s audio ramp. SHA-256:
+`5d200aeb4233a1d01ca62a47b7c17ada2c9ce915c1243a908e243feb67ea4f85`.
+
+---
+
+## 16. Elemental Water variant
+
+The Water video is a vast-ocean variant of the same pipeline:
+
+- `scripts/astral_8h/render_visual_loop.py --palette water` renders a moonlit
+  ocean with horizontal swells, whitecaps, a low moon, a broken moon path,
+  stars, drifting clouds, and a soft hazy horizon.
+- `scripts/astral_8h/render_long_audio.py --scene elemental_water` renders the
+  existing `elemental_water` scene.
+- The watermark is the standard white `watermark_4k.png`.
+- `scripts/air_8h/contact_sheet.py --palette water` renders the Water concept
+  sheet and Deep Blue/Teal/Aquamarine/Moonlit palette strip.
+- `scripts/water_8h/finalize.sh` builds the ramped-only 8-hour master from the
+  600 s loop (48 loops), plus a 5-minute preview and poster.
+- `scripts/water_8h/README.md` has the full command sequence and seam rules.
+
+**Seam rule:** the swell moves 1×1 tiles per loop, the fine swell 2×2, and
+clouds 1 tile across. The moon/star field is static. The visual seam check is
+0.576 vs 0.094–0.114 interior frame steps.
+
+The verified Water master is
+`renders/elemental_water_8h/elemental_water_8h_4k.mp4`: **51.79 GB**,
+28,800.000 s, 864,000 video packets, 1 s audio ramp. SHA-256:
+`ae97eca731cdfade36d70b5bc45a160e1e379c73e179ae9bdbd63e4117823f23`.

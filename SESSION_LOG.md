@@ -779,3 +779,24 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   (`orange-6`) is 6.6:1 on dark and its light counterpart is 5.34:1.
 - Documented the mapping in `site/README.md`, `LICENSING.md`, and
   `TOOLKIT-ROADMAP.md`.
+
+## 2026-12-05 — Elemental Water 8-hour video
+
+- Added the `water` mode to `scripts/astral_8h/render_visual_loop.py`: vast
+  ocean, horizontal swells, whitecaps, hazy horizon, low moon, broken moon
+  path, stars, and drifting clouds.
+- Extended `scripts/air_8h/contact_sheet.py` with the Water palette/mood strip;
+  Water uses the white watermark.
+- Added `scripts/water_8h/finalize.sh` and `scripts/water_8h/README.md`.
+- Rendered the `elemental_water` audio bed for 8 h at seed 11: `mix.flac`,
+  28,800.000 s, 1.1 GB, mix RMS −19.9 dBFS. Audio seam ratios 0.81 / 0.92.
+- Rendered the 600 s 4K Water loop in 277 min. Seam difference 0.576 vs
+  0.094–0.114 interior frame steps.
+- Final master: `renders/elemental_water_8h/elemental_water_8h_4k.mp4`,
+  51.79 GB, 28,800.000 s, 864,000 video packets, 3840×2160 / 30 fps,
+  H.264 / BT.709, AAC 274 kb/s. `verify.py` result: PASS.
+- Wrote the 5-minute preview (579 MB) and 4K poster. SHA-256 values are in
+  `renders/elemental_water_8h/SHA256SUMS`; the master is
+  `ae97eca731cdfade36d70b5bc45a160e1e379c73e179ae9bdbd63e4117823f23`.
+- Added the Water variant to `8-HOUR-VIDEO.md` §16. No site code or deployment
+  changes in this pass.
