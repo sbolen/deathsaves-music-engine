@@ -2,8 +2,6 @@
 # project for this to apply; if you prefer www, reverse these two hosts.
 https://www.deathsaves.rip/* https://deathsaves.rip/:splat 301!
 
-# Pretty URL for the toolkit. Hash routes (#/creature/key) do the rest.
-/toolkit /toolkit.html 200
-
-# Encounter builder.
-/encounter /encounter.html 200
+# Cloudflare Pages already rewrites /page.html to /page. Do not add
+# /toolkit or /encounter rewrites here: they conflict with that automatic
+# redirect and produce a self-redirect loop.

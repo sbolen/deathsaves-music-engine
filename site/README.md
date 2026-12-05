@@ -25,23 +25,46 @@ The script deletes the WAV intermediates so the folder stays around 11 MB. For
 VTT delivery, render WAV stems with the engine instead; the MP3s here are a
 preview, not the master.
 
-## Run locally
+## Assemble the pages
 
-Fetch and Web Audio need HTTP, not `file://`:
+`site/` is the source, but the four pages share a header and footer. Those live
+in `site/_partials/` and are inlined at build time:
 
 ```
-python3 -m http.server -d site 8000
+make html          # python3 scripts/build_site.py
+```
+
+The script copies `site/` (including the generated `audio/` and `data/` folders)
+to `dist/`, replaces the `<!-- @include header ... -->` and
+`<!-- @include footer -->` comments, and adds the current-page state. The
+navigation config is in `scripts/build_site.py`, so adding a tool to the Toolkit
+hub is a one-line change.
+
+`make dist` runs the full pipeline in order: audio, SRD data, then the page
+assembly. `make deploy` builds `dist/` and deploys it.
+
+## Run locally
+
+Fetch and Web Audio need HTTP, not `file://`. Serve the assembled output:
+
+```
+make html
+python3 -m http.server -d dist 8000
 # open http://localhost:8000/
 ```
 
+If you are only editing the SRD data or audio, `site/` still has the raw source
+pages, but they contain the include comments until `make html` runs.
+
 ## Deploy
 
-`site/` is static, so any static host works. For Cloudflare Pages, see
+`dist/` is static, so any static host works. For Cloudflare Pages, see
 `../DEPLOY.md` and `../.github/workflows/deploy-pages.yml`. The short version:
 
 - create a Pages project named `deathsaves` (or change `wrangler.toml`);
 - add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets;
-- push to `main`; the workflow builds `audio/` and deploys `site/`;
+- push to `main`; the workflow builds `audio/` and `data/`, runs `make html`,
+  and deploys `dist/`;
 - attach `deathsaves.rip` as a custom domain in the Pages project.
 
 `_headers` sets a one-hour audio cache and no-cache manifests. `_redirects`
@@ -72,9 +95,43 @@ re-running the build is enough to update the track list.
   down and stops when nothing is playing.
 - **About** — `about.html` is a separate static page. It explains what a scene
   is, how to use the stems and stingers, how the engine and site were built, and
-  how to follow development on GitHub. The header links to it with a separated
-  outline pill so it reads as project information rather than another player
-  section.
+  how to follow development on GitHub.
+
+## Navigation
+
+The header has two hubs plus About: **Audio**, **Toolkit**, and **About**. Each
+hub gets a second-row nav for its own pages:
+
+- Audio → Scenes, Stems, Stingers (in-page anchors; `nav.js` marks the section
+  on screen).
+- Toolkit → Compendium, Encounter Builder, and a disabled Table Runner entry
+  that is ready for the next slice.
+
+The header, footer, and theme bar are `site/_partials/header.html` and
+`site/_partials/footer.html`. `scripts/build_site.py` inlines them and adds
+`aria-current` from the include's `section` and `page` attributes. Add a tool by
+adding one entry to `SECTIONS` in that script; do not copy the header into a
+page. `nav.js` handles the small-screen disclosure and the Audio scroll-spy; the
+nav stays visible without JavaScript.
+
+## Mini player
+
+`mini-player.js` injects one `<audio>`-backed player at the bottom-right of
+`toolkit.html` and `encounter.html`. Clicking an audio suggestion loads it there
+and animates the chip's play dot. Scenes loop; stingers do not.
+
+Playback state is written to `sessionStorage` under `deathsaves-mini-player`
+(on `timeupdate` every 1.5 s, and on `pagehide`). When you move between the
+Compendium and the Encounter Builder in the same tab, the player restores the
+track at its previous position. A scene tries to resume immediately; if the
+browser blocks a gesture-less `play()`, it lands paused with the play button
+ready. Stingers restore paused at the start. Volume persists in `localStorage`
+(`deathsaves-mini-volume`). The player exposes Media Session metadata and
+play/pause handlers where available.
+
+The mini player is intentionally only on the two toolkit pages; the home page
+keeps its full player bar. The "Open full player" link carries the scene key to
+`index.html?scene=<key>`.
 
 ## Toolkit
 
@@ -91,8 +148,9 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
 - The page loads the manifest and search index once, then one resource file per
   type on demand. Hash routes (`#/creature/srd-2024_aboleth`) are shareable and
   work with the `/toolkit` rewrite in `_redirects`.
-- Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in place;
-  the full player opens from the home page with `?scene=<key>`.
+- Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in the
+  persistent mini player; the full player opens from the home page with
+  `?scene=<key>`.
 - The legal section renders the CC-BY-4.0 attribution from the manifest. Do not
   add OGL-only content without the corresponding notices.
 - `_headers` caches `/data/open5e/*` and `/data/audio-map.json` for an hour;
@@ -112,7 +170,7 @@ and audio manifest as the toolkit.
   `localStorage` under `deathsaves-encounter-v1`. Switching rulesets remaps
   monsters by name where both SRDs have them.
 - The summary panel recommends scenes and a stinger from
-  `data/audio-map.json`; chips preview the MP3s in place.
+  `data/audio-map.json`; chips preview them in the persistent mini player.
 - `Print` hides the builder and prints the summary plus statblocks.
 - `/encounter` is a 200 rewrite to `encounter.html` in `_redirects`.
 
@@ -158,6 +216,15 @@ OpenColor hue:
   high/hard is orange, deadly is red, and trivial is gray. Dark mode uses
   shade-4/5; light mode uses shade-9, with the yellow and orange shades
   darkened slightly to clear 4.5:1 on the light panels.
+
+| Difficulty | Family | Dark | Light |
+|---|---|---|---|
+| Low / Easy | teal | teal-4 `#38d9a9` (9.4:1) | teal-9 `#087f5b` (4.9:1) |
+| Moderate / Medium | yellow | yellow-4 `#ffd43b` (11.9:1) | yellow-9 darkened `#a85f00` (4.8:1) |
+| High / Hard | orange | orange-4 `#ffa94d` (8.9:1) | orange-9 darkened `#c3410e` (5.0:1) |
+| Deadly | red | red-4 `#ff6b6b` (6.1:1) | red-9 `#c92a2a` (5.3:1) |
+| Trivial | gray | gray-5 `#adb5bd` (8.2:1) | gray-7 `#495057` (8.0:1) |
+
 - The near-black dark surfaces and hairlines are neutral derivatives of
   OpenColor gray-9; the light-mode alignment accents are darkened shade-8/9
   variants so every family keeps its text contrast.
@@ -200,9 +267,9 @@ OpenColor hue:
 - The stem crossfader is a demo: MP3 decoder padding can introduce a few
   milliseconds at the loop point. The engine's WAV/FLAC stems are the ones to
   use in a VTT.
-- `styles.css` is linked with a `?v=` query. Cloudflare serves the bare file from
-  a four-hour edge cache despite `_headers`, so bump the version on both pages
-  whenever the stylesheet changes.
+- `styles.css` and `toolkit.css` are linked with a `?v=` query. Cloudflare serves
+  the bare file from a four-hour edge cache despite `_headers`, so bump the
+  version on all four pages whenever either stylesheet changes.
 - The page works without JavaScript for reading, but not for playback.
 - The footer YouTube link uses the Simple Icons YouTube mark (CC0) and tints it
   with the active alignment color.

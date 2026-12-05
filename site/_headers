@@ -28,6 +28,12 @@
 /support.js
   Cache-Control: no-cache
 
+/nav.js
+  Cache-Control: no-cache
+
+/mini-player.js
+  Cache-Control: no-cache
+
 /styles.css
   Cache-Control: public, max-age=3600
 
@@ -46,6 +52,18 @@
   X-Frame-Options: DENY
 
 /toolkit.html
+  Cache-Control: no-cache
+
+/toolkit
+  Cache-Control: no-cache
+
+/encounter.html
+  Cache-Control: no-cache
+
+/encounter
+  Cache-Control: no-cache
+
+/about
   Cache-Control: no-cache
 
 /toolkit.js
