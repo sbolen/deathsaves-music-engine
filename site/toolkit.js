@@ -7,6 +7,10 @@
 const DATA = "data/open5e/";
 const AUDIO = "audio/";
 
+/* Results load in small pages so the list stays bounded and every entry in a
+   source is reachable. Thirty rows is roughly two screens of the results panel. */
+const PAGE_SIZE = 30;
+
 const TYPES = [
   { id: "all", label: "Everything", entry: null },
   { id: "creatures", label: "Monsters", entry: "creature" },
@@ -83,6 +87,7 @@ const state = {
   doc: "srd-2024",
   q: "",
   selected: null,
+  visible: PAGE_SIZE,
 };
 
 let manifest = null;
@@ -285,11 +290,58 @@ async function init() {
     renderSourceSelect();
     renderTypeChips();
     bindEvents();
+    resetDetail();
     applyHash();
     renderResults();
+    syncToolkitDock();
+    watchToolkitDock();
   } catch (error) {
     showDataError(error);
   }
+}
+
+/* The desktop layout docks the controls to the top and sizes the panes to the
+   rest of the viewport. Measure the controls so chips that wrap still fit. */
+function syncToolkitDock() {
+  const shell = $(".toolkit-shell");
+  const controls = $(".toolkit-controls");
+  if (!shell || !controls) return;
+  const height = Math.ceil(controls.getBoundingClientRect().height);
+  shell.style.setProperty("--toolkit-dock", `${height}px`);
+}
+
+function syncToolkitPinned() {
+  const controls = $(".toolkit-controls");
+  if (!controls) return;
+  const desktop = window.matchMedia("(min-width: 961px)").matches;
+  controls.classList.toggle(
+    "is-pinned",
+    desktop && controls.getBoundingClientRect().top <= 1
+  );
+}
+
+function watchToolkitDock() {
+  const controls = $(".toolkit-controls");
+  if (controls && "ResizeObserver" in window) {
+    new ResizeObserver(syncToolkitDock).observe(controls);
+  }
+  window.addEventListener("resize", () => {
+    syncToolkitDock();
+    syncToolkitPinned();
+  });
+  let frame = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        syncToolkitPinned();
+      });
+    },
+    { passive: true }
+  );
+  syncToolkitPinned();
 }
 
 function showDataError(error) {
@@ -370,6 +422,51 @@ function renderTypeChips() {
 
 /* ---------------------------------------------------------------- results */
 
+function entryRow(row, selected) {
+  const button = el("button", "result-row");
+  button.type = "button";
+  button.dataset.key = row.key;
+  button.dataset.entryType = row.type;
+  const isSelected =
+    selected && selected.key === row.key && selected.entryType === row.type;
+  if (isSelected) button.setAttribute("aria-current", "true");
+  button.append(el("span", "result-name", row.name));
+  button.append(el("span", "result-meta", row.meta || KIND[row.type] || ""));
+  button.append(el("span", "result-doc", docShort(row.doc)));
+  return button;
+}
+
+function appendRows(container, rows, start, end, selected, before) {
+  const fragment = document.createDocumentFragment();
+  for (let index = start; index < end; index += 1) {
+    fragment.append(entryRow(rows[index], selected));
+  }
+  if (before) {
+    container.insertBefore(fragment, before);
+  } else {
+    container.append(fragment);
+  }
+}
+
+/* Update only the selected row so opening an entry keeps keyboard focus and
+   the list's scroll position. */
+function markSelectedRow() {
+  const container = $("#results");
+  if (!container) return;
+  container
+    .querySelectorAll(".result-row[aria-current]")
+    .forEach((row) => row.removeAttribute("aria-current"));
+  if (!state.selected) return;
+  const selected = state.selected;
+  const row = Array.from(container.querySelectorAll(".result-row")).find(
+    (item) =>
+      item.dataset.key === selected.key && item.dataset.entryType === selected.entryType
+  );
+  if (!row) return;
+  row.setAttribute("aria-current", "true");
+  row.scrollIntoView({ block: "nearest" });
+}
+
 function renderResults() {
   const container = $("#results");
   if (!container || !manifest) return;
@@ -377,33 +474,79 @@ function renderResults() {
   const rows = ranked(currentRows(), query);
   const selected = state.selected;
   container.replaceChildren();
+  updateCount(rows.length, query);
 
   if (!rows.length) {
     container.append(
       el("div", "result-empty", query ? "No entries match that search." : "No entries in this source.")
     );
-    updateCount(0, query);
     return;
   }
 
-  const limit = 400;
-  rows.slice(0, limit).forEach((row) => {
-    const button = el("button", "result-row");
-    button.type = "button";
-    button.dataset.key = row.key;
-    button.dataset.entryType = row.type;
-    const isSelected =
-      selected && selected.key === row.key && selected.entryType === row.type;
-    button.setAttribute("aria-selected", String(Boolean(isSelected)));
-    button.append(el("span", "result-name", row.name));
-    button.append(el("span", "result-meta", row.meta || KIND[row.type] || ""));
-    button.append(el("span", "result-doc", docShort(row.doc)));
-    container.append(button);
-  });
+  const shown = Math.min(state.visible, rows.length);
+  appendRows(container, rows, 0, shown, selected);
+  renderResultsFooter(container, rows.length, shown);
 
-  updateCount(rows.length, query, limit);
-  const active = container.querySelector('[aria-selected="true"]');
+  const active = container.querySelector('[aria-current="true"]');
   if (active) active.scrollIntoView({ block: "nearest" });
+}
+
+function renderResultsFooter(container, total, shown) {
+  if (total <= PAGE_SIZE) return;
+  const footer = el("div", "results-footer");
+  const progress = el(
+    "p",
+    "results-progress",
+    `${formatNumber(shown)} of ${formatNumber(total)} shown`
+  );
+  progress.setAttribute("aria-live", "polite");
+  footer.append(progress);
+  if (shown < total) {
+    const button = el("button", "chip results-more");
+    button.type = "button";
+    button.dataset.more = "";
+    button.textContent = `Show ${formatNumber(Math.min(PAGE_SIZE, total - shown))} more`;
+    footer.append(button);
+  } else {
+    footer.append(el("span", "results-end", "End of list"));
+  }
+  container.append(footer);
+}
+
+function updateResultsFooter(container, total) {
+  const footer = container.querySelector(".results-footer");
+  if (!footer) return;
+  const shown = Math.min(state.visible, total);
+  const progress = footer.querySelector(".results-progress");
+  if (progress) progress.textContent = `${formatNumber(shown)} of ${formatNumber(total)} shown`;
+  const button = footer.querySelector("[data-more]");
+  if (!button) return;
+  if (shown >= total) {
+    button.remove();
+    footer.append(el("span", "results-end", "End of list"));
+    footer.tabIndex = -1;
+    footer.focus({ preventScroll: true });
+  } else {
+    button.textContent = `Show ${formatNumber(Math.min(PAGE_SIZE, total - shown))} more`;
+  }
+}
+
+function showMoreResults() {
+  const container = $("#results");
+  if (!container) return;
+  const rows = ranked(currentRows(), state.q.trim());
+  const start = Math.min(state.visible, rows.length);
+  if (start >= rows.length) return;
+  state.visible = Math.min(state.visible + PAGE_SIZE, rows.length);
+  const footer = container.querySelector(".results-footer");
+  appendRows(container, rows, start, state.visible, state.selected, footer);
+  updateResultsFooter(container, rows.length);
+}
+
+function resetResultsPosition() {
+  state.visible = PAGE_SIZE;
+  const container = $("#results");
+  if (container) container.scrollTop = 0;
 }
 
 function docShort(doc) {
@@ -412,14 +555,13 @@ function docShort(doc) {
   return match ? match[1] : label;
 }
 
-function updateCount(total, query, limit) {
+function updateCount(total, query) {
   const node = $("#result-count");
   if (!node) return;
   const type = TYPES.find((item) => item.id === state.typeId);
   const noun = state.typeId === "all" ? "entries" : (type ? type.label : "entries").toLowerCase();
   let text = `${formatNumber(total)} ${noun}`;
   if (query) text += ` for “${query}”`;
-  if (limit && total > limit) text += ` · showing first ${formatNumber(limit)}`;
   text += ` · ${state.doc === "all" ? "all sources" : docLabel(state.doc)}`;
   node.textContent = text;
 }
@@ -438,7 +580,7 @@ async function openEntry(entryType, key, { push = true } = {}) {
   if (push) {
     history.pushState({}, "", `#/${entryType}/${encodeURIComponent(key)}`);
   }
-  renderResults();
+  markSelectedRow();
 
   const detail = $("#detail");
   if (!detail) return;
@@ -452,7 +594,9 @@ async function openEntry(entryType, key, { push = true } = {}) {
         el("div", "detail-error", "That entry is not in the local snapshot. The source may have changed; re-run the sync.")
       );
       return;
-    }    detail.replaceChildren(renderEntry(entry, entryType));
+    }
+    detail.replaceChildren(renderEntry(entry, entryType));
+    detail.scrollTop = 0;
     const copy = detail.querySelector("[data-copy-link]");
     if (copy) {
       copy.addEventListener("click", async () => {
@@ -1018,6 +1162,7 @@ function bindEvents() {
   if (input) {
     input.addEventListener("input", () => {
       state.q = input.value;
+      resetResultsPosition();
       renderResults();
     });
   }
@@ -1030,6 +1175,7 @@ function bindEvents() {
       state.typeId = button.dataset.typeId;
       state.selected = null;
       history.replaceState({}, "", location.pathname + location.search);
+      resetResultsPosition();
       renderTypeChips();
       renderResults();
       resetDetail();
@@ -1042,6 +1188,7 @@ function bindEvents() {
       state.doc = source.value;
       state.selected = null;
       history.replaceState({}, "", location.pathname + location.search);
+      resetResultsPosition();
       renderTypeChips();
       renderResults();
       resetDetail();
@@ -1051,9 +1198,33 @@ function bindEvents() {
   const results = $("#results");
   if (results) {
     results.addEventListener("click", (event) => {
+      if (event.target.closest("[data-more]")) {
+        showMoreResults();
+        return;
+      }
       const row = event.target.closest("[data-key]");
       if (!row) return;
       openEntry(row.dataset.entryType, row.dataset.key);
+    });
+  }
+
+  const detail = $("#detail");
+  if (detail) {
+    detail.addEventListener("click", (event) => {
+      const example = event.target.closest("[data-example]");
+      if (!example) return;
+      const term = example.dataset.example;
+      if (input) {
+        input.value = term;
+        input.focus();
+      }
+      state.q = term;
+      state.typeId = "all";
+      state.selected = null;
+      history.replaceState({}, "", location.pathname + location.search);
+      resetResultsPosition();
+      renderTypeChips();
+      renderResults();
     });
   }
 
@@ -1071,6 +1242,7 @@ function bindEvents() {
     } else if (event.key === "Escape" && target === input) {
       input.value = "";
       state.q = "";
+      resetResultsPosition();
       renderResults();
       input.blur();
     }
@@ -1083,13 +1255,30 @@ function bindEvents() {
 function resetDetail() {
   const detail = $("#detail");
   if (!detail) return;
+  detail.replaceChildren(emptyState());
+}
+
+function emptyState() {
   const empty = el("div", "empty-state");
   empty.append(el("p", "eyebrow", "Start here"));
   empty.append(el("h2", null, "Pick a monster, spell, or rule."));
   empty.append(
-    el("p", null, "Results appear as you type. Use / to focus the search from anywhere on the page.")
+    el(
+      "p",
+      null,
+      "Results appear as you type. Use / to focus the search from anywhere on the page."
+    )
   );
-  detail.replaceChildren(empty);
+  const examples = el("div", "empty-examples");
+  examples.append(el("span", "empty-examples-label", "Try"));
+  ["dragon", "fireball", "grapple", "bag of holding"].forEach((term) => {
+    const button = el("button", "chip", term);
+    button.type = "button";
+    button.dataset.example = term;
+    examples.append(button);
+  });
+  empty.append(examples);
+  return empty;
 }
 
 /* ------------------------------------------------------------------ router */
@@ -1099,7 +1288,7 @@ function applyHash() {
   if (!match) {
     if (state.selected) {
       state.selected = null;
-      renderResults();
+      markSelectedRow();
       resetDetail();
     }
     return;

@@ -149,6 +149,10 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
   type on demand. Hash routes (`#/creature/srd-2024_aboleth`) are shareable and
   work with Cloudflare Pages' automatic `.html` → clean-URL rewrite
   (`/toolkit`).
+- Results render 30 at a time. The footer reports how many are showing and
+  offers **Show more**, so a large source never becomes one endless scroll. On
+  desktop the search and filters dock to the top of the viewport and the results
+  and detail panes fill the screen beneath them.
 - Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in the
   persistent mini player; the full player opens from the home page with
   `?scene=<key>`.

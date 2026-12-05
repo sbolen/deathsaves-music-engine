@@ -15,7 +15,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-05f">
-  <link rel="stylesheet" href="toolkit.css?v=2026-12-05e">
+  <link rel="stylesheet" href="toolkit.css?v=2026-12-05h">
 </head>
 <body>
   <!-- @include header section="toolkit" page="compendium" -->
@@ -23,7 +23,6 @@
   <main id="main">
     <section class="toolkit-hero">
       <div>
-        <p class="eyebrow">The Compendium</p>
         <h1>Rules at the table.<br><em>Sound to match.</em></h1>
         <p class="lede">
           Search the 5e System Reference Document — monsters, spells, magic
@@ -41,22 +40,19 @@
 
     <section class="toolkit-shell" aria-label="Compendium">
       <div class="toolkit-controls">
-        <div class="toolkit-search">
-          <span class="toolkit-search-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="11" cy="11" r="6.5"/>
-              <path d="m16 16 4 4"/>
-            </svg>
-          </span>
-          <label class="sr-only" for="toolkit-search">Search the compendium</label>
-          <input id="toolkit-search" type="search" placeholder="Search monsters, spells, items, rules…" autocomplete="off" spellcheck="false">
-          <kbd class="toolkit-kbd" aria-hidden="true">/</kbd>
-        </div>
-
-        <div class="toolkit-filterbar">
-          <div class="chip-row" id="type-chips" role="group" aria-label="Content type">
-            <p class="muted">Loading…</p>
+        <div class="toolkit-searchrow">
+          <div class="toolkit-search">
+            <span class="toolkit-search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="6.5"/>
+                <path d="m16 16 4 4"/>
+              </svg>
+            </span>
+            <label class="sr-only" for="toolkit-search">Search the compendium</label>
+            <input id="toolkit-search" type="search" placeholder="Search monsters, spells, items, rules…" autocomplete="off" spellcheck="false">
+            <kbd class="toolkit-kbd" aria-hidden="true">/</kbd>
           </div>
+
           <label class="source-select">
             <span>Source</span>
             <select id="source-select" autocomplete="off">
@@ -65,16 +61,31 @@
           </label>
         </div>
 
+        <div class="toolkit-filterbar">
+          <div class="chip-row" id="type-chips" role="group" aria-label="Content type">
+            <p class="muted">Loading…</p>
+          </div>
+        </div>
+
         <p class="result-count" id="result-count" aria-live="polite">Loading the compendium…</p>
       </div>
 
       <div class="toolkit-layout">
-        <div class="toolkit-results" id="results" aria-label="Search results"></div>
+        <div class="toolkit-results" id="results" aria-label="Search results">
+          <div class="result-empty">Loading entries…</div>
+        </div>
         <article class="toolkit-detail" id="detail" aria-live="polite">
           <div class="empty-state">
             <p class="eyebrow">Start here</p>
             <h2>Pick a monster, spell, or rule.</h2>
             <p>Results appear as you type. Use <kbd>/</kbd> to focus the search from anywhere on the page.</p>
+            <div class="empty-examples">
+              <span class="empty-examples-label">Try</span>
+              <button class="chip" type="button" data-example="dragon">dragon</button>
+              <button class="chip" type="button" data-example="fireball">fireball</button>
+              <button class="chip" type="button" data-example="grapple">grapple</button>
+              <button class="chip" type="button" data-example="bag of holding">bag of holding</button>
+            </div>
           </div>
         </article>
       </div>
@@ -82,7 +93,6 @@
 
     <section class="section toolkit-legal" id="legal">
       <div class="section-head">
-        <p class="eyebrow">Sources &amp; licenses</p>
         <h2>Open content, credited.</h2>
         <p class="section-lede">
           This compendium is a static snapshot of openly licensed material
@@ -106,7 +116,7 @@
 
   <script src="nav.js?v=2026-12-05a" defer></script>
   <script src="mini-player.js?v=2026-12-05a" defer></script>
-  <script src="toolkit.js?v=2026-12-05d" defer></script>
+  <script src="toolkit.js?v=2026-12-05f" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="support.js?v=2026-12-03a" defer></script>
 </body>
