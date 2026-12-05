@@ -28,6 +28,8 @@
   ];
   const ids = new Set(THEMES.map((theme) => theme.id));
   const root = document.documentElement;
+  // Lets CSS collapse the nav on small screens only when JS can open it again.
+  root.classList.add("js");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let modeTransitioning = false;
   let modeToken = 0;

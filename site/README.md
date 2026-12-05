@@ -1,7 +1,8 @@
 # DeathSaves.rip — static player
 
-Plain HTML, CSS, and JavaScript. No framework, no build step for the page
-itself. The engine generates the audio; this folder presents it.
+Plain HTML, CSS, and JavaScript. No framework, but the shared header and footer
+are inlined by `scripts/build_site.py` before deploy. The engine generates the
+audio; this folder presents it.
 
 ## Build the audio
 
@@ -123,11 +124,11 @@ and animates the chip's play dot. Scenes loop; stingers do not.
 Playback state is written to `sessionStorage` under `deathsaves-mini-player`
 (on `timeupdate` every 1.5 s, and on `pagehide`). When you move between the
 Compendium and the Encounter Builder in the same tab, the player restores the
-track at its previous position. A scene tries to resume immediately; if the
-browser blocks a gesture-less `play()`, it lands paused with the play button
-ready. Stingers restore paused at the start. Volume persists in `localStorage`
-(`deathsaves-mini-volume`). The player exposes Media Session metadata and
-play/pause handlers where available.
+track at its previous position. A scene auto-resumes only if the saved state is
+less than two minutes old; if the browser blocks a gesture-less `play()`, it
+lands paused with the play button ready. Stingers restore paused at the start.
+Volume persists in `localStorage` (`deathsaves-mini-volume`). The player exposes
+Media Session metadata and play/pause handlers where available.
 
 The mini player is intentionally only on the two toolkit pages; the home page
 keeps its full player bar. The "Open full player" link carries the scene key to

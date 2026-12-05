@@ -128,8 +128,6 @@ let creatures = [];
 let byKey = new Map();
 let audioMap = null;
 let audioManifest = null;
-let previewAudio = null;
-let previewButton = null;
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -799,6 +797,9 @@ function renderAudio() {
     const button = el("button", "audio-link");
     button.type = "button";
     button.dataset.preview = `${AUDIO}${scene.mix}`;
+    button.dataset.title = titleCase(scene.name);
+    button.dataset.kind = "scene";
+    button.dataset.key = scene.name;
     button.append(el("span", "play-dot"));
     button.append(document.createTextNode(titleCase(scene.name)));
     button.title = scene.description || "";
@@ -809,6 +810,9 @@ function renderAudio() {
     const button = el("button", "audio-link");
     button.type = "button";
     button.dataset.preview = `${AUDIO}stingers/${stinger.file_mp3}`;
+    button.dataset.title = stinger.event || titleCase(stinger.name);
+    button.dataset.kind = "stinger";
+    button.dataset.key = stinger.name;
     button.append(el("span", "play-dot"));
     button.append(document.createTextNode(`Stinger: ${stinger.event || titleCase(stinger.name)}`));
     button.title = stinger.description || "";
@@ -822,37 +826,19 @@ function renderAudio() {
     box.append(link);
   }
   box.append(
-    el("p", "audio-suggest-note", "Previews play here; the full scene has the stem mixer.")
+    el(
+      "p",
+      "audio-suggest-note",
+      "Plays in the mini player and keeps going as you browse. The full scene has the stem mixer."
+    )
   );
   container.append(box);
 
   container.querySelectorAll("[data-preview]").forEach((button) => {
-    button.addEventListener("click", () => preview(button.dataset.preview, button));
+    button.addEventListener("click", () => {
+      if (window.MiniPlayer) window.MiniPlayer.toggleFromButton(button);
+    });
   });
-}
-
-function preview(src, button) {
-  if (previewAudio && previewAudio.dataset.src === src && !previewAudio.paused) {
-    previewAudio.pause();
-    button.dataset.playing = "false";
-    previewButton = null;
-    return;
-  }
-  if (previewAudio) previewAudio.pause();
-  if (previewButton && previewButton !== button) {
-    previewButton.dataset.playing = "false";
-  }
-  previewAudio = new Audio(src);
-  previewAudio.dataset.src = src;
-  previewAudio.addEventListener("ended", () => {
-    button.dataset.playing = "false";
-    if (previewButton === button) previewButton = null;
-  });
-  previewAudio.play().catch(() => {
-    button.dataset.playing = "false";
-  });
-  previewButton = button;
-  button.dataset.playing = "true";
 }
 
 /* -------------------------------------------------------------- statblocks */

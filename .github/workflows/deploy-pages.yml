@@ -47,14 +47,22 @@ jobs:
       - name: Build toolkit data
         run: make toolkit-data
 
+      - name: Assemble static site
+        run: make html
+
       - name: Verify built site
         run: |
-          test -f site/audio/manifest.json
-          test -f site/audio/dungeon/mix.mp3
-          test -f site/audio/stingers/nat20.mp3
-          test -f site/toolkit.html
-          test -f site/encounter.html
-          test -f site/data/open5e/manifest.json
+          test -f dist/index.html
+          test -f dist/toolkit.html
+          test -f dist/encounter.html
+          test -f dist/audio/manifest.json
+          test -f dist/audio/dungeon/mix.mp3
+          test -f dist/audio/stingers/nat20.mp3
+          test -f dist/data/open5e/manifest.json
+          if grep -R "@include" dist/*.html; then
+            echo "Unresolved partial include in dist/" >&2
+            exit 1
+          fi
           python - <<'PY'
           import json
           from pathlib import Path
@@ -62,14 +70,14 @@ jobs:
           from deathsaves.scenes import SCENES
           from deathsaves.stingers import STINGERS
 
-          manifest = json.loads(Path("site/audio/manifest.json").read_text())
+          manifest = json.loads(Path("dist/audio/manifest.json").read_text())
           assert len(manifest["scenes"]) == len(SCENES), manifest["scenes"]
           assert len(manifest["stingers"]["stingers"]) == len(STINGERS), (
               len(manifest["stingers"]["stingers"]),
               len(STINGERS),
           )
 
-          toolkit = json.loads(Path("site/data/open5e/manifest.json").read_text())
+          toolkit = json.loads(Path("dist/data/open5e/manifest.json").read_text())
           assert toolkit["totalEntries"] > 3000, toolkit["totalEntries"]
           assert {"creatures", "spells", "rules"} <= set(toolkit["files"])
           assert any(doc["key"] == "srd-2024" for doc in toolkit["documents"])
@@ -80,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: deathsaves-site
-          path: site
+          path: dist
           retention-days: 7
 
       - name: Check Cloudflare configuration
@@ -102,4 +110,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --branch=main
+          command: pages deploy dist --branch=main

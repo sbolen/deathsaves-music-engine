@@ -8,9 +8,11 @@
 > `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are added as GitHub
 > secrets.
 
-The site is static: `site/` is the publish directory. The audio under
-`site/audio/` is generated at build time by the engine, so the repo does not
-store it.
+The site is static: `dist/` is the publish directory. It is assembled from
+`site/` by `scripts/build_site.py`, which inlines the shared header and footer
+partials. The audio under `site/audio/` and the SRD snapshot under
+`site/data/open5e/` are generated at build time by the engine, so the repo does
+not store them.
 
 The repository includes `.github/workflows/deploy-pages.yml`. On a push to
 `main` (or a manual run) it:
@@ -18,8 +20,10 @@ The repository includes `.github/workflows/deploy-pages.yml`. On a push to
 1. installs Python and ffmpeg;
 2. runs the engine tests;
 3. builds `site/audio` with `make site`;
-4. uploads the built `site/` as a workflow artifact;
-5. deploys `site/` to Cloudflare Pages with Wrangler, when the Cloudflare
+4. builds `site/data/open5e` with `make toolkit-data`;
+5. assembles `dist/` with `make html`;
+6. uploads `dist/` as a workflow artifact;
+7. deploys `dist/` to Cloudflare Pages with Wrangler, when the Cloudflare
    secrets are present.
 
 Until the secrets exist, the workflow still builds and uploads the artifact,
@@ -108,13 +112,13 @@ playback, the four-stem mixer, and the stinger buttons should all work.
 
 ```bash
 npx wrangler login
-make site
+make dist
 make deploy
-# equivalent to: npx wrangler pages deploy site --branch=main
+# equivalent to: npx wrangler pages deploy dist --branch=main
 ```
 
-`make deploy` builds the audio first. The project name comes from
-`wrangler.toml`.
+`make deploy` builds the audio and SRD data, assembles `dist/`, then deploys it.
+The project name comes from `wrangler.toml`.
 
 ## Caching and updates
 

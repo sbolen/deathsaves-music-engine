@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test audio site toolkit-data deploy demo clean
+.PHONY: venv test audio site toolkit-data html dist deploy demo clean
 
 venv:
 	python3 -m venv .venv
@@ -22,9 +22,17 @@ site:
 toolkit-data:
 	python3 scripts/sync_open5e.py
 
+# inline the shared header/footer partials into dist/
+html:
+	python3 scripts/build_site.py
+
+# full static build: audio + SRD data + assembled pages
+dist: site toolkit-data html
+	@echo "Built dist/"
+
 # manual fallback: run `npx wrangler login` once, then `make deploy`
-deploy: site toolkit-data
-	npx wrangler pages deploy site --branch=main
+deploy: dist
+	npx wrangler pages deploy dist --branch=main
 
 # refresh the historical demo file with the current dungeon scene
 demo:
@@ -32,4 +40,4 @@ demo:
 	cp renders/dungeon/mix.mp3 deathsaves_dungeon_loop.mp3
 
 clean:
-	rm -rf renders site/audio site/data/open5e
+	rm -rf renders site/audio site/data/open5e dist

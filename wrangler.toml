@@ -1,4 +1,4 @@
 # Cloudflare Pages project. Change this name and the Pages project name
 # together if you deploy under a different project.
 name = "deathsaves"
-pages_build_output_dir = "site"
+pages_build_output_dir = "dist"

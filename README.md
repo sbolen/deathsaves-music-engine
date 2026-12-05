@@ -14,9 +14,12 @@ trigger a Content ID claim.
 | `synth_sketch.py` | First proof: 25 s lo-fi piece, Fmaj7–Dm7–B♭maj7–C at 84 BPM. Fixed composition, not parameterized. Historical reference only. |
 | `deathsaves_dungeon_loop.mp3` | Rendered demo from the dungeon scene. |
 | `sketch.mp3` | Rendered demo from `synth_sketch.py`. |
-| `site/` | Static player for DeathSaves.rip: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades, alignment themes, and a light/dark toggle. |
+| `site/` | Source for the static player: scene mixes, a stem crossfader, stinger buttons, two-deck scene crossfades, alignment themes, and a light/dark toggle. |
+| `site/_partials/` | Shared header, hub nav, theme bar, and footer; inlined into `dist/` at build time. |
+| `scripts/build_site.py` | Assembles `site/` into `dist/` and resolves the partials. |
 | `site/toolkit.html` | Static SRD compendium: monsters, spells, magic items, equipment, rules, conditions, classes, species, backgrounds, and feats, with audio suggestions. |
 | `site/encounter.html` | Encounter builder: party setup, monster search, 2024/2014 XP difficulty, suggested audio, printable statblocks, share links. |
+| `site/mini-player.js` | Persistent corner player shared by the compendium and encounter builder. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
 | `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
@@ -370,23 +373,32 @@ render under 400 MB RSS. The memory test takes about 35 s; the rest takes about 
 
 ## Website
 
-`site/` is a static player that reads `site/audio/manifest.json`. It has:
+`dist/` is the assembled static site. It is built from `site/` by
+`scripts/build_site.py`, which inlines the shared header and footer partials,
+and reads `site/audio/manifest.json`. It has:
 
 - one mix per scene, with a play/pause and a volume slider;
 - a four-stem crossfader for the dungeon preview, loaded through the Web Audio
   API and started from the same clock so the stems stay in sync;
 - one button per stinger, designed for a DM to hit from a tablet;
+- a two-hub header (Audio · Toolkit · About) with a second-row nav for each hub,
+  plus a mobile disclosure and an Audio scroll-spy;
+- a persistent mini player on the compendium and encounter builder that keeps a
+  scene playing while you move between the two tool pages;
 - an About page (`about.html`) with guides to scenes, stems, and stingers, the
   build story, and a running changelog;
 - the constraint and licensing story, because that is the differentiator.
 
-Build the audio and serve it locally:
+Build the audio, assemble the pages, and serve the result locally:
 
 ```
-./scripts/build_site_audio.sh     # or: make site
-python3 -m http.server -d site 8000
+make site          # render the audio into site/audio
+make html          # inline the partials into dist/
+python3 -m http.server -d dist 8000
 # open http://localhost:8000/
 ```
+
+`make dist` runs the whole pipeline (audio + SRD data + assembly).
 
 `build_site_audio.sh` renders 60 s mixes, the stinger library, and a separate
 30 s dungeon stem set for the crossfader, then trims the manifest and removes
@@ -394,8 +406,9 @@ the large WAV intermediates.
 
 For Cloudflare Pages, see `DEPLOY.md`. The repo includes
 `.github/workflows/deploy-pages.yml`, which runs the tests, builds `site/audio`
-with ffmpeg, and deploys `site/` with Wrangler once the
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist. `site/_headers`
+with ffmpeg, builds the SRD snapshot, assembles `dist/`, and deploys `dist/`
+with Wrangler once the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+secrets exist. `site/_headers`
 sets cache policy and security headers; the live Cloudflare zone uses a Page
 Rule to send `www` to the apex (`site/_redirects` is a fallback). The player
 uses two streaming decks and an equal-power crossfade; scene metadata
@@ -412,12 +425,14 @@ equipment, rules, conditions, classes, species, backgrounds, and feats.
 - **No runtime API.** `scripts/sync_open5e.py` pulls the Open5e v2 dataset at
   build time, normalizes it, and writes `site/data/open5e/*.json` plus one
   search index. The browser loads one resource file at a time.
-- **No framework.** Plain HTML, CSS, and JavaScript. Hash routes give every
+- **No framework.** Plain HTML, CSS, and JavaScript. `scripts/build_site.py`
+  inlines the shared header/footer partials into `dist/`. Hash routes give every
   entry a shareable URL, e.g.
   `toolkit.html#/creature/srd-2024_aboleth`.
 - **Audio-aware.** `site/data/audio-map.json` maps creature types,
   environments, spell schools, and conditions to scenes and stingers. The
-  detail panel plays previews and links to the full player with `?scene=<key>`.
+  detail panel hands previews to the persistent mini player and links to the
+  full player with `?scene=<key>`.
 - **Open content only.** SRD 5.2 and 5.1 are CC-BY-4.0. Attribution is rendered
   in the toolkit and stored in `site/data/open5e/manifest.json`. The snapshot is
   not MIT-licensed; see `LICENSING.md` and `TOOLKIT-ROADMAP.md`.
@@ -435,14 +450,15 @@ Build and preview:
 
 ```
 make toolkit-data
-python3 -m http.server -d site 8000
+make html
+python3 -m http.server -d dist 8000
 # open http://localhost:8000/toolkit.html
 # open http://localhost:8000/encounter.html
 ```
 
-The deploy workflow runs `make toolkit-data` before uploading. The sync fails
-if a resource returns fewer entries than expected, so upstream breakage is
-visible in CI rather than on the site.
+The deploy workflow runs `make toolkit-data` and `make html` before uploading.
+The sync fails if a resource returns fewer entries than expected, so upstream
+breakage is visible in CI rather than on the site.
 
 The next slice is the table runner (initiative, HP, conditions, stinger
 hotkeys); see `TOOLKIT-ROADMAP.md`.

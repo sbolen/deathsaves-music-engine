@@ -45,15 +45,26 @@ site/encounter.html + encounter.js + encounter.css ◀─────┘
   environment to scenes, spell school to stinger, condition to stinger.
 - `?scene=<key>` on the home page opens the player with that scene selected.
   The toolkit uses it for "Suggested audio".
+- `scripts/build_site.py` copies `site/` to `dist/` and inlines the shared
+  header/footer partials. The header is one file (`site/_partials/header.html`)
+  with `section` and `page` parameters, so the four pages cannot drift.
+- `site/mini-player.js` is injected on the compendium and encounter pages. It
+  persists scene playback in `sessionStorage` across those two pages; the
+  player lives in the corner and hands off scenes to `?scene=<key>`.
 
 ### File map
 
 | Path | Role |
 |---|---|
 | `scripts/sync_open5e.py` | Fetch, normalize, validate, emit JSON + search index |
+| `scripts/build_site.py` | Inline shared partials and assemble `dist/` |
+| `site/_partials/header.html` | Primary nav, hub subnav, theme bar |
+| `site/_partials/footer.html` | Shared footer and support slot |
+| `site/nav.js` | Mobile disclosure and Audio scroll-spy |
+| `site/mini-player.js` | Persistent corner player for the tool pages |
 | `site/toolkit.html` | Page shell, controls, legal section |
-| `site/toolkit.js` | Router, filters, renderers, audio previews |
-| `site/toolkit.css` | Master-detail layout and statblock styles |
+| `site/toolkit.js` | Router, filters, renderers, audio handoff |
+| `site/toolkit.css` | Master-detail layout, statblock, mini-player styles |
 | `site/encounter.html` | Encounter shell: party, search, roster, summary |
 | `site/encounter.js` | XP math, URL state, statblocks, audio suggestions |
 | `site/encounter.css` | Builder layout, difficulty meter, print styles |
@@ -108,6 +119,17 @@ credit. The toolkit and encounter builder both do; keep it that way.
 - [x] `localStorage` persistence and ruleset remapping by monster name
 - [x] `Add to encounter` links from the compendium and `Full statblock` links
       back from the builder
+
+## Shipped — two-hub navigation & mini player
+
+- [x] Audio · Toolkit · About primary nav with a second-row nav for each hub
+- [x] Shared header/footer partials assembled into `dist/` by
+      `scripts/build_site.py`
+- [x] Mobile nav disclosure and Audio section scroll-spy
+- [x] Persistent mini player on the compendium and encounter builder
+- [x] Scene playback survives navigation between the two tool pages
+      (`sessionStorage`, with a paused fallback when autoplay is blocked)
+- [x] Scene and stinger previews hand off to the full player with `?scene=<key>`
 
 ## Next — v3 table runner
 
