@@ -8,7 +8,9 @@
 const DATA = "data/open5e/";
 const AUDIO = "audio/";
 const STORAGE_KEY = "deathsaves-runner-v1";
+const PARTY_KEY = "deathsaves-runner-party-v1";
 const STORE_LIMIT = 12;
+const PLAYER_HP_DEFAULT = 10;
 
 const CONDITIONS = [
   "Blinded",
@@ -59,6 +61,7 @@ const state = {
   party: 4,
   level: 5,
   monsters: new Map(),
+  players: [],
   signature: "",
   combatants: [],
   round: 1,
@@ -146,10 +149,9 @@ async function init() {
     }
 
     readUrl();
-    if (state.monsters.size) {
-      state.combatants = buildCombatants();
-      restore();
-    }
+    loadParty();
+    state.combatants = buildCombatants();
+    if (state.combatants.length) restore();
 
     bindEvents();
     renderAll();
@@ -221,7 +223,88 @@ function writeStore(store) {
   }
 }
 
+function makePlayerId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return `player#${window.crypto.randomUUID()}`;
+  }
+  return `player#${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function normalizePlayer(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const maxHp = clamp(
+    Math.round(Number(raw.maxHp)) || PLAYER_HP_DEFAULT,
+    1,
+    9999
+  );
+  const hpValue = Number(raw.hp);
+  const hp = Number.isFinite(hpValue) ? clamp(Math.round(hpValue), 0, maxHp) : maxHp;
+  const initiativeValue =
+    raw.initiative === null || raw.initiative === undefined
+      ? null
+      : Number(raw.initiative);
+  const name =
+    String(raw.name || raw.label || "")
+      .trim()
+      .slice(0, 48) || "Player";
+  return {
+    id: String(raw.id || makePlayerId()),
+    kind: "player",
+    key: null,
+    name,
+    label: name,
+    dex: clamp(Math.round(Number(raw.dex)) || 0, -10, 20),
+    initiative: Number.isFinite(initiativeValue) ? initiativeValue : null,
+    hp,
+    maxHp,
+    tempHp: Math.max(0, Math.round(Number(raw.tempHp)) || 0),
+    conditions: Array.isArray(raw.conditions)
+      ? raw.conditions.filter((condition) => CONDITIONS.includes(condition))
+      : [],
+    legendaryMax: 0,
+    legendaryUsed: 0,
+    lair: false,
+    lairUsed: false,
+    removed: false,
+  };
+}
+
+function loadParty() {
+  try {
+    const raw = localStorage.getItem(PARTY_KEY);
+    const saved = raw ? JSON.parse(raw) : [];
+    state.players = (Array.isArray(saved) ? saved : [])
+      .map(normalizePlayer)
+      .filter(Boolean);
+  } catch (_) {
+    state.players = [];
+  }
+}
+
+function writeParty() {
+  try {
+    localStorage.setItem(
+      PARTY_KEY,
+      JSON.stringify(
+        state.players.map((player) => ({
+          id: player.id,
+          name: player.label,
+          maxHp: player.maxHp,
+          hp: player.hp,
+          tempHp: player.tempHp,
+          dex: player.dex,
+          initiative: player.initiative,
+          conditions: player.conditions,
+        }))
+      )
+    );
+  } catch (_) {
+    /* localStorage can be disabled */
+  }
+}
+
 function persist() {
+  writeParty();
   if (!state.signature) return;
   const store = readStore();
   const current = currentCombatant();
@@ -230,16 +313,18 @@ function persist() {
     turn: state.turn,
     currentId: current ? current.id : null,
     started: state.started,
-    combatants: state.combatants.map((combatant) => ({
-      id: combatant.id,
-      hp: combatant.hp,
-      tempHp: combatant.tempHp,
-      conditions: combatant.conditions,
-      initiative: combatant.initiative,
-      legendaryUsed: combatant.legendaryUsed,
-      lairUsed: combatant.lairUsed,
-      removed: combatant.removed,
-    })),
+    combatants: state.combatants
+      .filter((combatant) => combatant.kind !== "player")
+      .map((combatant) => ({
+        id: combatant.id,
+        hp: combatant.hp,
+        tempHp: combatant.tempHp,
+        conditions: combatant.conditions,
+        initiative: combatant.initiative,
+        legendaryUsed: combatant.legendaryUsed,
+        lairUsed: combatant.lairUsed,
+        removed: combatant.removed,
+      })),
     updatedAt: Date.now(),
   };
 
@@ -333,8 +418,36 @@ function makeCombatant(creature, qty, index) {
   };
 }
 
+function makePlayer({ name, maxHp, dex }) {
+  const label =
+    String(name || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 48) || "Player";
+  const hp = clamp(Math.round(Number(maxHp)) || PLAYER_HP_DEFAULT, 1, 9999);
+  return {
+    id: makePlayerId(),
+    kind: "player",
+    key: null,
+    name: label,
+    label,
+    dex: clamp(Math.round(Number(dex)) || 0, -10, 20),
+    initiative: null,
+    hp,
+    maxHp: hp,
+    tempHp: 0,
+    conditions: [],
+    legendaryMax: 0,
+    legendaryUsed: 0,
+    lair: false,
+    lairUsed: false,
+    removed: false,
+  };
+}
+
 function buildCombatants() {
   const out = [];
+  state.players.forEach((player) => out.push(player));
   state.monsters.forEach((qty, key) => {
     const creature = byKey.get(key);
     if (!creature) return;
@@ -390,8 +503,12 @@ function renderSummary() {
   const party = $("#sum-party");
   const rules = $("#sum-rules");
   const round = $("#sum-round");
-  if (monsters) monsters.textContent = state.monsters.size ? String(active) : "—";
-  if (party) party.textContent = `${state.party} · L${state.level}`;
+  if (monsters) monsters.textContent = active ? String(active) : "—";
+  if (party) {
+    party.textContent = state.players.length
+      ? `${state.players.length} tracked`
+      : `${state.party} · L${state.level}`;
+  }
   if (rules) rules.textContent = `${state.rules} rules`;
   if (round) round.textContent = state.started ? String(state.round) : "—";
 }
@@ -408,10 +525,15 @@ function renderTurn() {
   if (roundLabel) roundLabel.textContent = `Round ${state.round}`;
 
   if (heading && meta) {
-    if (!state.monsters.size) {
-      heading.textContent = "No encounter loaded";
-      meta.textContent =
-        "Build a party and roster in the Encounter Builder, then choose Run this encounter.";
+    if (!active.length) {
+      if (state.combatants.length) {
+        heading.textContent = "No active combatants";
+        meta.textContent = "Restore a combatant or reset the runner.";
+      } else {
+        heading.textContent = "No combatants yet";
+        meta.textContent =
+          "Add a player above, or build a party and roster in the Encounter Builder.";
+      }
     } else if (!state.started) {
       heading.textContent = "Roll initiative";
       meta.textContent = `${active.length} combatant${
@@ -434,7 +556,7 @@ function renderTurn() {
   }
 
   const canTurn = state.started && active.length > 0;
-  const hasMonsters = state.monsters.size > 0;
+  const hasCombatants = active.length > 0;
   const buttons = {
     prev: $("#prev-turn"),
     next: $("#next-turn"),
@@ -444,10 +566,10 @@ function renderTurn() {
   };
   if (buttons.prev) buttons.prev.disabled = !canTurn;
   if (buttons.next) buttons.next.disabled = !canTurn;
-  if (buttons.sort) buttons.sort.disabled = !hasMonsters;
+  if (buttons.sort) buttons.sort.disabled = !hasCombatants;
   if (buttons.round) buttons.round.disabled = !canTurn;
   if (buttons.roll) {
-    buttons.roll.disabled = !hasMonsters;
+    buttons.roll.disabled = !hasCombatants;
     buttons.roll.textContent = state.started ? "Reroll initiative" : "Roll initiative";
   }
 }
@@ -462,7 +584,7 @@ function renderCombatants() {
   }
 
   container.replaceChildren();
-  if (!state.monsters.size) {
+  if (!state.combatants.length) {
     container.append(emptyState());
     return;
   }
@@ -477,7 +599,7 @@ function renderCombatants() {
     return;
   }
 
-  const current = currentCombatant();
+  const current = state.started ? currentCombatant() : null;
   active.forEach((combatant) => {
     container.append(combatantCard(combatant, current));
   });
@@ -485,24 +607,32 @@ function renderCombatants() {
 
 function emptyState() {
   const box = el("div", "runner-empty");
-  box.append(el("h3", null, "No encounter loaded"));
+  box.append(el("h3", null, "No combatants yet"));
   box.append(
     el(
       "p",
       null,
-      "Build a party and roster in the Encounter Builder, then choose Run this encounter."
+      "Add the players at your table, or build a monster roster in the Encounter Builder."
     )
   );
-  const link = el("a", "button primary", "Open the Encounter Builder");
+  const actions = el("div", "runner-empty-actions");
+  const add = el("button", "button primary", "Add a player");
+  add.type = "button";
+  add.dataset.openPlayer = "true";
+  actions.append(add);
+  const link = el("a", "button ghost", "Open the Encounter Builder");
   link.href = "encounter.html";
-  box.append(link);
+  actions.append(link);
+  box.append(actions);
   return box;
 }
 
 function combatantCard(combatant, current) {
   const creature = creatureFor(combatant);
+  const isPlayer = combatant.kind === "player";
   const card = el("article", "combatant");
   card.dataset.id = combatant.id;
+  card.classList.toggle("is-player", isPlayer);
   syncCardState(card, combatant, current);
 
   const order = el("div", "combatant-order");
@@ -527,13 +657,26 @@ function combatantCard(combatant, current) {
   top.append(tags);
 
   const links = el("div", "combatant-links");
-  const statblock = el("a", "combatant-link", "Statblock");
-  statblock.href = `toolkit.html#/creature/${encodeURIComponent(combatant.key)}`;
-  links.append(statblock);
+  if (isPlayer) {
+    const rename = el("button", "combatant-link combatant-rename", "Rename");
+    rename.type = "button";
+    rename.dataset.rename = combatant.id;
+    rename.setAttribute("aria-label", `Rename ${combatant.label}`);
+    links.append(rename);
+  } else {
+    const statblock = el("a", "combatant-link", "Statblock");
+    statblock.href = `toolkit.html#/creature/${encodeURIComponent(combatant.key)}`;
+    links.append(statblock);
+  }
   const remove = el("button", "combatant-remove", "Remove");
   remove.type = "button";
   remove.dataset.remove = combatant.id;
-  remove.setAttribute("aria-label", `Remove ${combatant.label} from the runner`);
+  remove.setAttribute(
+    "aria-label",
+    isPlayer
+      ? `Remove ${combatant.label} from the party`
+      : `Remove ${combatant.label} from the runner`
+  );
   links.append(remove);
   top.append(links);
   body.append(top);
@@ -625,6 +768,23 @@ function combatantCard(combatant, current) {
   setTemp.dataset.custom = "temp";
   setTemp.dataset.id = combatant.id;
   grid.append(setTemp);
+  if (isPlayer) {
+    const maxLabel = el("label");
+    maxLabel.append(document.createTextNode("Max HP"));
+    const maxInput = el("input");
+    maxInput.type = "number";
+    maxInput.min = "1";
+    maxInput.max = "9999";
+    maxInput.value = String(combatant.maxHp);
+    maxInput.dataset.maxInput = combatant.id;
+    maxLabel.append(maxInput);
+    grid.append(maxLabel);
+    const setMax = el("button", "hp-button", "Set max");
+    setMax.type = "button";
+    setMax.dataset.custom = "max";
+    setMax.dataset.id = combatant.id;
+    grid.append(setMax);
+  }
   more.append(grid);
   body.append(more);
 
@@ -656,6 +816,9 @@ function syncHp(card, combatant) {
 function renderTags(container, combatant, isCurrent) {
   container.replaceChildren();
   if (isCurrent) container.append(el("span", "combatant-tag is-current", "Current turn"));
+  if (combatant.kind === "player") {
+    container.append(el("span", "combatant-tag is-player", "Player"));
+  }
   if (combatant.hp <= 0) {
     container.append(el("span", "combatant-tag is-down", "Down"));
   } else if (combatant.hp <= combatant.maxHp / 2) {
@@ -705,7 +868,7 @@ function updateCombatant(id) {
   if (!combatant) return;
   const card = $$(".combatant").find((entry) => entry.dataset.id === id);
   if (!card) return;
-  const current = currentCombatant();
+  const current = state.started ? currentCombatant() : null;
   syncCardState(card, combatant, current);
   syncHp(card, combatant);
 
@@ -1139,9 +1302,165 @@ function scrollCurrentIntoView() {
   }
 }
 
+function setPlayerFormExpanded(expanded) {
+  ["#add-player", "#add-players-hero"].forEach((selector) => {
+    const button = $(selector);
+    if (button) button.setAttribute("aria-expanded", String(expanded));
+  });
+}
+
+function openPlayerForm() {
+  const form = $("#player-form");
+  const name = $("#player-name");
+  if (!form) return;
+  form.hidden = false;
+  setPlayerFormExpanded(true);
+  if (name) {
+    name.placeholder = `Player ${state.players.length + 1}`;
+    name.focus();
+  }
+}
+
+function closePlayerForm() {
+  const form = $("#player-form");
+  const button = $("#add-player");
+  if (!form) return;
+  form.hidden = true;
+  setPlayerFormExpanded(false);
+  if (button) button.focus();
+}
+
+function submitPlayerForm(event) {
+  event.preventDefault();
+  const nameInput = $("#player-name");
+  const hpInput = $("#player-hp");
+  const dexInput = $("#player-dex");
+  if (!nameInput || !hpInput || !dexInput) return;
+  const fallback = `Player ${state.players.length + 1}`;
+  addPlayer({
+    name: nameInput.value.trim() || fallback,
+    maxHp: clamp(
+      Math.round(Number(hpInput.value)) || PLAYER_HP_DEFAULT,
+      1,
+      9999
+    ),
+    dex: clamp(Math.round(Number(dexInput.value)) || 0, -10, 20),
+  });
+  nameInput.value = "";
+  hpInput.value = String(PLAYER_HP_DEFAULT);
+  dexInput.value = "0";
+  nameInput.placeholder = `Player ${state.players.length + 1}`;
+  nameInput.focus();
+}
+
+function addPlayer(details) {
+  const hadActive = activeCombatants().length > 0;
+  const player = makePlayer(details);
+  state.players.push(player);
+  state.combatants.push(player);
+  if (!hadActive) {
+    state.started = false;
+    state.round = 1;
+    state.turn = 0;
+  }
+  persist();
+  renderAll();
+  const card = $$(".combatant").find((entry) => entry.dataset.id === player.id);
+  if (card) {
+    card.scrollIntoView({
+      behavior: reducedMotion() ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }
+}
+
+function startRename(id) {
+  const combatant = state.combatants.find(
+    (entry) => entry.id === id && entry.kind === "player"
+  );
+  if (!combatant) return;
+  const card = $$(".combatant").find((entry) => entry.dataset.id === id);
+  const heading = card && card.querySelector(".combatant-name");
+  if (!card || !heading) return;
+
+  const input = el("input", "combatant-name-input");
+  input.type = "text";
+  input.maxLength = 48;
+  input.value = combatant.label;
+  input.setAttribute("aria-label", `Rename ${combatant.label}`);
+  heading.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let settled = false;
+  const finish = (save, refocus) => {
+    if (settled) return;
+    settled = true;
+    const next = input.value.trim().replace(/\s+/g, " ").slice(0, 48);
+    if (save && next) {
+      combatant.label = next;
+      combatant.name = next;
+      persist();
+    }
+    const restored = el("h3", "combatant-name", combatant.label);
+    input.replaceWith(restored);
+    const remove = card.querySelector("[data-remove]");
+    if (remove) {
+      remove.setAttribute("aria-label", `Remove ${combatant.label} from the party`);
+    }
+    const rename = card.querySelector("[data-rename]");
+    if (rename) {
+      rename.setAttribute("aria-label", `Rename ${combatant.label}`);
+    }
+    const current = currentCombatant();
+    if (current && current.id === combatant.id) renderTurn();
+    if (refocus) {
+      const target = card.querySelector("[data-rename]");
+      if (target) target.focus();
+    }
+  };
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true, true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false, true);
+    }
+  });
+  input.addEventListener("blur", () => finish(true, false));
+}
+
+function setPlayerMaxHp(combatant, value) {
+  if (!combatant || combatant.kind !== "player") return;
+  const next = clamp(Math.round(Number(value)) || 1, 1, 9999);
+  combatant.maxHp = next;
+  if (combatant.hp > next) combatant.hp = next;
+  persist();
+  renderCombatants();
+  renderTurn();
+}
+
 function removeCombatant(id) {
   const combatant = state.combatants.find((entry) => entry.id === id);
   if (!combatant) return;
+  if (combatant.kind === "player") {
+    if (!window.confirm(`Remove ${combatant.label} from the party?`)) return;
+    const currentId = currentCombatant() ? currentCombatant().id : null;
+    state.players = state.players.filter((player) => player.id !== id);
+    state.combatants = state.combatants.filter((entry) => entry.id !== id);
+    const active = activeCombatants();
+    const index = active.findIndex((entry) => entry.id === currentId);
+    state.turn =
+      index >= 0
+        ? index
+        : clamp(state.turn, 0, Math.max(0, active.length - 1));
+    persist();
+    renderAll();
+    return;
+  }
+
   if (!window.confirm(`Remove ${combatant.label} from the runner?`)) return;
   combatant.removed = true;
   const active = activeCombatants();
@@ -1223,6 +1542,13 @@ function resetRunner() {
   const store = readStore();
   delete store[state.signature];
   writeStore(store);
+  state.players = state.players.map((player) => ({
+    ...player,
+    initiative: null,
+    hp: player.maxHp,
+    tempHp: 0,
+    conditions: [],
+  }));
   state.combatants = buildCombatants();
   state.round = 1;
   state.turn = 0;
@@ -1262,9 +1588,44 @@ function bindEvents() {
   const print = $("#print-runner");
   if (print) print.addEventListener("click", () => window.print());
 
+  const heroAddPlayers = $("#add-players-hero");
+  if (heroAddPlayers) {
+    heroAddPlayers.addEventListener("click", () => openPlayerForm());
+  }
+
+  const addPlayerButton = $("#add-player");
+  if (addPlayerButton) {
+    addPlayerButton.addEventListener("click", () => {
+      const form = $("#player-form");
+      if (form && form.hidden) {
+        openPlayerForm();
+      } else {
+        closePlayerForm();
+      }
+    });
+  }
+
+  const playerForm = $("#player-form");
+  if (playerForm) playerForm.addEventListener("submit", submitPlayerForm);
+
+  const cancelPlayer = $("#cancel-player");
+  if (cancelPlayer) cancelPlayer.addEventListener("click", closePlayerForm);
+
   const combatants = $("#combatants");
   if (combatants) {
     combatants.addEventListener("click", (event) => {
+      const openPlayer = event.target.closest("[data-open-player]");
+      if (openPlayer) {
+        openPlayerForm();
+        return;
+      }
+
+      const rename = event.target.closest("[data-rename]");
+      if (rename) {
+        startRename(rename.dataset.rename);
+        return;
+      }
+
       const pill = event.target.closest(".condition-pill");
       if (pill) {
         toggleCondition(pill.dataset.id, pill.dataset.condition);
@@ -1306,6 +1667,9 @@ function bindEvents() {
         if (custom.dataset.custom === "temp") {
           const input = card.querySelector("[data-temp-input]");
           applyHp(combatant, "temp", Number(input && input.value));
+        } else if (custom.dataset.custom === "max") {
+          const input = card.querySelector("[data-max-input]");
+          setPlayerMaxHp(combatant, Number(input && input.value));
         } else {
           const input = card.querySelector("[data-amount-input]");
           applyHp(combatant, custom.dataset.custom, Number(input && input.value));

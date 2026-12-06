@@ -452,8 +452,11 @@ The **encounter builder** (`site/encounter.html`) uses the same snapshot:
   persistence.
 
 The **table runner** (`site/runner.html`) opens from the builder’s **Run this
-encounter** link with the same URL state:
+encounter** link with the same URL state, and also runs standalone for a
+party-only session:
 
+- add players inline with a name, max HP, and Dexterity modifier, then rename
+  them on the card; the party persists across encounters;
 - initiative rolls (d20 + Dexterity) with Dexterity and name tiebreaks, plus
   manual entry and sorting;
 - current/max HP, temporary HP, quick damage/heal buttons, and Bloodied/Down

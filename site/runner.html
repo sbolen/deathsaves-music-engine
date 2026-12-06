@@ -16,7 +16,7 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-05f">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-05h">
-  <link rel="stylesheet" href="runner.css?v=2026-12-05e">
+  <link rel="stylesheet" href="runner.css?v=2026-12-05f">
 </head>
 <body>
   <!-- @include header section="toolkit" page="runner" -->
@@ -31,6 +31,7 @@
           built. The tracker stays in this tab and resumes where you left off.
         </p>
         <div class="runner-hero-actions">
+          <button class="button ghost" id="add-players-hero" type="button" aria-controls="player-form" aria-expanded="false">Add players</button>
           <a class="button ghost" id="edit-encounter" href="encounter.html">Edit encounter</a>
           <a class="button ghost" href="toolkit.html">Compendium</a>
         </div>
@@ -73,8 +74,32 @@
                 <p class="eyebrow">Initiative</p>
                 <h2 id="order-heading">Order of battle</h2>
               </div>
-              <span class="runner-count" id="combatant-count"></span>
+              <div class="order-head-tools">
+                <span class="runner-count" id="combatant-count"></span>
+                <button class="button ghost runner-small" id="add-player" type="button" aria-expanded="false" aria-controls="player-form">Add player</button>
+              </div>
             </div>
+            <form class="player-form" id="player-form" hidden>
+              <div class="player-form-grid">
+                <label class="player-field player-field-name">
+                  <span>Name</span>
+                  <input id="player-name" name="player-name" type="text" maxlength="48" placeholder="Player name" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="player-field player-field-hp">
+                  <span>Max HP</span>
+                  <input id="player-hp" name="player-hp" type="number" min="1" max="999" step="1" value="10" inputmode="numeric">
+                </label>
+                <label class="player-field player-field-dex">
+                  <span>DEX mod</span>
+                  <input id="player-dex" name="player-dex" type="number" min="-10" max="20" step="1" value="0" inputmode="numeric">
+                </label>
+              </div>
+              <div class="player-form-actions">
+                <button class="button primary runner-small" type="submit">Add to initiative</button>
+                <button class="button ghost runner-small" id="cancel-player" type="button">Done</button>
+              </div>
+              <p class="player-form-hint">DEX breaks initiative ties. Rename or adjust max HP on the card after adding.</p>
+            </form>
             <div class="combatants" id="combatants" aria-live="polite">
               <p class="runner-hint">Loading the encounter…</p>
             </div>
@@ -150,7 +175,7 @@
 
   <script src="nav.js?v=2026-12-05a" defer></script>
   <script src="mini-player.js?v=2026-12-05a" defer></script>
-  <script src="runner.js?v=2026-12-05a" defer></script>
+  <script src="runner.js?v=2026-12-05b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="support.js?v=2026-12-03a" defer></script>
 </body>

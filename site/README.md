@@ -184,8 +184,13 @@ and audio manifest as the toolkit.
 
 `runner.html`, `runner.js`, and `runner.css` are the at-the-table tracker. The
 Encounter Builder's **Run this encounter** link opens it with the same
-`?rules=&party=&level=&m=` state.
+`?rules=&party=&level=&m=` state, and the page also runs on its own for a
+party-only session.
 
+- **Players.** Add a player from the initiative panel with a name, max HP, and
+  Dexterity modifier. Player cards reuse the combatant card and gain a Rename
+  control plus a max-HP control in More. The party is stored separately from
+  the encounter signature, so it follows the table across encounters.
 - **Initiative.** Roll d20 + Dexterity for every combatant, sort high-to-low
   with a Dexterity and then name tiebreak, or enter values manually. `Sort by
   initiative` reorders after edits.
@@ -208,8 +213,9 @@ Encounter Builder's **Run this encounter** link opens it with the same
   suggest a scene and stinger from `data/audio-map.json`.
 - **Persistence.** Runtime state is stored per encounter signature under
   `deathsaves-runner-v1` in `localStorage`, including the current combatant id
-  so a reload resumes on the same turn. `Reset` clears that encounter's saved
-  state.
+  so a reload resumes on the same turn. The party lives under
+  `deathsaves-runner-party-v1` so it survives an encounter change. `Reset`
+  clears that encounter's saved state and restores party HP.
 - **Print.** Produces a clean initiative/HP sheet. The runner loads
   `mini-player.js` so the scene bed can keep playing while you run the fight.
 - Cloudflare Pages serves `/runner` from `runner.html` automatically; do not add

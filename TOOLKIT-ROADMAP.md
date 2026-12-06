@@ -141,6 +141,10 @@ credit. The toolkit and encounter builder both do; keep it that way.
 
 ## Shipped — v3 table runner
 
+- [x] Add players inline with name, max HP, and Dexterity modifier; rename them
+      on the card and adjust max HP from More
+- [x] Party persistence separate from the encounter signature, including
+      party-only sessions with no monster roster
 - [x] Initiative order with dexterity tiebreak, manual entry, and sort control
 - [x] HP, temporary HP, damage/heal controls, and Bloodied/Down states
 - [x] Condition pips with creature condition-immunity checks

@@ -14,6 +14,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Local design/review artifacts from the impeccable workflow.
+.impeccable/
+
 # Generated audio and render artifacts. Rebuild with `make site` / the CLI.
 # Keep the renders directory itself out of history; allow the nested
 # renders/.gitignore to be tracked so the large-file policy is explicit.
