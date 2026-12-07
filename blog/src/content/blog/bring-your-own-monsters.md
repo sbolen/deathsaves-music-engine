@@ -1,16 +1,15 @@
 ---
-title: "Bring your own monsters"
+title: Bring your own monsters
 description: "Homebrew statblocks now live in the encounter builder and the table runner. A practical walkthrough for DMs: build one, save it, sync it, and run it."
 pubDate: 2026-12-07
 category: Table
 draft: false
-scene: dungeon
-sceneTitle: "Dungeon"
+scene: temple
+sceneTitle: Temple
 ---
-
-The SRD is a deep bench. It is not your campaign. The antagonist your players
+The SRD is a deep bench, but it's not your campaign. The antagonist your players
 have been circling for six sessions — the drowned knight, the clockwork
-archivist, the thing in the well — probably does not have a statblock in it. So
+archivist, *the thing in the well* — probably does not have a statblock in it. So
 you wrote one somewhere else: a notebook, a document, a sticky note on the
 screen. The encounter builder could not see it, the XP math ignored it, and the
 table runner had no idea it existed.
