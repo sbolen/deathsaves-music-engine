@@ -1,7 +1,8 @@
 # Material Plane scene roadmap
 
-Status: the first Material Plane batch and the Settlements batch are built; the
-rest of this file is the backlog for future Material Plane expansions.
+Status: every queued Material Plane scene is built — the first batch,
+Settlements, the wilderness batch, and the remaining wilds and civic spaces.
+The only open items are the deferred ideas below.
 
 Scene keys are snake_case and must stay unique in `deathsaves/scenes.py`.
 Wilds, roads, and the core Material locations use `category="material"`.
@@ -35,46 +36,49 @@ These are filed under `category="settlement"` so the site gives them their own
 | Sewers | `sewers` | Infiltration, pursuit, city underside | Water drips, filtered streets, dark tunnels |
 | Battlefield Aftermath | `battlefield` | The quiet after a fight, not active combat | Wind, crows, distant thunder, low drone |
 
+## Built — wilderness batch
+
+Three Material wilds, appended together so they sit next to each other under the
+**Material Plane** filter. Arctic adds the `ice` pulse (wide gust plus
+crystalline cracks); desert reuses `gust` and swamp reuses `tide`.
+
+| Scene | Key | Use at the table | Sonic palette |
+|---|---|---|---|
+| Desert | `desert` | Overland travel, exposure, empty horizons | Dune wind, sand hiss, sparse camel bells, low drone |
+| Swamp | `swamp` | Marsh travel, ambush, slow dread | Water swells, drips, insects, low murk, damp reverb |
+| Arctic | `arctic` | Tundra travel, survival, whiteout | Wide wind, cracking ice, sub-bass cold, almost no movement |
+
+## Built — remaining locations
+
+The rest of the queue, split by where the site files them. Eight are Material
+wilds and roads; three are civic spaces under **Settlements**. Each gets its own
+pulse voice built from the existing event and timbre vocabulary.
+
+### Wilds and roads (material)
+
+| Scene | Key | Use at the table | Sonic palette |
+|---|---|---|---|
+| Jungle | `jungle` | Rainforest travel, hidden ruins, heat | Rain sheets, insects, birds, a distant growl |
+| Underdark | `underdark` | Deep exploration, alien ecology | Drips, crystal chimes, a distant growl, wide reverb |
+| Coast | `coast` | Cliff travel, landfall, weather | Surf, gusting wind, gulls, loose stone |
+| Riverlands | `riverlands` | River travel, crossings, river camps | Current, bubbles, reed birds, settling wood |
+| Plains | `plains` | Grassland travel, visibility, weather | Wide wind, insects, distant thunder |
+| Crossroads | `crossroads` | Meeting point, choice, ambush setup | Wind, cart, hooves, a village bell |
+| Canyon | `canyon` | Tight travel, echoes, exposure | Wind, a returning whistle, loose rock, long reverb |
+| Volcano | `volcano` | Hazard travel, lair approach, eruption | Rumble, ash wind, eruption, embers |
+
+### Civic spaces (settlement)
+
+| Scene | Key | Use at the table | Sonic palette |
+|---|---|---|---|
+| Harbor | `harbor` | Port arrival, docks, ship prep | Surf, hull, gulls, carts, rope, a bell |
+| Prison | `prison` | Captivity, rescue, interrogation | Cell drips, chains, doors, whispers |
+| Asylum | `asylum` | Investigation, horror, confinement | Clock ticks, doors, whispers, an unstable bell |
+
 ## Backlog
 
-### Environments
-
-- [ ] **Desert** — `desert`
-  - Use: overland travel, exposure, empty horizons.
-  - Palette: dry wind, sand hiss, camel bells, heat shimmer, sparse low drone.
-  - Engine fit: `gust` pulse or a new `sand` variant; high air band, low reverb.
-- [ ] **Swamp** — `swamp`
-  - Use: marsh travel, ambush, slow dread.
-  - Palette: frogs, insects, bubbles, low murk, distant lights.
-  - Engine fit: `tide` or `woodland` pulse crossed with low `drone`; damp reverb.
-- [ ] **Arctic** — `arctic`
-  - Use: tundra travel, survival, whiteout.
-  - Palette: ice cracks, wide wind, sub-bass cold, almost no movement.
-  - Engine fit: `gust` plus `quake`-style ice cracks; very low air band.
-- [ ] **Jungle** — `jungle`
-  - Use: rainforest travel, hidden ruins, oppressive heat.
-  - Palette: rain, insects, birds, distant drums, dense green air.
-  - Engine fit: `woodland` pulse plus heavier rain air; faster LFOs.
-- [ ] **Underdark** — `underdark`
-  - Use: deep exploration, alien ecology, pressure.
-  - Palette: deep sub, drips, alien chimes, distant creatures.
-  - Engine fit: `dungeon`'s low bed but wider reverb and stranger bell degrees;
-    must feel deeper and less human than `dungeon`.
-- [ ] **Harbor** — `harbor`
-  - Use: port arrival, docks, ship preparation.
-  - Palette: water, gulls, bells, rope and timber, tavern bleed.
-  - Engine fit: `sea` pulse with `marketplace` plucks; shorter reverb.
-
-### Additional candidates
-
-- [ ] **Coast / Cliffs** — `coast` — wind, surf, gulls, stone, salt.
-- [ ] **Riverlands** — `riverlands` — moving water, birds, soft green drone.
-- [ ] **Plains** — `plains` — wide wind, insects, distant thunder.
-- [ ] **Crossroads** — `crossroads` — wind, cart creaks, distant bells, choices.
-- [ ] **Prison** — `prison` — stone, iron, distant chains, damp echo.
-- [ ] **Asylum** — `asylum` — clocks, whispers, distant doors, unstable tuning.
-- [ ] **Canyon** — `canyon` — wind through rock, wide echoes, dry air.
-- [ ] **Volcano** — `volcano` — low rumble, distant eruption, ash wind.
+Nothing queued. The remaining ideas are deliberately deferred below; the
+Material Plane roadmap is otherwise complete.
 
 ## Deferred / avoid for now
 

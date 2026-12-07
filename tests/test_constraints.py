@@ -169,9 +169,23 @@ class RenderedScene(unittest.TestCase):
             "elemental_fire",
             "elemental_water",
             "shadowfell",
+            "desert",
+            "swamp",
+            "arctic",
+            "jungle",
+            "underdark",
+            "harbor",
+            "coast",
+            "riverlands",
+            "plains",
+            "crossroads",
+            "prison",
+            "asylum",
+            "canyon",
+            "volcano",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 46)
+        self.assertEqual(len(SCENES), 60)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -215,11 +229,13 @@ class RenderedScene(unittest.TestCase):
             "material": {
                 "dungeon", "tavern", "night_travel", "camp", "eberron",
                 "marketplace", "temple", "forest", "open_sea", "ruins",
-                "mountain_pass",
+                "mountain_pass", "desert", "swamp", "arctic", "jungle",
+                "underdark", "coast", "riverlands", "plains", "crossroads",
+                "canyon", "volcano",
             },
             "settlement": {
                 "village", "forge_hall", "elven_grove", "manor", "monastery",
-                "mine", "sewers", "battlefield",
+                "mine", "sewers", "battlefield", "harbor", "prison", "asylum",
             },
             "inner": {
                 "elemental_air",
@@ -262,6 +278,61 @@ class RenderedScene(unittest.TestCase):
             self.assertTrue(events, name)
         for name in ("temple", "forest", "open_sea", "mountain_pass"):
             self.assertLess(SCENES[name].reverb_decay_s, XFADE_SECONDS, name)
+
+    def test_wilderness_batch_is_dry_damp_and_cold(self):
+        """Desert, swamp, and arctic extend Material with one new pulse."""
+        expected = {
+            "desert": ("gust", "chime"),
+            "swamp": ("tide", "drop"),
+            "arctic": ("ice", "crystal"),
+        }
+        for name, (pulse_kind, timbre) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.category, "material", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertEqual(scene.bell_timbre, timbre, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            self.assertLess(scene.reverb_decay_s, XFADE_SECONDS, name)
+            events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+
+        def scheduled_kinds(name):
+            events = schedule_pulses(SCENES[name], 60 * SR, np.random.default_rng(11))
+            return {event.kind for event in events}
+
+        self.assertIn("gust", scheduled_kinds("desert"))
+        self.assertIn("wave", scheduled_kinds("swamp"))
+        self.assertTrue({"gust", "ice"} <= scheduled_kinds("arctic"))
+
+    def test_remaining_locations_each_have_a_pulse(self):
+        """The full location set gets its own rhythm, not a reskinned scene."""
+        expected = {
+            "jungle": ("rain", {"steam", "crackle", "chirp", "growl"}),
+            "underdark": ("underdark", {"drip", "bell", "growl"}),
+            "harbor": ("harbor", {"wave", "hull", "chirp", "cart", "bell"}),
+            "coast": ("coast", {"wave", "gust", "chirp", "rock"}),
+            "riverlands": ("river", {"steam", "drip", "chirp", "wood"}),
+            "plains": ("plains", {"gust", "crackle", "thunder"}),
+            "crossroads": ("crossroads", {"gust", "cart", "wood", "hoof", "bell"}),
+            "prison": ("prison", {"drip", "chain", "stomp", "whisper"}),
+            "asylum": ("asylum", {"valve", "whisper", "stomp", "bell"}),
+            "canyon": ("canyon", {"gust", "whistle", "rock"}),
+            "volcano": ("volcano", {"quake", "gust", "roar", "crackle"}),
+        }
+        for name, (pulse_kind, wanted) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            self.assertLess(scene.reverb_decay_s, XFADE_SECONDS, name)
+            events = schedule_pulses(scene, 120 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+            self.assertTrue(wanted <= {event.kind for event in events}, name)
+
+        for name in ("harbor", "prison", "asylum"):
+            self.assertEqual(SCENES[name].category, "settlement", name)
+        for name in ("jungle", "underdark", "coast", "riverlands",
+                     "plains", "crossroads", "canyon", "volcano"):
+            self.assertEqual(SCENES[name].category, "material", name)
 
     def test_settlement_scenes_are_civic_and_distinct(self):
         """The Settlements batch reuses location pulses without duplicating a scene."""
@@ -382,6 +453,20 @@ class RenderedScene(unittest.TestCase):
             "sewers",
             "battlefield",
             "wildspace",
+            "desert",
+            "swamp",
+            "arctic",
+            "jungle",
+            "underdark",
+            "harbor",
+            "coast",
+            "riverlands",
+            "plains",
+            "crossroads",
+            "prison",
+            "asylum",
+            "canyon",
+            "volcano",
         ):
             result = render_scene(
                 name,
