@@ -401,21 +401,6 @@
   color: var(--accent);
 }
 
-.blog-colophon {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-small);
-}
-
-.blog-colophon a {
-  color: var(--muted);
-}
-
-.blog-colophon a:hover,
-.blog-colophon a:focus-visible {
-  color: var(--text);
-}
-
 /* Browser surfaces belong to the design too. Scoped so the site chrome keeps
    its own behaviour. */
 .blog-shell a:focus-visible,

@@ -323,7 +323,7 @@ Locked on 2026-12-07:
 1. **Nav label:** `Blog` at `/blog/`.
 2. **Audio continuity:** Tier 1 only for the first release. The blog boundary is a normal navigation; audio stops there. Tier 2 is a fast follow, not part of the launch.
 3. **Categories:** four fixed sections — Devlog, Craft, Releases, Table — read from post frontmatter. No free-form tag taxonomy at launch.
-4. **Prose licence:** CC BY 4.0, stated in the colophon and in the footer next to the existing MIT/CC0 line.
+4. **Prose licence:** CC BY 4.0, stated in the shared footer next to the existing MIT/CC0 line.
 
 Still open, with defaults if nothing changes:
 
@@ -388,7 +388,7 @@ Editorial note: the three posts are scaffolding. Review or replace them before m
 Complete on `feat/blog` (Read mode, refinement of the incumbent world).
 
 - Removed the kicker/eyebrow labels above headings on the index, category pages, and posts. Metadata now sits below the heading, with dates and reading time in mono (measurement) and categories in the site's tracked sans (label).
-- End matter: a scene chip that starts the post's scene in the shared mini player (anchor upgraded by `src/scripts/scene-chip.ts`, so it works without JS), older/newer navigation, and a byline plus CC BY 4.0 line.
+- End matter: a scene chip that starts the post's scene in the shared mini player (anchor upgraded by `src/scripts/scene-chip.ts`, so it works without JS) and older/newer navigation. The byline and license reference stay above the prose and in the shared footer.
 - Type: 68ch reading measure, serif body at 1.19rem/1.65, balanced headings, pretty deks, styled tables and code inherited from the site's tokens.
 - Browser surfaces themed: selection uses the accent, the caret is accent-colored, and blog links get a visible accent focus ring. The one transition respects `prefers-reduced-motion`.
 - Theming verified by computing contrast for every text role across all ten palettes in both modes; every sampled role stays above 4.5:1 (lowest 9.47 for muted text). Lighthouse on the index and a post: 100 accessibility, 100 best practices, 100 SEO. The Impeccable detector returns no findings.
