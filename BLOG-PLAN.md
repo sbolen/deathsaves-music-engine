@@ -1,0 +1,339 @@
+# Blog at `/blog/` with Astro — feasibility and integration plan
+
+**Status:** plan only; no blog code written.
+**Scope:** a self-contained Astro blog at `https://deathsaves.rip/blog/`, built alongside the existing static site and deployed in the same Cloudflare Pages artifact.
+**Mode:** Read (the visitor is there to understand something). The visual system is an extension of the incumbent site, not a redesign.
+
+## Verdict
+
+**Feasible, with low technical risk.** Astro's static output is just files, and this site already deploys a directory of files. There is no adapter, worker, or database involved; `dist/blog/` merges into the existing `dist/` artifact and Cloudflare Pages serves it.
+
+The work is not in Astro. It is in four integration seams:
+
+1. **Chrome reuse.** The header and footer are Python-inlined partials with relative links; `/blog/` pages need the same chrome with root-absolute links.
+2. **The persistent player.** `mini-player.js` and stored table state use relative `audio/...` and `sound.html` paths that 404 from a nested route.
+3. **Same-document navigation.** `page-nav.js` only knows the existing page set. Entering or leaving `/blog/` is a real document load today, which stops audio.
+4. **A second build toolchain.** Node 22.23.4+ and npm become build prerequisites for the Pages job, next to Python and ffmpeg.
+
+None of these is a blocker. The first three are small, testable changes; the fourth is routine CI work.
+
+**Effort:** roughly **4–6 focused days** for a strong first release that treats the blog boundary as a normal navigation, or **6–10 days** if the player keeps running across the boundary and the design gets the full Read-mode pass.
+
+## Why Astro fits
+
+- Content collections over Markdown with a validated frontmatter schema, drafts, and typed entries.
+- Static output by default, zero client-side framework runtime, hashed CSS/assets, RSS via `@astrojs/rss`.
+- `base: '/blog'` gives one project ownership of every `/blog/...` URL, including `_astro` assets.
+- It does not require touching the Python engine or the existing page structure.
+
+It is **not** a reason to migrate the rest of the site. The existing site is deliberately framework-free and its build is 200 lines of Python. Adding Astro for the blog is a bounded second toolchain; converting the toolkit or sound hub to Astro would be a separate, much larger decision.
+
+## What exists today (evidence)
+
+| Area | Current behaviour | File |
+|---|---|---|
+| Build | `make dist` runs `site` (audio), `toolkit-data` (SRD), `html` (assemble). `make html` deletes `dist/`, copies `site/`, inlines `@include` partials in **root-level** `*.html`, and fails on any leftover `{{...}}`. | `Makefile`, `scripts/build_site.py` |
+| Chrome | Header and footer are single-source partials. Primary nav: Sound, Toolkit, Campaign, About. Section rows are defined in `SECTIONS` (`home`, `sound`, `campaign`, `toolkit`, `about`). All links are page-relative. | `site/_partials/header.html`, `site/_partials/footer.html`, `scripts/build_site.py` |
+| CSS | `site/styles.css` owns tokens, fonts, body, header, footer, theme bar, buttons. Page CSS is separate (`landing.css`, `toolkit.css`, …). Fonts are referenced as `url("fonts/...")`, which resolves against the stylesheet URL, so `/styles.css` works from any depth. | `site/styles.css` |
+| Theme | `theme.js` runs in `<head>` before paint, applies `data-theme` and `data-mode` from localStorage, and fills the Theme Alignment select. | `site/theme.js`, header partial |
+| Player | `mini-player.js` is included on every page except `sound.html`. It builds one `<audio>` and a Web Audio graph. `page-nav.js` swaps `<main>` and the footer in place so the graph survives navigation. | `site/mini-player.js`, `site/page-nav.js` |
+| Player paths | `DEFAULT_SCENE.src = "audio/dungeon/mix.mp3"`; "Open full player" links `sound.html`; table state stores `src` exactly as read from the manifest. | `site/mini-player.js`, `site/table-state.js`, `site/app.js` |
+| Deploy | `wrangler.toml` sets `pages_build_output_dir = "dist"`. CI builds `dist/` and runs `wrangler pages deploy dist`. `_headers` and `_redirects` live at the root of `dist/`. | `wrangler.toml`, `.github/workflows/deploy-pages.yml`, `site/_headers`, `site/_redirects` |
+| Testing | Cross-browser smoke test asserts the player and soft navigation; one selector is `header a[href="toolkit.html"]`. | `tests/browser/lib/flow.mjs` |
+
+## Recommended architecture
+
+```
+deathsaves-music-engine/
+├── site/                         # existing static site (unchanged output)
+│   ├── _partials/                # shared header/footer — single source
+│   ├── styles.css                # shared tokens + chrome
+│   └── ...
+├── blog/                         # self-contained Astro project
+│   ├── package.json
+│   ├── astro.config.mjs
+│   ├── src/
+│   │   ├── chrome.ts             # renders the shared partials for blog URLs
+│   │   ├── content.config.ts     # posts schema + glob loader
+│   │   ├── content/blog/*.md
+│   │   ├── layouts/Base.astro
+│   │   ├── layouts/Post.astro
+│   │   ├── components/
+│   │   ├── pages/
+│   │   │   ├── index.astro       # /blog/
+│   │   │   ├── [...slug].astro   # /blog/<slug>/
+│   │   │   ├── tags/[tag].astro  # optional
+│   │   │   └── rss.xml.ts
+│   │   ├── styles/blog.css       # only blog-specific rules
+│   │   └── assets/               # post images
+│   ├── public/                   # blog-only static files
+│   └── dist/                     # build output, gitignored
+├── dist/                         # assembled site + dist/blog (gitignored)
+└── scripts/build_site.py         # copies blog/dist → dist/blog
+```
+
+**Key decision: the blog shares the site's chrome and tokens at runtime.** Truly duplicating `styles.css`, the fonts, and the header/footer inside `blog/` would satisfy "self-contained" literally but guarantees drift: two accent palettes, two navs, two definitions of the wordmark. The recommended meaning of self-contained is: all **content, routes, Astro config, and blog-specific CSS/assets** live under `blog/`; the shared shell is consumed as one source of truth.
+
+### Build order
+
+1. `cd blog && npm ci && npm run build` → `blog/dist/`.
+2. `make html` (existing) assembles `site/` into `dist/` and, at the end, copies `blog/dist/*` into `dist/blog/`.
+3. `make dist` depends on `site toolkit-data blog html`.
+4. `_headers` and `_redirects` stay owned by `site/`; Astro must not emit either.
+
+Astro builds to `blog/dist` rather than `../dist/blog` on purpose: `build_site.py` deletes and recreates `dist/`, and Vite warns when `outDir` is outside the project root. A copy step is boring and reliable.
+
+With `base: '/blog'`, Astro still emits the project root at the top of `blog/dist` (`index.html`, `_astro/`, `rss.xml`); the base only rewrites generated URLs. Copying `blog/dist/*` into `dist/blog/` therefore produces the correct `/blog/...` URLs without a doubled `blog/blog` path.
+
+### Config sketch
+
+```js
+// blog/astro.config.mjs
+import { defineConfig, passthroughImageService } from 'astro/config';
+
+export default defineConfig({
+  site: 'https://deathsaves.rip',
+  base: '/blog',
+  trailingSlash: 'always',
+  output: 'static',
+  build: {
+    format: 'directory',
+    inlineStylesheets: 'never', // page-nav.js needs external CSS
+  },
+  // Only if posts are text-only. Replace with sharpImageService() when
+  // post images need responsive variants.
+  image: { service: passthroughImageService() },
+});
+```
+
+### Chrome reuse
+
+The cleanest low-drift path has two small parts:
+
+**A. Make the shared partials root-absolute (one-time).**
+Change `href="sound.html"` → `href="/sound.html"`, `href="toolkit.html"` → `/toolkit.html`, the wordmark, footer links, and the `{{...}}` token renderers to produce `/...` values. Then the same markup works from `/`, `/blog/`, and any future depth. The site is served at the domain root, so this is safe. Cost: one browser test selector changes (`header a[href="/toolkit.html"]`).
+
+**B. Render the partials for the blog in Astro.**
+`blog/src/chrome.ts` imports the raw partials, replaces `{{home_href}}`, `{{current:*}}`, and `{{SECTION_NAV}}`, and returns header/footer HTML. No nav list is duplicated: the partial remains the only definition of the links. The blog layout injects the result with `set:html` and adds its own section row (All posts / categories / RSS) where the site would put one.
+
+Alternatives considered:
+
+- **Duplicate a blog header component.** Fastest to start, worst to maintain. Rejected.
+- **Generate committed chrome files with Python.** Keeps Astro Node-only and gives a CI staleness check, but adds a generation step and a diff gate. Good fallback if the team does not want to touch the partials' relative URLs.
+- **Rewrite relative hrefs inside Astro.** Contained but fragile around token values and future partial changes. Less honest than fixing the source.
+
+### Asset paths and the player
+
+These are concrete breakages to fix before `/blog/` ships, not optional polish:
+
+| File | Current | Change |
+|---|---|---|
+| `site/mini-player.js` | `DEFAULT_SCENE.src = "audio/dungeon/mix.mp3"` | `/audio/dungeon/mix.mp3` |
+| `site/mini-player.js` | `ui.open.href = "sound.html?..."`, `"sound.html#stingers"`, `<a href="sound.html">` | `/sound.html...` |
+| `site/site-play.js` | fallback `sound.html` / `sound.html?scene=...` | `/sound.html...` |
+| `site/table-state.js` | persists `scene.src` verbatim | normalise a leading `audio/` to `/audio/` so existing visitors' saved scenes still play from `/blog/` |
+| `site/campaign.js` | `fetch("audio/manifest.json")` | `/audio/manifest.json` |
+| `site/app.js` | `AUDIO = "audio/"` | `/audio/` (or leave and rely on root pages; absolute is safer) |
+
+`styles.css` and `mini-player.css` can be linked as `/styles.css` and `/mini-player.css` with no changes, because their internal `url("fonts/...")` resolves against the stylesheet, not the document.
+
+### Navigation integration
+
+**Primary nav.** Add one item after Campaign and before About:
+
+```
+Sound · Toolkit · Campaign · Blog · About
+```
+
+`Blog` is the clear, searchable label, and the label the project chose. (`Journal` was the considered alternative: more voice-consistent, same `/blog/` URL. Not taken.)
+
+**Build-script requirement.** Adding `{{current:blog}}` to the header partial **requires** adding a `blog` entry to `SECTIONS` in `scripts/build_site.py`. `render_header` only replaces current-state tokens for keys in `SECTIONS`, and `build_site.py` aborts on any unresolved `{{...}}`. Missing this turns a nav addition into a failed build.
+
+Suggested entry:
+
+```python
+"blog": {
+    "label": "Blog",
+    "href": "/blog/",
+    "pages": [],   # the blog renders its own section row
+},
+```
+
+**Section row.** For blog routes, render a second row instead of inheriting the site's: `All posts · Devlog · Craft · Releases · RSS`. Categories come from post frontmatter, so the row is generated from content, not hard-coded in Python. On narrow screens it scrolls like the existing section rows.
+
+**Footer.** Add Blog under "Elsewhere" next to About and Colophon. That group already holds the long-form links.
+
+**Breadcrumb and active state.** Blog pages mark the primary `Blog` link with `aria-current="page"`; post pages add a quiet `Blog / <category> / <title>` breadcrumb above the h1. The section row marks the current category. All of this is server-rendered, so it works without JavaScript.
+
+**No-JS behaviour.** Header and footer are plain links. The theme bar degrades to the default palette. The mini player is progressive enhancement.
+
+### Same-document navigation and audio continuity
+
+This is the one genuinely optional seam.
+
+**Tier 1 — normal navigation (recommended first release).**
+Do not add `/blog/` to `page-nav.js`. Clicking into or out of the blog is a real page load. Audio stops at the boundary; within the blog, links are ordinary Astro navigations. This is honest, low-risk, and ships fastest. The blog still includes the mini player so a reader can start a scene while reading.
+
+**Tier 2 — audio survives the boundary.**
+Extend `page-nav.js` so `pageKey` recognizes `blog/*` and treats the family as soft-navigable. Requirements:
+
+- Astro layout must emit the same `header.site-header`, `main#main`, and `footer.site-footer` structure.
+- Astro must emit **external** CSS, not inlined `<style>` (`build.inlineStylesheets: 'never'`), and page-nav's `syncStyles` must learn to add/remove stylesheets under `/blog/`. The current `PAGE_CSS` allowlist drops unknown page CSS when leaving a page, so a naive addition will either fail to load blog CSS or leak it onto site pages.
+- The blog should stay zero-JS so `runScripts` has no page behaviours to rehydrate. Shared modules (`theme.js`, `nav.js`, `mini-player.js`, `site-play.js`, `support.js`) are already baselined by basename.
+- `syncMeta` accumulates body classes; keep every blog selector namespaced under `.blog-*` so a leaked class cannot restyle the site.
+- Extend the browser smoke test: site → blog → site with the audio clock still advancing, and a direct `/blog/` entry followed by a soft move into the toolkit.
+
+Tier 2 is maybe 1–2 days including tests. It is worth doing only if "the player follows you everywhere" is part of the blog's promise. If it is not, defer it without guilt.
+
+## Dependencies
+
+Current versions verified against the npm registry on 2026-12-07.
+
+| Package | Version | Role | Notes |
+|---|---|---|---|
+| `astro` | 7.4.14 | Build, routing, content collections, Markdown | Requires **Node >= 22.23.4**, npm >= 9.6.5. Local Node is 24.16.0. |
+| `@astrojs/rss` | 4.0.20 | `/blog/rss.xml` | Three transitive deps; no peer requirement. |
+| `@astrojs/sitemap` | 3.7.7 | Optional blog sitemap | The rest of the site has no sitemap today; a blog-only sitemap is fine as a start. |
+| `sharp` | 0.35.6 | Optional responsive post images | Native binary, works on current CI. Use `passthroughImageService()` and skip sharp if posts are text-only. |
+| `@astrojs/check` + `typescript` | 0.9.12 / 5.x | Optional authoring check | Dev-only; worthwhile if the frontmatter schema is non-trivial. |
+| `pagefind` | 1.6.0 | Optional full-text search | Zero runtime deps, builds a static index. Not needed at launch with a small archive. |
+| `@astrojs/mdx` | 8.1.6 | Optional MDX posts | Only if posts need interactive Astro components inside prose. Plain Markdown is enough otherwise. |
+
+What is deliberately **not** included: React/Vue/Svelte, Tailwind, a CMS, a comment system, analytics, a newsletter service, or an SSR adapter. Astro's static output keeps the existing "no runtime, no accounts, no analytics" posture intact.
+
+Footprint: roughly 200 transitive packages and ~40 MB of `node_modules` in `blog/`, ignored by git. Production output is HTML, one CSS file, and images; Astro ships no JavaScript unless a component asks for it. Build adds roughly 15–40 seconds to CI, far below the 14-minute audio render.
+
+## Blog design direction (Read mode)
+
+The brief says "integration", so the blog should feel like another room in the same building, not a separately themed publication.
+
+**Inherit, do not re-skin.** Near-black ground, Sorts Mill Goudy display, Uncut Sans UI, OpenColor accent, fine rules, flat panels, the theme bar, and the ten Theme Alignment palettes. Light mode is the same system, not a paper theme.
+
+**Index: a ledger, not a card grid.** The site's visual language is instrumentation and ruled surfaces. The blog index should read as a field log:
+
+- A wide lead entry for the newest post: mono kicker (date · category · reading time), large serif title, one-line dek, hairline rule.
+- Below it, a chronological ledger of rows: date in tabular mono, title in serif, a short dek in muted sans, category on the right. Hover/focus moves the row's rule, not the whole card.
+- No three-column card grid, no stock imagery tiles, no gradient hero. Those are the category defaults the site already refuses.
+- Category filters live in the section row, not as pills floating in the page.
+
+**Post: built for reading.**
+
+- Header: breadcrumb, mono kicker, serif h1, dek, byline/date, a strong hairline.
+- Body: Sorts Mill Goudy for prose at ~1.18–1.25rem with ~1.65 line-height and a 64–68ch measure; Uncut Sans for captions, labels, and UI; mono for code and data. The site already uses the serif for headings and the sans for body, so a serif reading body is the one intentional register shift, and it is the right one.
+- Code blocks use the existing `--code-bg` / `--code-text`; tables and callouts reuse the about-page patterns rather than inventing a second component language.
+- End matter: a rule, a short author line, prev/next, and a **scene chip** when the post names a scene in frontmatter. Pressing it starts that scene in the mini player. This is the blog's signature tie to the product: the post's mood is playable, with no signup and no interruption.
+- No reading-progress gimmick unless it earns its keep; Read mode rewards restraint. A thin progress rule in the accent is acceptable; scroll-jacking, parallax, and animated headings are not.
+
+**Accessibility and themes.** Every colour must be checked across dark and light and at least the extremes of the alignment palettes (orange default, teal, yellow, purple). Code blocks, links, focus rings, and muted captions are the usual failures. Respect `prefers-reduced-motion`. Keep the skip link, one `<main>`, and a logical heading order.
+
+**Imagery.** Prefer diagrams, screenshots of real tools, and rendered audio artefacts over stock photography. Every raster that ships needs a provenance line (generated/sourced) per the project's asset rule. If posts are text-only at launch, skip `sharp` entirely.
+
+## Publishing pipeline
+
+**Content model.** Markdown in `blog/src/content/blog/`, one file per post:
+
+```yaml
+---
+title: "Why the loop has no seam"
+description: "A one-sentence dek used on the index, in meta, and in RSS."
+pubDate: 2026-12-07
+updated: 2026-12-09        # optional
+category: "Craft"          # drives the section row
+tags: ["audio", "engine"]  # optional
+draft: false
+scene: dungeon             # optional; powers the end-of-post scene chip
+hero: ./hero.png           # optional; Astro image pipeline
+heroAlt: "…"
+---
+```
+
+A Zod schema in `content.config.ts` validates required fields and rejects unknown typo-prone keys. Drafts are filtered in production and visible in `astro dev`.
+
+**Authoring flow.**
+
+- `npm run new -- "Post title"` scaffolds a file with today's date and the schema fields.
+- `npm run dev` inside `blog/` drafts prose. Because the shared `/styles.css`, `/fonts`, and scripts live outside the Astro root, use a dev-only `publicDir` (`.dev-public/`) populated by a `predev` script with copies or symlinks. The production build uses `blog/public/` only, so no shared file gets duplicated into `dist/blog/`.
+- Verify the real chrome in the merged artifact: `make dist && npx wrangler pages dev dist` (or `python3 -m http.server -d dist`). This is also the required screenshot environment for the design review.
+
+**CI.** Add to `.github/workflows/deploy-pages.yml`:
+
+1. `actions/setup-node@v4` with Node 22 and `cache: npm`, `cache-dependency-path: blog/package-lock.json`.
+2. `npm ci --prefix blog`.
+3. `make dist` (now depends on the blog build) or an explicit `npm run build --prefix blog` before `make html`.
+4. Verify `dist/blog/index.html`, `dist/blog/rss.xml`, and at least one post.
+5. Optional: `npm run check --prefix blog` and a link checker.
+6. Deploy the same `dist/` as today. No new secrets, bindings, or runtime.
+
+**Caching.** Extend `site/_headers`:
+
+```
+/blog/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/blog/
+  Cache-Control: no-cache
+
+/blog/*
+  Cache-Control: no-cache
+
+/blog/rss.xml
+  Cache-Control: public, max-age=3600
+```
+
+**Feeds and discovery.** `/blog/rss.xml` plus `<link rel="alternate" type="application/rss+xml">` on blog pages. A blog sitemap is optional; a site-wide sitemap is a separate SEO task. Per-post canonical URLs and `og:type=article` with `article:published_time` are worth doing at launch.
+
+**Licensing.** The site is MIT (code) and CC0 (audio). Blog prose is a new category. Decide before the first post: CC BY 4.0 is the natural fit for a project that already promises reuse, with a one-line note in the footer or colophon. Do not leave it implicit.
+
+## Phased plan
+
+| Phase | Work | Exit check | Estimate |
+|---|---|---|---|
+| 0. Spike | Scaffold `blog/`, one post, build to `blog/dist`, copy into `dist/blog`, serve via `wrangler pages dev`. Prove the route and asset base. | `/blog/` and `/blog/<slug>/` render with correct `_astro` URLs | 0.5 day |
+| 1. Chrome | Root-absolute partials; `SECTIONS` blog entry; Astro chrome renderer; footer link; `_headers`. | Header/footer pixel-match the site; `make html` still passes; browser smoke test updated | 1–1.5 days |
+| 2. Content | Schema, content collection, index, post layout, RSS, drafts, `new` script. | Three real posts build; draft hidden in prod; feed validates | 1–1.5 days |
+| 3. Design | Read-mode index and post, theme/mode pass, responsive, accessibility. | `impeccable` finish review at 1440 and 390; no contrast or reflow defects | 2–3 days |
+| 4. Player (optional) | Absolute audio paths, table-state migration, `page-nav` blog family + CSS handling, tests. | Audio clock advances across site ↔ blog; no style leak; direct entry works | 1–2 days |
+| 5. Ship | CI Node step, artifact verification, docs, rollback note. | A push to `main` deploys `/blog/`; rollback verified | 0.5–1 day |
+
+**Recommended first release:** phases 0–3 and 5 (4–6 days), with phase 4 as a fast follow once the archive has enough posts to make continuous listening worth the extra navigation complexity.
+
+## Risks and gotchas
+
+| Risk | Why it bites | Mitigation |
+|---|---|---|
+| Unresolved `{{current:blog}}` | `build_site.py` aborts on leftover `{{...}}`; `render_header` only replaces keys in `SECTIONS`. | Add `blog` to `SECTIONS` in the same change as the header link. |
+| Relative chrome links under `/blog/` | `href="sound.html"` resolves to `/blog/sound.html`. | Root-absolute partials, or an explicit rewrite in the Astro chrome renderer. Add a test that reads `dist/blog/index.html` and asserts the nav hrefs. |
+| Player 404s from `/blog/` | `audio/...` and `sound.html` are document-relative; saved table state stores relative `src`. | Absolute paths plus a `normaliseScene` migration for old stored values. |
+| Soft-nav CSS mismatch | `page-nav.js` only manages `PAGE_CSS`; Astro emits hashed CSS and may inline it. | Tier 1: no soft nav into the blog. Tier 2: `inlineStylesheets: 'never'`, explicit blog style family, tests. |
+| Build order wipes output | `build_site.py` deletes `dist/` before copying. | Build Astro to `blog/dist`; copy after `make html`. |
+| Astro emits `_headers`/`_redirects` | Would overwrite or conflict with the single root file. | Keep them out of `blog/public`; root `site/_headers` is authoritative. |
+| Dev preview lacks site chrome | `/styles.css`, `/fonts`, `/theme.js` are outside the Astro root. | Dev-only `publicDir` with copies/symlinks; verify in merged `dist`. |
+| Theme contrast regression | Ten palettes × two modes; new article colours can fail 4.5:1. | Use tokens only; explicitly test the extremes; run the Impeccable contrast detector. |
+| Body class leak under soft nav | `syncMeta` adds classes and never removes them. | Namespace all blog CSS under `.blog-*`; only pursue Tier 2 with tests. |
+| SEO duplicates | Blog canonical/OG can point at the wrong base if `site`/`base` drift. | Configure `site` + `base` once; assert canonical in the build check. |
+| Unknown `/blog/` URL | Cloudflare serves the root 404, which the site does not define. | Accept at launch, or add a branded 404 later. |
+| Supply chain | Astro pulls a large transitive tree. | Commit `package-lock.json`; CI uses `npm ci`; pin Node; no `latest` ranges. |
+| Cloudflare Limits | Pages has per-deployment file limits. The audio tree is the bulk today; a blog adds pages, not audio. | Keep post images optimized; monitor artifact size. |
+| Functions shadowing | Static Astro cannot shadow Pages Functions. | Never add an SSR adapter or `_worker.js` for the blog. |
+
+## Decisions
+
+Locked on 2026-12-07:
+
+1. **Nav label:** `Blog` at `/blog/`.
+2. **Audio continuity:** Tier 1 only for the first release. The blog boundary is a normal navigation; audio stops there. Tier 2 is a fast follow, not part of the launch.
+3. **Categories:** four fixed sections — Devlog, Craft, Releases, Table — read from post frontmatter. No free-form tag taxonomy at launch.
+4. **Prose licence:** CC BY 4.0, stated in the colophon and in the footer next to the existing MIT/CC0 line.
+
+Still open, with defaults if nothing changes:
+
+5. **Byline:** single Stephen Bolen author line (default).
+6. **Imagery:** text-only launch; add `sharp` when the first screenshot post exists (default).
+7. **OG images:** one authored template per category (default).
+8. **URL shape:** flat `/blog/<slug>/` (default; recommended).
+9. **Discovery:** RSS only at launch; blog sitemap later (default).
+10. **Comments/newsletter:** neither. Both break the no-account, no-analytics posture.
+
+## Recommendation
+
+Build it. Astro is the right tool for a Markdown archive that must stay static, fast, and independent of the Python engine. Start with Tier 1: one Astro project under `blog/`, shared chrome via the existing partials, root-absolute player paths, a ledger-style index, a serif reading surface, RSS, and the same `dist/` deploy. Add audio continuity across the boundary only after the first posts prove the blog is somewhere readers spend time.
