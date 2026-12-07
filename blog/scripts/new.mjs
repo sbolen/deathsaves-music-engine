@@ -8,7 +8,7 @@
  */
 import { existsSync, writeFileSync } from 'node:fs';
 
-const CATEGORIES = ['Devlog', 'Craft', 'Releases', 'Table'];
+const CATEGORIES = ['General', 'Devlog', 'Craft', 'Releases', 'Table'];
 
 const args = process.argv.slice(2);
 const options = {};

@@ -1,8 +1,13 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
-export const CATEGORY_ORDER = ['Devlog', 'Craft', 'Releases', 'Table'] as const;
+export const CATEGORY_ORDER = ['General', 'Devlog', 'Craft', 'Releases', 'Table'] as const;
 export type Category = (typeof CATEGORY_ORDER)[number];
 export type Post = CollectionEntry<'blog'>;
+
+/* General is the catch-all section, so it is always present in the row even
+   before anything is filed under it. Other categories appear only when a
+   published post uses them. */
+export const PINNED_CATEGORIES: readonly Category[] = ['General'];
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
   // Content dates are UTC midnights; format in UTC so a post dated the 7th
@@ -21,6 +26,7 @@ const LONG_DATE = new Intl.DateTimeFormat('en-US', {
 });
 
 export const CATEGORY_BLURBS: Record<Category, string> = {
+  General: 'Notes that do not fit the other sections.',
   Devlog: 'Build notes from the engine and the site.',
   Craft: 'Decisions about sound, rules, and design.',
   Releases: 'What shipped, and what changed.',
@@ -50,8 +56,10 @@ export async function getPosts({
   return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 
-/** Fixed editorial order, limited to categories that actually have posts. */
+/** Fixed editorial order, limited to pinned categories plus those with posts. */
 export function presentCategories(posts: Post[]): Category[] {
   const present = new Set(posts.map((post) => post.data.category));
-  return CATEGORY_ORDER.filter((category) => present.has(category));
+  return CATEGORY_ORDER.filter(
+    (category) => present.has(category) || PINNED_CATEGORIES.includes(category),
+  );
 }

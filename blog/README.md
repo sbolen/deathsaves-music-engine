@@ -24,7 +24,7 @@ npm run new -- "Post title" --category Craft
 ```
 
 `npm run new` writes a draft with schema-valid frontmatter. Flags: `--category`
-(Devlog · Craft · Releases · Table, default Devlog), `--scene`, `--date`, and
+(General · Devlog · Craft · Releases · Table, default Devlog), `--scene`, `--date`, and
 `--publish` to set `draft: false`.
 
 ### Dev server
@@ -70,7 +70,7 @@ the Zod schema in `src/content.config.ts`:
 | `description` | yes | index dek, meta description, RSS |
 | `pubDate` | yes | `YYYY-MM-DD`; parsed and rendered as UTC |
 | `updated` | no | ISO date |
-| `category` | yes | `Devlog` · `Craft` · `Releases` · `Table` |
+| `category` | yes | `General` · `Devlog` · `Craft` · `Releases` · `Table` |
 | `draft` | no | hidden from production builds and RSS |
 | `scene` | no | key of the scene the post was written to; powers the end-of-post chip |
 | `sceneTitle` | no | display name for the chip (defaults to the titleized key) |
@@ -85,9 +85,9 @@ See [PUBLISHING.md](PUBLISHING.md) for the writing-in-Obsidian workflow:
 templates, attachments, drafts, preview, and publishing.
 
 Categories have generated routes: `/blog/category/<slug>/`, where the slug is
-the lowercased category (`Devlog` → `devlog`). A category page exists only when
-at least one published post uses that category, and the section row follows the
-same rule.
+the lowercased category (`Devlog` → `devlog`). `General` is pinned and always
+appears in the section row, even before anything is filed there. Other
+categories appear only when at least one published post uses them.
 
 Drafts are excluded from the production build, category routes, and RSS. They
 are visible in `astro dev`.

@@ -45,7 +45,8 @@ Opening that folder keeps templates, attachments, and drafts together, and keeps
    - `description` — one sentence; used on the index, in search results, and in
      RSS.
    - `pubDate` — `YYYY-MM-DD`. Rendered in UTC.
-   - `category` — exactly one of `Devlog`, `Craft`, `Releases`, `Table`.
+   - `category` — exactly one of `General`, `Devlog`, `Craft`, `Releases`,
+     `Table`.
    - `draft` — keep `true` while writing. Drafts render in the dev server and
      are excluded from production, category pages, and RSS.
    - `scene` / `sceneTitle` — optional. A scene key such as `dungeon` adds the

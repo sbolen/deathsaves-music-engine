@@ -159,7 +159,7 @@ Suggested entry:
 },
 ```
 
-**Section row.** For blog routes, render a second row instead of inheriting the site's: `All posts · Devlog · Craft · Releases · RSS`. Categories come from post frontmatter, so the row is generated from content, not hard-coded in Python. On narrow screens it scrolls like the existing section rows.
+**Section row.** For blog routes, render a second row instead of inheriting the site's: `All posts · General · Devlog · Craft · Releases · Table · RSS`. Categories come from post frontmatter, with General pinned as the catch-all, so the row is generated from content rather than hard-coded in Python. On narrow screens it scrolls like the existing section rows.
 
 **Footer.** Add Blog under "Elsewhere" next to About and Colophon. That group already holds the long-form links.
 
@@ -322,7 +322,7 @@ Locked on 2026-12-07:
 
 1. **Nav label:** `Blog` at `/blog/`.
 2. **Audio continuity:** Tier 1 shipped in Phase 1; Tier 2 (blog routes join the same-document navigation) shipped in Phase 4.
-3. **Categories:** four fixed sections — Devlog, Craft, Releases, Table — read from post frontmatter. No free-form tag taxonomy at launch.
+3. **Categories:** five fixed sections — General, Devlog, Craft, Releases, Table — read from post frontmatter. General is pinned as the catch-all and stays visible in the section row; the others appear when a published post uses them. No free-form tag taxonomy at launch.
 4. **Prose licence:** CC BY 4.0, stated in the shared footer next to the existing MIT/CC0 line.
 
 Still open, with defaults if nothing changes:
