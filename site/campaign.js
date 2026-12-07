@@ -104,6 +104,7 @@
   let fieldTimer = null;
   let syncTimer = null;
   let toastTimer = null;
+  const copyTimers = new WeakMap();
   let pushing = false;
   let renaming = false;
   let confirmingDelete = false;
@@ -776,15 +777,56 @@
     }
   }
 
-  async function copyCode() {
+  async function copyCode(event) {
     const sync = SYNC() && SYNC().read();
     if (!sync) return;
+    const button =
+      (event && event.currentTarget) || els.syncCopy || els.emptySyncCopy;
+    if (!button) return;
+
+    const flash = (label, duration = 1600) => {
+      if (!button.dataset.label) button.dataset.label = button.textContent;
+      button.textContent = label;
+      const pending = copyTimers.get(button);
+      if (pending) window.clearTimeout(pending);
+      copyTimers.set(
+        button,
+        window.setTimeout(() => {
+          button.textContent = button.dataset.label;
+          copyTimers.delete(button);
+        }, duration)
+      );
+    };
+
     try {
       await navigator.clipboard.writeText(sync.code);
-      toast("Code copied.");
-    } catch {
-      toast("Copy failed. Select the code and copy it by hand.", { duration: 5000 });
+      flash("Copied!");
+      return;
+    } catch (_) {
+      /* fall through to the legacy copy path */
     }
+
+    const field = document.createElement("textarea");
+    field.value = sync.code;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (_) {
+      copied = false;
+    }
+    field.remove();
+
+    if (copied) {
+      flash("Copied!");
+      return;
+    }
+    flash("Copy failed", 2600);
+    toast("Copy failed. Select the code and copy it by hand.", { duration: 5000 });
   }
 
   /* --------------------------------------------------------- account deletion */
