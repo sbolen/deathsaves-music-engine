@@ -863,7 +863,7 @@ limit, single-use token); sign-in and sync round trip in the browser.
 account are supported by the API but not surfaced in the UI. Account deletion
 is not exposed yet (D1 rows cascade manually).
 
-## 2026-12-08 — Mini player EQ and same-document navigation
+## 2026-12-06 — Mini player EQ and same-document navigation
 
 **EQ.** The mini player grew a 32-band meter on its own row between the title
 and the seek bar (`mini-player.js`, `mini-player.css`). It is fed by a real
@@ -901,7 +901,7 @@ pages load clean on their own. Detector: no findings in the new player or
 navigation files; the 61 it reports are the site's pre-existing hero, eyebrow,
 and contrast patterns.
 
-## 2026-12-09 — Cross-browser verification and a repeatable smoke test
+## 2026-12-06 — Cross-browser verification and a repeatable smoke test
 
 **Cross-browser.** The player and the same-document navigation now pass in
 Playwright WebKit, Playwright Firefox 159 (launched with
@@ -943,7 +943,7 @@ pointed at `https://deathsaves.rip` with `--url=`, passes 50/50 in WebKit and
 Firefox. Cloudflare Pages redirects `*.html` to the extensionless URL; the
 navigation handles the fetch-side redirect, and the checks accept either form.
 
-## 2026-12-10 — Campaign library and sync deletion
+## 2026-12-06 — Campaign library and sync deletion
 
 **Multiple campaigns.** `campaign-state.js` now owns a library
 (`deathsaves.campaigns.v2`) instead of one campaign. The hub opens on a campaign
@@ -973,3 +973,48 @@ rename, new campaign, delete confirmation, account dialog + DELETE request,
 local clear, legacy migration, 1440 and 390 widths with no horizontal overflow)
 and 13 sync checks (create PUT payload, fresh join, merge-by-id). The page
 renders without console errors. `node --check` passes on all four scripts.
+
+## 2026-12-07 — Saved encounters
+
+**Storage.** `saved_encounters` (`migrations/0003`) holds one named roster per
+row: client UUID, `owner` = SHA-256(compact sync code), plaintext roster JSON,
+`updated_at`. Same owner id as `sync_blobs`, so a sync code is still the only
+account and the code never reaches the server. Plaintext is deliberate — the
+roster is SRD-derived, and the list needs no per-row decrypt. Writes are capped
+at 200 rows per owner to bound the free-tier quota.
+
+**API.** `GET/POST /api/encounters` and `GET/DELETE /api/encounters/:id` under
+`functions/api/encounters/`. Writes require same-origin and the owner in the
+`x-ds-owner` header, never the URL. A stale `updatedAt` returns 409
+`{code:"conflict"}`; another owner's id reads as 404. The list carries the
+rosters too, so a device merges in one request.
+
+**Client.** `saved-encounters.js` is local-first: localStorage is the source of
+truth, the D1 mirror is best effort, tombstones carry deletes, and the merge is
+last-write-wins per id with a re-pull on conflict. Without a sync code nothing
+leaves the browser. `saved-encounters-ui.js` is the shared UI; `page-nav.js`
+treats the data module as a shared module.
+
+**UI.** No modal: an inline save form under the Difficulty actions and under
+the runner hero, prefilled with the roster label ("Ghoul ×6") and reading
+`Update encounter` when the URL carries `saved`. The builder gains a
+`Saved encounters.` panel between Difficulty and Statblocks with Load, Run, and
+a two-step Delete; the saved id rides in the URL so Run restores the runner's
+per-roster table state and Load refills the builder.
+
+**Verified.** 9 contract tests (`make test-api`) over the real route handlers
+and the real client module against in-memory SQLite. Playwright WebKit pass on
+save, reload, update, rename, run, load, Escape/focus, empty-roster refusal,
+and two-step delete at 1440 and 390, dark and light + Lawful Good; no console
+errors. The detector adds no finding beyond the site's existing `--faint`
+small-text contrast in light mode.
+
+**Deployed.** The migration went to the live D1 first, then `main` → Pages
+(run 47841343889). Live probes: 401 without an owner, 403 cross-origin,
+create/list/delete round trip, empty after. The live builder picks up the
+existing sync code and reads "Linked to your code."
+
+**Open.** Homebrew is still the other half of the roadmap line (`kind` is
+reserved for it). PRODUCT.md sits only in the parent folder and there is no
+DESIGN.md, so design passes keep running on the incumbent code; `impeccable
+init` and `document` are the follow-ups.
