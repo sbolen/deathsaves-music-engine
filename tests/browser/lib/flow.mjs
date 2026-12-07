@@ -1,0 +1,100 @@
+/* The checks themselves, engine-agnostic.
+ *
+ * An adapter supplies the handful of primitives (navigate, click, type, run
+ * JavaScript) for a particular browser; everything asserted here is shared, so
+ * Chromium-family, WebKit, Firefox and Safari are held to the same bar.
+ */
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function runFlow({ adapter, baseUrl, report }) {
+  const hasConsole = Array.isArray(adapter.errors);
+  const check = (name, ok, detail) => report.check(name, ok, detail);
+
+  try {
+    await adapter.resize?.(1280, 900);
+
+    // ---- gesture, hand-off, same-document navigation
+    await adapter.navigate(`${baseUrl}/index.html`);
+    await sleep(1200);
+    await adapter.instrument();
+    const first = await adapter.probe();
+
+    await adapter.click("#demo-play");
+    await sleep(1800);
+    const playing = await adapter.probe();
+    check("demo starts on click", playing.demoPressed === "true", `aria-pressed=${playing.demoPressed}`);
+
+    await adapter.click('header a[href="toolkit.html"]');
+    await sleep(2000);
+    const nav = await adapter.probe();
+    await sleep(1000);
+    const navLater = await adapter.probe();
+
+    check("soft nav keeps the document", nav.docId === first.docId, `${first.docId} -> ${nav.docId}`);
+    check("soft nav changed page", nav.url === "/toolkit.html", nav.url);
+    check("audio clock runs after nav",
+      navLater.audioTime !== null && navLater.audioTime > nav.audioTime + 0.5,
+      `${nav.audioTime?.toFixed(2)} -> ${navLater.audioTime?.toFixed(2)} (${navLater.timeLabel})`);
+    check("mini player shows the scene", nav.miniVisible && nav.miniTitle === "Dungeon", nav.miniTitle);
+    check("EQ tap built", nav.sources > 0, `sources=${nav.sources}`);
+    check("AudioContext running", nav.ctxState === "running", String(nav.ctxState));
+    check("analyser sees signal", nav.analyserPeak > 0, `peak=${nav.analyserPeak}`);
+    check("meter draws bars", nav.lit > 200, `lit=${nav.lit}px`);
+    check("element pinned under routing", nav.volume === 1, `audio.volume=${nav.volume}`);
+    check("focus moved to main", nav.mainFocus === true, String(nav.mainFocus));
+
+    // page behaviour re-ran on soft entry
+    await adapter.type("#toolkit-search", "ghoul");
+    await sleep(1200);
+    const searched = await adapter.probe();
+    check("toolkit script runs after soft entry", searched.resultCount > 0, `${searched.resultCount} result nodes`);
+
+    // back stays in-document
+    await adapter.back();
+    await sleep(1500);
+    const back = await adapter.probe();
+    check("back is also soft", back.docId === first.docId && back.url === "/index.html", back.url);
+  } catch (error) {
+    check("navigation flow", false, error.message.split("\n")[0]);
+  }
+
+  // ---- fader routing and persistence
+  try {
+    await adapter.setVolume(0.35);
+    await sleep(600);
+    const vol = await adapter.probe();
+    const gain = vol.gains[vol.gains.length - 1] ?? -1;
+    check("gain carries the fader", Math.abs(gain - 0.35) < 0.02, `gain=${gain}`);
+
+    await adapter.refresh();
+    await sleep(2500);
+    const reloaded = await adapter.probe();
+    check("volume persists across reload", reloaded.volumeInput === "0.35", `input=${reloaded.volumeInput}`);
+    check("mini player restored", reloaded.miniVisible === true, `title=${reloaded.miniTitle}`);
+    if (hasConsole) check("reload writes no console errors", adapter.errors.length === 0, adapter.errors.slice(0, 1).join(""));
+
+    await adapter.instrument();
+    await adapter.click(".mini-player-toggle");
+    await sleep(1800);
+    const resumed = await adapter.probe();
+    check("gesture after reload resumes audio",
+      resumed.ctxState === "running" && (resumed.audioTime ?? 0) > 0.2 && resumed.lit > 200,
+      `t=${resumed.audioTime?.toFixed(2)} ctx=${resumed.ctxState} lit=${resumed.lit}`);
+  } catch (error) {
+    check("player flow", false, error.message.split("\n")[0]);
+  }
+
+  // ---- every document page stands on its own
+  for (const page of ["index", "toolkit", "runner", "campaign", "about", "colophon", "encounter"]) {
+    try {
+      await adapter.navigate(`${baseUrl}/${page}.html`);
+      await sleep(900);
+      const state = await adapter.probe();
+      const ok = state.url === `/${page}.html` && state.title.length > 0 && state.hasMain;
+      check(`standalone ${page}.html`, ok, state.title);
+    } catch (error) {
+      check(`standalone ${page}.html`, false, error.message.split("\n")[0]);
+    }
+  }
+}

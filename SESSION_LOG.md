@@ -1,13 +1,14 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-09
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** the campaign hub and accounts (see the 2026-12-06
   entry); the landing rebuild is `dc561e5`.
 - **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; campaign hub with
-  encrypted sync codes; D1 database `deathsaves`. Generated
+  encrypted sync codes; D1 database `deathsaves`; a cross-browser smoke suite
+  (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
   `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
@@ -860,3 +861,77 @@ limit, single-use token); sign-in and sync round trip in the browser.
 **Open.** The campaign object is one per browser; multiple campaigns per
 account are supported by the API but not surfaced in the UI. Account deletion
 is not exposed yet (D1 rows cascade manually).
+
+## 2026-12-08 — Mini player EQ and same-document navigation
+
+**EQ.** The mini player grew a 32-band meter on its own row between the title
+and the seek bar (`mini-player.js`, `mini-player.css`). It is fed by a real
+`AnalyserNode`: element → gain → analyser → speakers, built on the first gesture
+because an `AudioContext` will not start without one. Volume moves to the gain
+node while that graph is live (a routed media element ignores `.volume`), the
+meter normalizes against a slow-decaying per-frame ceiling so quiet beds still
+read, and colors come from the shared `--viz-*` tokens so themes and light mode
+repaint it. `prefers-reduced-motion` drops it to ~6 fps; a paused scene leaves a
+row of dim stubs; stingers hide the seek row and keep the meter.
+
+**Continuity.** `page-nav.js` is new and loaded by every page except
+`sound.html`. Same-origin links between the seven document pages fetch the
+destination and swap `<main>` + footer in place, so the `<audio>` element and
+the Web Audio graph survive a page change. The header is patched, not replaced
+(current item, section row, wordmark target), and the page stylesheet set swaps
+after the new sheets are in place. Shared modules load once; page behaviours
+re-run on entry, each wrapped in a function so a second run cannot collide, with
+their out-of-page listeners registered through `SiteNav.hold()` and observers
+through `SiteNav.onLeave()`. Scroll is stored per history entry; Back restores
+it. Leaving the landing with the workbench demo playing hands the scene to the
+mini player at the same position. Everything fails open to a real navigation.
+
+**Panel surface.** The panel is now opaque: the gradient sits on `--bg-2`, so a
+large heading behind it no longer bleeds through the title. Stingers collapse
+the seek row instead of leaving a blank band.
+
+**Verified in the browser.** Landing → toolkit → encounter → runner → campaign →
+about → colophon → landing with the scene playing throughout and no console
+errors; the runner rendered an encounter carried in the query string; the
+toolkit search and hash routes still work after two soft entries; volume at 0
+drops the meter to rest and restores it at 0.8; close → header Play resumes with
+the graph intact; rapid double navigation settles on the last target; all eight
+pages load clean on their own. Detector: no findings in the new player or
+navigation files; the 61 it reports are the site's pre-existing hero, eyebrow,
+and contrast patterns.
+
+## 2026-12-09 — Cross-browser verification and a repeatable smoke test
+
+**Cross-browser.** The player and the same-document navigation now pass in
+Playwright WebKit, Playwright Firefox 159 (launched with
+`media.autoplay.default=1`, so the gesture path is enforced), and the real
+Safari 27.2 driven through `safaridriver`: 50/50 checks in WebKit and Firefox,
+24/24 in Safari. The checks observe the real graph — the harness wraps
+`AudioContext`, `createAnalyser`, `createGain`, and `createMediaElementSource`
+in the page — rather than inferring from pixels. Covered: a trusted click starts
+the scene; leaving the landing swaps `<main>` and the footer without a document
+load; the `<audio>` clock is still advancing a second later; the media element
+source exists, the context is `running`, the analyser peaks at 192–208, and the
+meter canvas is lit; the element sits at `volume = 1` with the fader on the gain
+node; 0.35 persists across a reload; a click after reload resumes audio with the
+graph intact; the toolkit search re-binds after a soft entry; Back stays
+in-document; all seven document pages load standalone.
+
+**Harness.** `tests/browser/` holds the suite: a CLI (`run.mjs`), a loopback
+static server with Range support, a shared flow and in-page probe, a Playwright
+adapter, and a Safari adapter over WebDriver. `make smoke` runs WebKit +
+Firefox headless (~40 s); `make smoke-safari` runs the real Safari app;
+`make smoke-setup` installs Playwright once. It needs a built `dist/` and fails
+with a hint rather than rebuilding the audio. The checks are shared, so adding
+an engine means writing one adapter.
+
+**Safari gotcha.** Enabling remote automation is not enough on its own: Safari
+must be quit and reopened, or the first session hangs for 30 seconds and
+reports "The session timed out while connecting to a Safari instance."
+`RESTART_SAFARI=1 make smoke-safari` quiets and relaunches it (windows are
+restored).
+
+**Open.** iOS Safari is still untested. The two iOS traps are handled by design
+— volume on a gain node, no context without a gesture — but the hardware mute
+switch silences routed Web Audio, as it does for `sound.html`. Chromium is not
+in the harness; the in-app browser review already covers that engine.

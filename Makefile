@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test audio site toolkit-data html dist deploy demo clean
+.PHONY: venv test audio site toolkit-data html dist deploy demo clean smoke smoke-setup smoke-safari
 
 venv:
 	python3 -m venv .venv
@@ -38,6 +38,20 @@ deploy: dist
 demo:
 	$(PY) dungeon_ambience.py --scene dungeon --length 58 --mp3 --out renders --quiet
 	cp renders/dungeon/mix.mp3 deathsaves_dungeon_loop.mp3
+
+# browser smoke test: player Web Audio graph + same-document navigation.
+# Needs a built dist/ (make dist). One-time: make smoke-setup.
+smoke:
+	@test -f dist/index.html || { echo "No dist/ yet — run make dist first."; exit 1; }
+	node tests/browser/run.mjs --engines=webkit,firefox
+
+# same suite against the real Safari app; see tests/browser/README.md
+smoke-safari:
+	@test -f dist/index.html || { echo "No dist/ yet — run make dist first."; exit 1; }
+	node tests/browser/run.mjs --engines=safari $(if $(RESTART_SAFARI),--restart-safari)
+
+smoke-setup:
+	cd tests/browser && npm install && npx playwright install webkit firefox
 
 clean:
 	rm -rf renders site/audio site/data/open5e dist

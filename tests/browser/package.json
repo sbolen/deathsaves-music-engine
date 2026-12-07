@@ -1,0 +1,13 @@
+{
+  "name": "death-saves-browser-smoke",
+  "private": true,
+  "type": "module",
+  "description": "Cross-browser smoke test for the mini player and same-document navigation.",
+  "scripts": {
+    "test": "node run.mjs",
+    "setup": "playwright install webkit firefox"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
