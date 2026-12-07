@@ -390,7 +390,7 @@ Paste something like this into a new session:
 The same pipeline now supports a Wildspace palette and scene:
 
 - `scripts/astral_8h/render_visual_loop.py --palette wildspace` changes only
-  the colour ramp (yellow, yellow-green, green, blue-green, blue) while keeping
+  the color ramp (yellow, yellow-green, green, blue-green, blue) while keeping
   the Astral Sea geometry and motion. The default `--palette astral` still
   reproduces the original field bit-for-bit.
 - `scripts/astral_8h/render_long_audio.py --scene wildspace` renders the
@@ -413,7 +413,7 @@ clean-loop/no-ramp master was written.
 The Elemental Air video is a light, starless variant of the same pipeline:
 
 - `scripts/astral_8h/render_visual_loop.py --palette air` renders pale sky,
-  three procedural cloud layers, no stars, and a six-mood colour drift
+  three procedural cloud layers, no stars, and a six-mood color drift
   (Dawn → Morning → Noon → Golden → Rose → Lavender).
 - `scripts/astral_8h/render_long_audio.py --scene elemental_air` renders the
   existing `elemental_air` scene (B2 Lydian, chimes, gust pulse).

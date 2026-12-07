@@ -1022,7 +1022,7 @@ def generate_stem_blocks(
     seed: int,
     loop_seconds: float,
 ):
-    """Yield the raw (pre-normalisation) stem, one block at a time."""
+    """Yield the raw (pre-normalization) stem, one block at a time."""
     lfos = scene.resolve_lfos(loop_seconds)
     loop_frames = int(round(loop_seconds * SR))
     if stem == "drone":

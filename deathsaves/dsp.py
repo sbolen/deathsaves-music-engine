@@ -53,7 +53,7 @@ def to_rms_gain(x: np.ndarray, target_db: float) -> float:
     """Gain that puts ``x`` at ``target_db`` dBFS RMS.
 
     This is constraint 2 from the README.  Never guess a stem's gain: generated
-    material has wildly different crest factors, so measure and normalise.
+    material has wildly different crest factors, so measure and normalize.
     """
     return rms_gain(rms(x), target_db)
 

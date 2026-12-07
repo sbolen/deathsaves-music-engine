@@ -9,7 +9,7 @@ stream-copied for the long master.
 Palettes: ``astral`` (the original blue/violet/rose field), ``wildspace``
 (yellow, yellow-green, green, blue-green, and blue highlights), and ``air``
 (the Elemental Plane of Air: no stars, pale drifting cloud fields, and a slow
-six-mood colour drift).
+six-mood color drift).
 
 No external image assets: everything is procedural numpy/scipy.
 """
@@ -31,8 +31,8 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 NEB_W, NEB_H = 8192, 4096
 STAR_W, STAR_H = 4096, 2560
 
-# Colour palettes. The geometry, topology, and motion are identical; only the
-# colour ramp changes. "astral" is the original blue/violet/rose field from the
+# Color palettes. The geometry, topology, and motion are identical; only the
+# color ramp changes. "astral" is the original blue/violet/rose field from the
 # 8-hour master, reproduced with the same values so it stays bit-comparable.
 PALETTES = {
     "astral": {
@@ -80,10 +80,10 @@ PALETTES = {
         ),
         "spike_tint": (0.98, 0.98, 0.75),
     },
-    # Elemental Plane of Air. A light-mode palette rather than a recolour of the
+    # Elemental Plane of Air. A light-mode palette rather than a recolor of the
     # dark nebula: the frame is a pale sky gradient with soft cloud fields, no
     # stars, and a slow cyclic drift through six airy moods. Every mood is a
-    # (top, low, cloud, shadow, glow) colour set; `_blend_moods` walks them in a
+    # (top, low, cloud, shadow, glow) color set; `_blend_moods` walks them in a
     # smooth loop over the visual cycle.
     "air": {
         "mode": "light",
@@ -370,7 +370,7 @@ def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
 
 
 def blend_moods(moods: list[dict], phase: float) -> dict[str, tuple[float, float, float]]:
-    """Cyclically blend the colour moods at `phase` in [0, 1).
+    """Cyclically blend the color moods at `phase` in [0, 1).
 
     One full walk through the mood list happens per visual loop, and the last
     mood blends back into the first, so phase 0 and phase 1 match exactly.
@@ -1748,7 +1748,7 @@ def main() -> int:
     ap.add_argument("--watermark-meta", default=None,
                     help="JSON with pad/lockup/margin placement")
     ap.add_argument("--palette", default="astral", choices=sorted(PALETTES),
-                    help="colour palette (geometry is identical)")
+                    help="color palette (geometry is identical)")
     ap.add_argument("--test-frames", type=int, default=0,
                     help="render only N frames (for timing)")
     args = ap.parse_args()

@@ -3,7 +3,7 @@
 
 The default is the original light OpenColor gray family:
   gray-0 #f8f9fa, gray-1 #f1f3f5, gray-2 #e9ecef
-Use --ink to build a solid-colour variant, e.g. the site's light-mode True
+Use --ink to build a solid-color variant, e.g. the site's light-mode True
 Neutral blue (#1864ab) for the Elemental Air video.
 
 The d20 is rasterized once from the site SVG via QuickLook, then used as an
@@ -35,7 +35,7 @@ TEXT = "DeathSaves.rip"
 def hex_rgb(value: str) -> tuple[int, int, int]:
     value = value.strip().lstrip("#")
     if len(value) != 6:
-        raise argparse.ArgumentTypeError("colour must be a 6-digit hex value")
+        raise argparse.ArgumentTypeError("color must be a 6-digit hex value")
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
 
 
@@ -123,13 +123,13 @@ def make(
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ink", type=hex_rgb, default=None,
-                    help="solid colour for both the d20 and wordmark, e.g. 1864ab")
+                    help="solid color for both the d20 and wordmark, e.g. 1864ab")
     ap.add_argument("--icon-ink", type=hex_rgb, default=None,
-                    help="override the d20 colour")
+                    help="override the d20 color")
     ap.add_argument("--text-ink", type=hex_rgb, default=None,
-                    help="override the wordmark colour")
+                    help="override the wordmark color")
     ap.add_argument("--shadow", type=hex_rgb, default=None,
-                    help="shadow colour (default black)")
+                    help="shadow color (default black)")
     ap.add_argument("--shadow-alpha", type=float, default=None,
                     help="shadow opacity 0..1 (default 0.55)")
     ap.add_argument("--suffix", default="",

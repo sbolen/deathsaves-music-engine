@@ -13,7 +13,7 @@ The current output is the verified 8-hour ramped-only master,
 
 `scripts/astral_8h/render_visual_loop.py --palette wildspace` keeps the Astral
 Sea geometry, star field, nebula drift, and motion exactly the same and changes
-only the colour ramp:
+only the color ramp:
 
 - deep: near-black blue-green
 - mid: green and blue-green

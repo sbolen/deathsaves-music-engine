@@ -5,7 +5,7 @@ The engine's WavWriter uses Python's stdlib ``wave`` module, which cannot write
 RIFF files larger than 4 GB. Eight hours of 44.1 kHz 16-bit stereo is ~5.08 GB,
 so this script swaps in a streaming FLAC writer (via ffmpeg) for the mix. The
 audio is bit-identical to what the engine would write as PCM: same
-normalisation, reverb, tilt, loop fold, and 16-bit conversion.
+normalization, reverb, tilt, loop fold, and 16-bit conversion.
 """
 from __future__ import annotations
 

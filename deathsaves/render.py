@@ -1,7 +1,7 @@
-"""Streaming scene render: generate -> RMS normalise -> reverb -> tilt -> fold.
+"""Streaming scene render: generate -> RMS normalize -> reverb -> tilt -> fold.
 
 The whole point of this module is that none of those stages allocate a
-full-length buffer.  Raw stems go to a float32 scratch file, get normalised and
+full-length buffer.  Raw stems go to a float32 scratch file, get normalized and
 processed in fixed blocks, are folded into loop form in place, and are then
 summed to the mix one block at a time.
 """
@@ -80,7 +80,7 @@ def _process_stem(
     scratch_dir: Path,
     verbose: bool,
 ) -> tuple[Path, np.ndarray, float]:
-    """Render one stem to a folded, normalised mono scratch file.
+    """Render one stem to a folded, normalized mono scratch file.
 
     Returns ``(path, head_used_for_fold_check, raw_rms)``.
     """
@@ -315,7 +315,7 @@ def render_scene(
             },
             "constraints": {
                 "loop": "equal-power crossfade tail folded over head, then trimmed",
-                "levels": "per-stem RMS measured and normalised before summing",
+                "levels": "per-stem RMS measured and normalized before summing",
                 "speech_band": f"lowpass at {scene.tilt_hz:g} Hz, order "
                 f"{scene.tilt_order} (combat is the deliberate exception)",
                 "modulation": "LFO cycle counts nudged off integers against loop length",

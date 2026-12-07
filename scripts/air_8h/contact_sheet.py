@@ -27,7 +27,7 @@ PALETTE_SHEETS = {
         "title": "ELEMENTAL AIR",
         "moods": ["Dawn", "Morning", "Noon", "Golden", "Rose", "Lavender"],
         "note": "no stars  \u00b7  procedural clouds",
-        "footer": "Cloud geometry, drift, and colour are fully procedural "
+        "footer": "Cloud geometry, drift, and color are fully procedural "
                   "(periodic FFT noise); the 600 s loop wraps seamlessly for "
                   "a 48-loop master.",
         "strip": {"top": "top", "low": "low", "cloud": "cloud", "land": None},
@@ -183,7 +183,7 @@ def build_sheet(frames: list[Image.Image], times: list[float], seconds: float,
 
     # Palette drift strip.
     fy = margin + header_h + grid_h + 26
-    draw.text((margin, fy), "PALETTE DRIFT  \u2014  one full colour cycle per "
+    draw.text((margin, fy), "PALETTE DRIFT  \u2014  one full color cycle per "
               f"{int(seconds)} s loop", font=small, fill=MUTED)
     draw_palette_strip(sheet, draw, margin, fy + 30, grid_w, 44, small,
                        palette, meta["moods"])

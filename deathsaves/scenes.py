@@ -189,7 +189,7 @@ class Scene:
         """Power sum of the stem targets.
 
         Using this as the master loudness target keeps a 60 s preview and a
-        2-hour bed at the same level; peak-normalising instead would make the
+        2-hour bed at the same level; peak-normalizing instead would make the
         long render quieter every time a rare bell peak appeared.
         """
         power = sum(10.0 ** (float(db) / 10.0) for db in self.stem_targets.values())

@@ -6,7 +6,7 @@ seamless-loop architecture but switches to a light, starless sky:
 - **No stars, spikes, or twinkle.**
 - **Pale sky gradient** with three drifting procedural cloud layers: soft
   background texture, mid-level cloud masses, and thin high cirrus.
-- **Six-mood colour drift** over the loop: Dawn → Morning → Noon → Golden →
+- **Six-mood color drift** over the loop: Dawn → Morning → Noon → Golden →
   Rose → Lavender → Dawn.
 - **Periodic FFT cloud fields**, domain-warped and pre-shaded, so every layer
   tiles and the 600 s loop wraps seamlessly. 48 loops = 8 hours exactly.

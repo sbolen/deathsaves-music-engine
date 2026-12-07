@@ -628,7 +628,7 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Added the `air` palette / light renderer to
   `scripts/astral_8h/render_visual_loop.py`: no stars, pale sky gradient, three
   drifting cloud layers (soft haze, mid clouds, high cirrus), domain-warped
-  periodic FFT fields, precomputed cloud shading, and a six-mood colour drift
+  periodic FFT fields, precomputed cloud shading, and a six-mood color drift
   (Dawn → Morning → Noon → Golden → Rose → Lavender).
 - Added `scripts/air_8h/contact_sheet.py`; iterated the contact sheet until the
   background cloud layer had visible texture while keeping the near/mid clouds

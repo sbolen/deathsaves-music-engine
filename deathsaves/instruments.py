@@ -185,7 +185,7 @@ def synth(t: np.ndarray, freq: float, duration: float, detune_cents: float = 8.0
           brightness: float = 0.62) -> np.ndarray:
     """Detuned saw-ish additive synth for the Eberron arpeggios.
 
-    Two edge-detuned voices plus a centre voice give the wide, slightly broken
+    Two edge-detuned voices plus a center voice give the wide, slightly broken
     chorus that reads as synthwave rather than pipe organ.  Brightness rolls the
     upper harmonics off like a static lowpass, so the scene still clears the
     speech band.
