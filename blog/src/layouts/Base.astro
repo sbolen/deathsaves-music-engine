@@ -1,0 +1,83 @@
+---
+import '../styles/blog.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Notes from the DeathSaves.rip engine: devlog, craft, releases, and table reports.',
+} = Astro.props;
+
+// BASE_URL is '/blog' (or '/blog/' with some Astro versions); normalise once.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const site = Astro.site ?? new URL('https://deathsaves.rip');
+const canonical = new URL(Astro.url.pathname, site);
+const pageTitle = title === 'Blog' ? 'Blog · DeathSaves.rip' : `${title} · DeathSaves.rip`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="DeathSaves.rip blog" href={`${BASE}/rss.xml`} />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- Phase 1 replaces this with the shared header partial rendered by
+         src/chrome.ts. Kept deliberately small until then. -->
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="DeathSaves.rip home">
+        <span class="wordmark-mark" aria-hidden="true"></span>
+        <span class="wordmark-text">DeathSaves<span class="wordmark-dot">.rip</span></span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="/sound.html">Sound</a>
+        <a href="/toolkit.html">Toolkit</a>
+        <a href="/campaign.html">Campaign</a>
+        <a href={`${BASE}/`} aria-current="page">Blog</a>
+        <a href="/about.html">About</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <a class="wordmark small" href="/" aria-label="DeathSaves.rip home">
+          <span class="wordmark-text">DeathSaves<span class="wordmark-dot">.rip</span></span>
+        </a>
+        <p class="footer-tagline">Procedural ambience and a working DM toolkit for the table or VTT, built with love by <a href="https://stephenbolen.com/">Stephen Bolen</a>.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <div class="footer-group">
+          <h2 class="footer-heading">Elsewhere</h2>
+          <ul>
+            <li><a href="/about.html">About</a></li>
+            <li><a href="/colophon.html">Colophon</a></li>
+            <li><a href={`${BASE}/rss.xml`}>RSS</a></li>
+          </ul>
+        </div>
+      </nav>
+      <div class="footer-baseline">
+        <p class="footer-legal">Code <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE">MIT</a> · Audio <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE-AUDIO">CC0</a> · Prose <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        <a class="footer-top" href="#main">
+          Back to top
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 19V5M5 12l7-7 7 7" />
+          </svg>
+        </a>
+      </div>
+    </footer>
+  </body>
+</html>

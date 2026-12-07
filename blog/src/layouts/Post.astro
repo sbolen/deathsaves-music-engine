@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Base from './Base.astro';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const dateFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+const published = dateFmt.format(post.data.pubDate);
+const readingMinutes = Math.max(1, Math.round((post.body ?? '').split(/\s+/).length / 220));
+---
+<Base title={post.data.title} description={post.data.description}>
+  <article class="blog-post">
+    <p class="blog-breadcrumb">
+      <a href={`${BASE}/`}>Blog</a>
+      <span aria-hidden="true"> / </span>
+      <span>{post.data.category}</span>
+    </p>
+    <p class="blog-kicker">
+      <time datetime={post.data.pubDate.toISOString()}>{published}</time>
+      <span aria-hidden="true">·</span>
+      <span>{post.data.category}</span>
+      <span aria-hidden="true">·</span>
+      <span>{readingMinutes} min read</span>
+    </p>
+    <h1>{post.data.title}</h1>
+    <p class="blog-dek">{post.data.description}</p>
+    <p class="blog-post-meta">Stephen Bolen</p>
+    <div class="blog-prose">
+      <slot />
+    </div>
+  </article>
+</Base>

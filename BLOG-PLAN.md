@@ -337,3 +337,20 @@ Still open, with defaults if nothing changes:
 ## Recommendation
 
 Build it. Astro is the right tool for a Markdown archive that must stay static, fast, and independent of the Python engine. Start with Tier 1: one Astro project under `blog/`, shared chrome via the existing partials, root-absolute player paths, a ledger-style index, a serif reading surface, RSS, and the same `dist/` deploy. Add audio continuity across the boundary only after the first posts prove the blog is somewhere readers spend time.
+
+## Phase 0 result (2026-12-07)
+
+Complete on branch `feat/blog`.
+
+- `blog/` builds `blog/dist` in under a second for one post; production output is two HTML pages, one hashed CSS file, and `rss.xml`.
+- `scripts/build_site.py` copies `blog/dist/*` into `dist/blog/` after page assembly, so its HTML never passes through the partial inliner. `make html` stays the single assembler.
+- With `base: '/blog'`, Astro rewrites its own asset URLs correctly: the page links `/blog/_astro/Base.<hash>.css`, and canonical, RSS, and post links are all `/blog/...`.
+- `wrangler pages dev dist` serves `/blog/` and `/blog/a-new-room/` with 301 trailing-slash redirects; unknown paths return 404.
+- Content dates are formatted in UTC. Astro parses `pubDate` as UTC midnight, and local-time formatting rendered a 7 December post as 6 December.
+- `astro check` is clean. `@astrojs/check` 0.9.12 and TypeScript 5.9.3 are dev-only; `z` now comes from `astro/zod`, since the `astro:content` re-export is deprecated in Astro 7.
+- `make dist` deliberately does **not** depend on `make blog` yet; CI has no Node step until Phase 5. Run `make blog` before `make html`.
+
+Deferred to Phase 1: the real chrome (the spike header/footer are placeholders using site classes), `_headers`, the `SECTIONS` entry, and root-absolute partials.
+
+Open cleanup: `blog/src/content/blog/a-new-room.md` is a scaffolding post and must be replaced before merge.
+

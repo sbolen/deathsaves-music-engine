@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SRC = ROOT / "site"
 DEFAULT_DIST = ROOT / "dist"
+BLOG_DIST = ROOT / "blog" / "dist"
 
 # Primary nav + the second-row nav for each hub. Add a row here when a new
 # tool ships; the header partial and the build script do the rest.
@@ -210,6 +211,18 @@ def main() -> int:
         print(f"  {path.name}")
 
     print(f"Built {len(pages)} pages into {out}")
+
+    # The Astro blog builds to blog/dist (base "/blog") and is merged in after
+    # the site pages are rendered, so its HTML is never run through the
+    # partial inliner. Missing is not fatal yet: `make dist` does not depend on
+    # the blog build during phase 0.
+    if BLOG_DIST.is_dir():
+        target = out / "blog"
+        shutil.copytree(BLOG_DIST, target, dirs_exist_ok=True)
+        print(f"Copied blog into {target}")
+    else:
+        print("No blog build found (run `make blog`); skipping /blog/")
+
     return 0
 
 

@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test test-api audio site toolkit-data html dist deploy demo clean smoke smoke-setup smoke-safari
+.PHONY: venv test test-api audio site toolkit-data blog blog-install html dist deploy demo clean smoke smoke-setup smoke-safari
 
 venv:
 	python3 -m venv .venv
@@ -25,6 +25,15 @@ site:
 # static SRD snapshot for the toolkit (SRD 5.2 + 5.1, CC-BY-4.0)
 toolkit-data:
 	python3 scripts/sync_open5e.py
+
+# Astro blog (see BLOG-PLAN.md). Kept out of `dist` until the CI job installs
+# Node 22.23.4+; run `make blog` once before `make html` locally.
+blog-install:
+	cd blog && npm ci
+
+blog:
+	@test -d blog/node_modules || { echo "Run 'make blog-install' first."; exit 1; }
+	cd blog && npm run build
 
 # inline the shared header/footer partials into dist/
 html:

@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const posts = (
+  await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const [lead, ...rest] = posts;
+
+const dateFmt = new Intl.DateTimeFormat('en-US', {
+  // Content dates are UTC midnights; format them in UTC so a post dated the
+  // 7th never renders as the 6th in a negative-offset timezone.
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).length / 220));
+---
+<Base
+  title="Blog"
+  description="Devlog, craft notes, releases, and table reports from the DeathSaves.rip audio engine and DM toolkit."
+>
+  <div class="blog-shell">
+    <header class="blog-masthead">
+      <p class="blog-kicker">Field notes</p>
+      <h1>Blog</h1>
+      <p class="blog-dek">
+        Build notes from the audio engine, craft notes on the toolkit and this site, and release
+        notes when something ships. Written to be read, not refreshed.
+      </p>
+    </header>
+
+    <nav class="blog-sections" aria-label="Blog sections">
+      <a href={`${BASE}/`} aria-current="page">All posts</a>
+      <a href={`${BASE}/rss.xml`}>RSS</a>
+    </nav>
+
+    {
+      posts.length === 0 ? (
+        <p class="blog-empty">No posts yet.</p>
+      ) : (
+        <div class="blog-ledger">
+          {lead && (
+            <article class="blog-lead">
+              <p class="blog-kicker">
+                <time datetime={lead.data.pubDate.toISOString()}>
+                  {dateFmt.format(lead.data.pubDate)}
+                </time>
+                <span aria-hidden="true">·</span>
+                <span>{lead.data.category}</span>
+                <span aria-hidden="true">·</span>
+                <span>{readingMinutes(lead.body)} min</span>
+              </p>
+              <h2 class="blog-lead-title">
+                <a class="blog-title-link" href={`${BASE}/${lead.id}/`}>{lead.data.title}</a>
+              </h2>
+              <p class="blog-dek">{lead.data.description}</p>
+            </article>
+          )}
+
+          {rest.length > 0 && (
+            <ul class="blog-rows">
+              {rest.map((post) => (
+                <li class="blog-row">
+                  <time datetime={post.data.pubDate.toISOString()}>
+                    {dateFmt.format(post.data.pubDate)}
+                  </time>
+                  <div>
+                    <a class="blog-row-title" href={`${BASE}/${post.id}/`}>{post.data.title}</a>
+                    <p class="blog-row-dek">{post.data.description}</p>
+                  </div>
+                  <span class="blog-row-cat">{post.data.category}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )
+    }
+  </div>
+</Base>
