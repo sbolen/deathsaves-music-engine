@@ -348,7 +348,7 @@ Complete on branch `feat/blog`.
 - `wrangler pages dev dist` serves `/blog/` and `/blog/a-new-room/` with 301 trailing-slash redirects; unknown paths return 404.
 - Content dates are formatted in UTC. Astro parses `pubDate` as UTC midnight, and local-time formatting rendered a 7 December post as 6 December.
 - `astro check` is clean. `@astrojs/check` 0.9.12 and TypeScript 5.9.3 are dev-only; `z` now comes from `astro/zod`, since the `astro:content` re-export is deprecated in Astro 7.
-- `make dist` deliberately does **not** depend on `make blog` yet; CI has no Node step until Phase 5. Run `make blog` before `make html`.
+- `make dist` does **not** depend on `make blog` yet at this phase (Phase 5 wires it in); CI has no Node step until then. Run `make blog` before `make html`.
 
 Deferred to Phase 1: the real chrome (the spike header/footer are placeholders using site classes), `_headers`, the `SECTIONS` entry, and root-absolute partials.
 
@@ -411,6 +411,20 @@ Complete on `feat/blog` (Tier 2, audio survives the blog boundary).
 - Canonical URLs sync with the title on soft navigation. `page-nav.js` and `mini-player.js` cache-busting versions were bumped across the site and blog.
 
 Verified: 82/82 checks on WebKit and Firefox. Site → blog → post keeps one document and the audio clock running; starting the post's scene from the chip works after that soft entry; blog → toolkit removes the blog CSS, loads `toolkit.css` from the root, and keeps playing; a direct `/blog/` entry soft-navigates into the toolkit; Back returns to the blog in the same document with its CSS restored and no console errors.
+
+## Phase 5 result (2026-12-07)
+
+Complete on `feat/blog`.
+
+- `make dist` now depends on `site`, `toolkit-data`, `blog`, and `html`. `make blog-install` wraps `npm ci`, and a missing `blog/node_modules` fails with a clear message instead of a confusing Astro error.
+- CI pins Node 22.23.4 (Astro's floor), caches npm by `blog/package-lock.json`, runs `npm ci --prefix blog`, and runs `astro check` before any build.
+- The deploy job builds the blog with `make blog` after the cached audio and toolkit steps, then runs `make html`. The 14-minute audio render is not repeated.
+- The verification step now fails closed on: missing blog index, feed, post, or category output; relative nav hrefs in the blog; leftover `{{` tokens; missing blog rules in `_headers`; unresolved `@include`; and an RSS feed whose item links leave `/blog/`.
+- Deploy inputs are unchanged: same `dist/`, Pages project, bindings, and secrets. There is no Worker, adapter, or new runtime.
+- Docs updated: `DEPLOY.md` (pipeline, local build, caching, rollback, troubleshooting), `README.md` build commands, and `blog/README.md`.
+
+Validated locally with the exact CI sequence: `npm ci --prefix blog`, `astro check`, `make blog`, `make html`, the shell artifact checks, and the Python manifest/feed assertions all pass. The live deploy runs on the first push to `main` after merge; rollback remains the Pages deployment rollback, since `/blog/` ships in the same artifact.
+
 
 
 

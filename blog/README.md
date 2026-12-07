@@ -11,7 +11,7 @@ Run from the repo root unless noted.
 make blog-install       # cd blog && npm ci (first time, and after lockfile changes)
 make blog               # build blog/dist
 make html               # assemble dist/ and copy the blog into dist/blog
-make dist               # audio + SRD + assembled pages (does not build the blog yet)
+make dist               # audio + SRD + blog + assembled pages (run make blog-install first)
 ```
 
 Inside `blog/`:

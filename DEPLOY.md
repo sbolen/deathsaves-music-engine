@@ -12,19 +12,23 @@ The site is static: `dist/` is the publish directory. It is assembled from
 `site/` by `scripts/build_site.py`, which inlines the shared header and footer
 partials. The audio under `site/audio/` and the SRD snapshot under
 `site/data/open5e/` are generated at build time by the engine, so the repo does
-not store them.
+not store them. The blog under `/blog/` is a separate Astro project in `blog/`;
+its static output is copied into `dist/blog/` during assembly.
 
 The repository includes `.github/workflows/deploy-pages.yml`. On a push to
 `main` (or a manual run) it:
 
-1. installs Python and ffmpeg;
-2. runs the engine tests;
-3. builds `site/audio` with `make site`;
-4. builds `site/data/open5e` with `make toolkit-data`;
-5. assembles `dist/` with `make html`;
-6. uploads `dist/` as a workflow artifact;
-7. deploys `dist/` to Cloudflare Pages with Wrangler, when the Cloudflare
-   secrets are present.
+1. installs Python, ffmpeg, and Node 22.23.4;
+2. installs the blog dependencies and runs `astro check`;
+3. runs the engine tests;
+4. builds `site/audio` with `make site`;
+5. builds `site/data/open5e` with `make toolkit-data`;
+6. builds `blog/dist` with `make blog`;
+7. assembles `dist/` with `make html` (which copies the blog into `dist/blog/`);
+8. verifies the site, audio manifests, toolkit snapshot, blog pages, and feed;
+9. uploads `dist/` as a workflow artifact;
+10. deploys `dist/` to Cloudflare Pages with Wrangler, when the Cloudflare
+    secrets are present.
 
 Until the secrets exist, the workflow still builds and uploads the artifact,
 but skips the deploy with a warning. That keeps forks and pull requests usable.
@@ -112,13 +116,13 @@ playback, the four-stem mixer, and the stinger buttons should all work.
 
 ```bash
 npx wrangler login
-make dist
+make blog-install
 make deploy
-# equivalent to: npx wrangler pages deploy dist --branch=main
+# equivalent to: make dist && npx wrangler pages deploy dist --branch=main
 ```
 
-`make deploy` builds the audio and SRD data, assembles `dist/`, then deploys it.
-The project name comes from `wrangler.toml`.
+`make deploy` builds the audio, the SRD data, and the blog, assembles `dist/`,
+then deploys it. The project name comes from `wrangler.toml`.
 
 ## Caching and updates
 
@@ -128,9 +132,18 @@ file can take up to an hour to refresh. Hard-refresh if you are checking a
 change. If you need instant invalidation, fingerprint the audio filenames in
 `scripts/build_site_audio.sh` and update the manifest paths.
 
+Blog HTML revalidates on every request (`public, max-age=0, must-revalidate`).
+Hashed stylesheets under `/blog/_astro/` are immutable for a year, and
+`/blog/rss.xml` caches for an hour. A new deploy that changes the stylesheet
+hash is picked up immediately because the HTML is never cached stale.
+
 ## Rollback
 
 Pages project → **Deployments** → select a previous deployment → **Rollback**.
+
+The blog is part of the same `dist/` artifact, so a rollback restores or
+removes `/blog/` with the rest of the site. There is no separate Worker,
+binding, or deploy target to revert.
 
 ## Troubleshooting
 
@@ -140,6 +153,9 @@ Pages project → **Deployments** → select a previous deployment → **Rollbac
   account ID must match the account that owns the project.
 - **`ffmpeg: command not found`**: the GitHub workflow installs it; local
   builds need `brew install ffmpeg` (macOS) or `apt-get install ffmpeg` (Linux).
+- **Blog build fails with a Node error**: the blog needs Node >= 22.23.4 and
+  `make blog-install` (or `npm ci --prefix blog`) before `make blog`. CI pins
+  Node and installs dependencies for you.
 - **`site/audio/manifest.json` missing**: run `make site`; `site/audio/` is
   generated and intentionally gitignored.
 - **Custom domain stuck**: confirm the zone is active on Cloudflare and the

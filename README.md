@@ -415,7 +415,15 @@ python3 -m http.server -d dist 8000
 # open http://localhost:8000/
 ```
 
-`make dist` runs the whole pipeline (audio + SRD data + assembly).
+The blog at `/blog/` is an Astro project in `blog/` (Node >= 22.23.4):
+
+```
+make blog-install  # once, and after package-lock.json changes
+make blog          # build blog/dist
+make html          # copy it into dist/blog along with the site
+```
+
+`make dist` runs the whole pipeline (audio + SRD data + blog + assembly).
 
 `build_site_audio.sh` renders 60 s mixes, the stinger library, and a separate
 30 s dungeon stem set for the crossfader, then trims the manifest and removes
@@ -423,9 +431,9 @@ the large WAV intermediates.
 
 For Cloudflare Pages, see `DEPLOY.md`. The repo includes
 `.github/workflows/deploy-pages.yml`, which runs the tests, builds `site/audio`
-with ffmpeg, builds the SRD snapshot, assembles `dist/`, and deploys `dist/`
-with Wrangler once the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-secrets exist. `site/_headers`
+with ffmpeg, builds the SRD snapshot, builds the Astro blog, assembles `dist/`,
+and deploys it with Wrangler once the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` secrets exist. `site/_headers`
 sets cache policy and security headers; the live Cloudflare zone uses a Page
 Rule to send `www` to the apex (`site/_redirects` is a fallback). The player
 uses two streaming decks and an equal-power crossfade; scene metadata

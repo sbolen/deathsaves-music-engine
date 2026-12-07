@@ -45,6 +45,21 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # Astro requires Node >= 22.23.4. Pin it rather than relying on the
+      # runner default.
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+          cache: npm
+          cache-dependency-path: blog/package-lock.json
+
+      - name: Install blog dependencies
+        run: npm ci --prefix blog
+
+      - name: Check blog types and content schema
+        run: npm run check --prefix blog
+
       - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
@@ -88,6 +103,9 @@ jobs:
         if: steps.data-cache.outputs.cache-hit != 'true'
         run: make toolkit-data
 
+      - name: Build blog
+        run: make blog
+
       - name: Assemble static site
         run: make html
 
@@ -101,12 +119,24 @@ jobs:
           test -f dist/audio/dungeon/mix.mp3
           test -f dist/audio/stingers/nat20.mp3
           test -f dist/data/open5e/manifest.json
+          test -f dist/blog/index.html
+          test -f dist/blog/rss.xml
+          test -n "$(find dist/blog -mindepth 2 -maxdepth 3 -name index.html -print -quit)"
+          test -n "$(find dist/blog/category -mindepth 2 -maxdepth 2 -name index.html -print -quit)"
+          grep -q 'href="/sound.html"' dist/blog/index.html
+          grep -q 'href="/blog/"' dist/blog/index.html
+          grep -q "/blog/_astro" dist/_headers
+          if grep -R "{{" dist/blog --include='*.html'; then
+            echo "Unresolved template token in dist/blog" >&2
+            exit 1
+          fi
           if grep -R "@include" dist/*.html; then
             echo "Unresolved partial include in dist/" >&2
             exit 1
           fi
           python - <<'PY'
           import json
+          import xml.etree.ElementTree as ET
           from pathlib import Path
 
           from deathsaves.scenes import SCENES
@@ -123,7 +153,15 @@ jobs:
           assert toolkit["totalEntries"] > 3000, toolkit["totalEntries"]
           assert {"creatures", "spells", "rules"} <= set(toolkit["files"])
           assert any(doc["key"] == "srd-2024" for doc in toolkit["documents"])
-          print("site audio + toolkit manifest ok")
+
+          feed = ET.parse("dist/blog/rss.xml").getroot()
+          items = feed.findall("./channel/item")
+          assert items, "blog feed has no items"
+          assert all(
+              item.findtext("link", "").startswith("https://deathsaves.rip/blog/")
+              for item in items
+          ), "blog feed links must stay under /blog/"
+          print("site audio + toolkit + blog manifests ok")
           PY
 
       - name: Upload built site

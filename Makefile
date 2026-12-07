@@ -26,8 +26,8 @@ site:
 toolkit-data:
 	python3 scripts/sync_open5e.py
 
-# Astro blog (see BLOG-PLAN.md). Kept out of `dist` until the CI job installs
-# Node 22.23.4+; run `make blog` once before `make html` locally.
+# Astro blog (see BLOG-PLAN.md). `make dist` includes it; run
+# `make blog-install` once, and again whenever package-lock.json changes.
 blog-install:
 	cd blog && npm ci
 
@@ -39,8 +39,8 @@ blog:
 html:
 	python3 scripts/build_site.py
 
-# full static build: audio + SRD data + assembled pages
-dist: site toolkit-data html
+# full static build: audio + SRD data + blog + assembled pages
+dist: site toolkit-data blog html
 	@echo "Built dist/"
 
 # manual fallback: run `npx wrangler login` once, then `make deploy`
