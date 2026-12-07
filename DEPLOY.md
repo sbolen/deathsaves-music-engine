@@ -145,3 +145,37 @@ Pages project → **Deployments** → select a previous deployment → **Rollbac
 - **Custom domain stuck**: confirm the zone is active on Cloudflare and the
   Pages project is in the same account. The nameservers are already pointing at
   Cloudflare.
+
+
+## Accounts: D1 and Email Sending
+
+The campaign hub's optional accounts need two bindings, both declared in
+`wrangler.toml`:
+
+```
+[[d1_databases]]
+binding = "DB"
+database_name = "deathsaves"
+database_id = "..."
+
+[[send_email]]
+name = "EMAIL"
+```
+
+One-time setup (already done for the live project):
+
+```
+npx wrangler d1 create deathsaves
+npx wrangler d1 execute deathsaves --remote --file schema.sql
+npx wrangler email sending enable deathsaves.rip
+```
+
+`email sending enable` adds the `cf-bounce` MX/SPF, DKIM, and DMARC records.
+The sign-in email is sent from `signin@deathsaves.rip`. The GitHub Action needs
+no new secrets: it deploys `functions/` and reads the bindings from
+`wrangler.toml`. If the D1 id changes, update `wrangler.toml` and re-run the
+schema before deploying.
+
+For local work, apply the schema with `--local` and run
+`npx wrangler pages dev dist --port 8788`; `.dev.vars` can set `DEV_LINKS=1`
+so the magic link comes back in the response.

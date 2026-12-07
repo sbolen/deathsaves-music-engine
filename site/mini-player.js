@@ -561,6 +561,14 @@
     syncButtons,
     launch,
     toggle,
+    /* Start a specific scene from another page (the campaign hub). */
+    play(entry) {
+      if (!entry || !entry.src) return;
+      start({ ...entry, kind: entry.kind === "stinger" ? "stinger" : "scene" });
+    },
+    pause() {
+      if (audio && !audio.paused) audio.pause();
+    },
     isPlaying: () => Boolean(state && state.playing),
   };
 

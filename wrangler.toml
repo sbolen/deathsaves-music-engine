@@ -2,3 +2,17 @@
 # together if you deploy under a different project.
 name = "deathsaves"
 pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Accounts + synced campaigns. The D1 database is created once per account:
+#   npx wrangler d1 create deathsaves
+#   npx wrangler d1 execute deathsaves --remote --file schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "deathsaves"
+database_id = "b4fe056e-9628-45ec-92e1-d22c6930c66a"
+
+# Magic-link sign-in. The domain is onboarded to Cloudflare Email Sending:
+#   npx wrangler email sending enable deathsaves.rip
+[[send_email]]
+name = "EMAIL"

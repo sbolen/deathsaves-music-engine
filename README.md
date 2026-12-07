@@ -384,9 +384,13 @@ and reads `site/audio/manifest.json`. It has:
 - a four-stem crossfader for the dungeon preview, loaded through the Web Audio
   API and started from the same clock so the stems stay in sync;
 - one button per stinger, designed for a DM to hit from a tablet;
-- a landing page (`index.html`) that shows the workbench, the handoff between
-  tools, the campaign thread, and the licensing receipts, with the audio hub
-  moved to `sound.html`;
+- a landing page (`index.html`) with a live workbench demo (real SRD monsters,
+  2014 difficulty math, four real scenes), the handoff between tools, the
+  campaign thread, and the licensing receipts, with the audio hub moved to
+  `sound.html`;
+- a campaign hub (`campaign.html`) that keeps sessions, scenes, and encounter
+  links in one thread, with optional email magic-link accounts that sync a
+  campaign through Pages Functions and D1;
 - a header with Sound · Toolkit · Campaign · About, a persistent Play control,
   a second-row nav for each hub, a mobile disclosure, and a sound scroll-spy;
 - a site-wide mini player that keeps a scene playing while you move between

@@ -1,0 +1,261 @@
+/* Interactive workbench hero.
+ *
+ * A small, honest demo: twelve real SRD monsters, the same 2014 difficulty
+ * math the encounter builder uses, and four real scenes. It does not try to be
+ * the full tools; clicking through hands off to them with the state in the URL.
+ */
+
+(() => {
+  "use strict";
+
+  const MONSTERS = [
+    { key: "srd_ghoul", name: "Ghoul", type: "Undead", cr: "1", xp: 200, ac: 12, hp: 22 },
+    { key: "srd_ghast", name: "Ghast", type: "Undead", cr: "2", xp: 450, ac: 13, hp: 36 },
+    { key: "srd_goblin", name: "Goblin", type: "Humanoid", cr: "1/4", xp: 50, ac: 15, hp: 7 },
+    { key: "srd_hobgoblin", name: "Hobgoblin", type: "Humanoid", cr: "1/2", xp: 100, ac: 18, hp: 11 },
+    { key: "srd_owlbear", name: "Owlbear", type: "Monstrosity", cr: "3", xp: 700, ac: 13, hp: 59 },
+    { key: "srd_ogre", name: "Ogre", type: "Giant", cr: "2", xp: 450, ac: 11, hp: 59 },
+    { key: "srd_gelatinous-cube", name: "Gelatinous Cube", type: "Ooze", cr: "2", xp: 450, ac: 6, hp: 84 },
+    { key: "srd_skeleton", name: "Skeleton", type: "Undead", cr: "1/4", xp: 50, ac: 13, hp: 13 },
+    { key: "srd_zombie", name: "Zombie", type: "Undead", cr: "1/4", xp: 50, ac: 8, hp: 22 },
+    { key: "srd_bandit", name: "Bandit", type: "Humanoid", cr: "1/8", xp: 25, ac: 12, hp: 11 },
+    { key: "srd_cultist", name: "Cultist", type: "Humanoid", cr: "1/8", xp: 25, ac: 12, hp: 9 },
+    { key: "srd_wight", name: "Wight", type: "Undead", cr: "3", xp: 700, ac: 14, hp: 45 },
+    { key: "srd_troll", name: "Troll", type: "Giant", cr: "5", xp: 1800, ac: 15, hp: 84 },
+    { key: "srd_dire-wolf", name: "Dire Wolf", type: "Beast", cr: "1", xp: 200, ac: 14, hp: 37 },
+    { key: "srd_animated-armor", name: "Animated Armor", type: "Construct", cr: "1", xp: 200, ac: 18, hp: 33 },
+  ];
+
+  const SCENES = [
+    { key: "dungeon", title: "Dungeon", meta: "D Phrygian" },
+    { key: "tavern", title: "Tavern", meta: "G Mixolydian" },
+    { key: "night_travel", title: "Night travel", meta: "E Dorian" },
+    { key: "boss_lair", title: "Boss lair", meta: "C♯ Phrygian dominant" },
+  ];
+
+  // 2014 thresholds for four level-5 characters, and the monster-count
+  // multiplier. These match encounter.js so the demo cannot disagree with it.
+  const BUDGET = { easy: 1000, medium: 2000, hard: 3000, deadly: 4400 };
+
+  const $ = (id) => document.getElementById(id);
+  const byKey = new Map(MONSTERS.map((monster) => [monster.key, monster]));
+  const roster = new Map([["srd_ghoul", 6]]);
+  let scene = SCENES[0];
+  let demoAudio = null;
+  let demoPlaying = false;
+
+  function multiplier(count) {
+    if (count <= 1) return 1;
+    if (count === 2) return 1.5;
+    if (count <= 6) return 2;
+    if (count <= 10) return 2.5;
+    if (count <= 14) return 3;
+    return 4;
+  }
+
+  function totals() {
+    let count = 0;
+    let base = 0;
+    roster.forEach((qty, key) => {
+      const monster = byKey.get(key);
+      if (!monster || qty <= 0) return;
+      count += qty;
+      base += monster.xp * qty;
+    });
+    const adjusted = Math.round(base * multiplier(count));
+    let label = "Trivial";
+    let tone = "is-trivial";
+    if (adjusted >= BUDGET.deadly) {
+      label = "Deadly";
+      tone = "is-deadly";
+    } else if (adjusted >= BUDGET.hard) {
+      label = "Hard";
+      tone = "is-high";
+    } else if (adjusted >= BUDGET.medium) {
+      label = "Medium";
+      tone = "is-moderate";
+    } else if (adjusted >= BUDGET.easy) {
+      label = "Easy";
+      tone = "is-low";
+    }
+    return { count, base, adjusted, label, tone };
+  }
+
+  function formatXp(value) {
+    return `${Math.round(value).toLocaleString("en-US")} XP`;
+  }
+
+  function renderResults() {
+    const query = $("demo-search").value.trim().toLowerCase();
+    const matches = MONSTERS.filter((monster) => monster.name.toLowerCase().includes(query)).slice(0, 8);
+    const list = $("demo-results");
+    list.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement("li");
+      empty.className = "wb-empty";
+      empty.textContent = "No monster by that name in this sample.";
+      list.append(empty);
+    } else {
+      matches.forEach((monster) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "wb-result";
+        button.dataset.key = monster.key;
+        if (roster.get(monster.key)) button.classList.add("is-added");
+        button.innerHTML = `<span class="wb-result-name"></span><span class="wb-result-meta"></span>`;
+        button.querySelector(".wb-result-name").textContent = monster.name;
+        button.querySelector(".wb-result-meta").textContent =
+          `${monster.type} · CR ${monster.cr}${roster.get(monster.key) ? " · added" : ""}`;
+        button.addEventListener("click", () => {
+          roster.set(monster.key, (roster.get(monster.key) || 0) + 1);
+          render();
+        });
+        item.append(button);
+        list.append(item);
+      });
+    }
+    $("demo-foot").textContent = query
+      ? `${matches.length} match${matches.length === 1 ? "" : "es"} · click a result to add it`
+      : "Monsters · click a result to add it";
+  }
+
+  function renderRoster() {
+    const list = $("demo-roster");
+    list.replaceChildren();
+    let any = false;
+    roster.forEach((qty, key) => {
+      const monster = byKey.get(key);
+      if (!monster || qty <= 0) return;
+      any = true;
+      const row = document.createElement("li");
+      row.className = "wb-roster-row";
+      row.innerHTML = `
+        <span class="wb-roster-name"></span>
+        <span class="wb-roster-xp"></span>
+        <span class="wb-stepper">
+          <button type="button" data-step="-1" aria-label="Remove one"></button>
+          <button type="button" data-step="1" aria-label="Add one">+</button>
+        </span>`;
+      row.querySelector(".wb-roster-name").textContent = `${qty} × ${monster.name}`;
+      row.querySelector(".wb-roster-xp").textContent = formatXp(monster.xp * qty);
+      row.querySelector('[data-step="-1"]').textContent = "−";
+      row.querySelectorAll("[data-step]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const next = qty + Number(button.dataset.step);
+          if (next <= 0) roster.delete(key);
+          else roster.set(key, next);
+          render();
+        });
+      });
+      list.append(row);
+    });
+    if (!any) {
+      const empty = document.createElement("li");
+      empty.className = "wb-empty";
+      empty.textContent = "Search a monster to start the fight.";
+      list.append(empty);
+    }
+  }
+
+  function renderFight() {
+    const total = totals();
+    const label = $("demo-label");
+    label.textContent = total.label;
+    label.className = total.tone;
+    $("demo-xp").textContent = total.count
+      ? `${formatXp(total.adjusted)} adjusted`
+      : "0 XP";
+    $("demo-meter-fill").style.width = `${Math.min(100, (total.adjusted / BUDGET.deadly) * 100)}%`;
+    const run = $("demo-run");
+    const params = new URLSearchParams({ rules: "2014", party: "4", level: "5" });
+    if (roster.size) {
+      params.set("m", Array.from(roster, ([key, qty]) => `${key}~${qty}`).join(","));
+    }
+    run.href = `encounter.html?${params.toString()}`;
+  }
+
+  function setDemoPlaying(playing) {
+    demoPlaying = Boolean(playing);
+    document.body.classList.toggle("demo-playing", demoPlaying);
+    $("demo-play").setAttribute("aria-pressed", String(demoPlaying));
+    $("demo-play-label").textContent = demoPlaying
+      ? "Pause the scene"
+      : `Hear the ${scene.title.toLowerCase()}`;
+  }
+
+  function stopDemo() {
+    if (demoAudio && !demoAudio.paused) demoAudio.pause();
+    setDemoPlaying(false);
+  }
+
+  function renderPlay() {
+    $("demo-scene-meta").textContent = `${scene.meta} · 60 s loop`;
+    if (!demoPlaying) $("demo-play-label").textContent = `Hear the ${scene.title.toLowerCase()}`;
+  }
+
+  function toggleDemo() {
+    if (!demoAudio) {
+      demoAudio = new Audio();
+      demoAudio.loop = true;
+      demoAudio.volume = 0.55;
+      demoAudio.addEventListener("play", () => setDemoPlaying(true));
+      demoAudio.addEventListener("pause", () => setDemoPlaying(false));
+    }
+    if (demoPlaying) {
+      demoAudio.pause();
+      return;
+    }
+    // One source at a time: the site player yields to the demo.
+    if (window.MiniPlayer && window.MiniPlayer.pause) window.MiniPlayer.pause();
+    if (window.TableState) {
+      window.TableState.setScene({
+        src: `audio/${scene.key}/mix.mp3`,
+        title: scene.title,
+        key: scene.key,
+        kind: "scene",
+        position: 0,
+      });
+    }
+    demoAudio.src = `audio/${scene.key}/mix.mp3`;
+    demoAudio.play().catch(() => setDemoPlaying(false));
+  }
+
+  function render() {
+    renderResults();
+    renderRoster();
+    renderFight();
+  }
+
+  function bind() {
+    $("demo-search").addEventListener("input", renderResults);
+    $("demo-scenes").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-scene]");
+      if (!button) return;
+      scene = SCENES.find((entry) => entry.key === button.dataset.scene) || SCENES[0];
+      Array.from($("demo-scenes").querySelectorAll("button")).forEach((chip) => {
+        chip.setAttribute("aria-pressed", String(chip === button));
+      });
+      stopDemo();
+      renderPlay();
+    });
+    $("demo-play").addEventListener("click", toggleDemo);
+    // The site player yields to the demo too.
+    window.addEventListener("deathsaves:playerchange", (event) => {
+      if (event.detail && event.detail.playing) stopDemo();
+    });
+  }
+
+  function init() {
+    if (!$("workbench")) return;
+    bind();
+    render();
+    renderPlay();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

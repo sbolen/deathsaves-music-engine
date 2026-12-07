@@ -101,8 +101,8 @@ re-running the build is enough to update the track list.
 ## Navigation
 
 The header has three hubs plus About: **Sound**, **Toolkit**, **Campaign**, and
-**About**. Campaign jumps to the thread on the landing page (`index.html#campaign`)
-until a dedicated hub exists. Each hub gets a second-row nav for its own pages:
+**About**. Campaign is a real page (`campaign.html`); each hub gets a second-row
+nav for its own pages:
 
 - Sound → Scenes, Stems, Stingers (in-page anchors; `nav.js` marks the section
   on screen).
@@ -139,6 +139,56 @@ The page's social card is `site/images/og/landing-1200x630.jpg`, wired through
 `og:image` and `twitter:image`. The source layout is
 `../assets/social/og-landing.html`; re-render it at 1200×630 after changing
 the proof counts.
+
+## Campaign hub
+
+`campaign.html`, `campaign.js`, `campaign-state.js`, and `campaign.css` keep one
+campaign per browser in localStorage (`deathsaves.campaign.v1`): sessions with a
+scene, an optional encounter link, notes, and one session marked next. The
+empty state can seed a five-session example. “Start this session” sets the
+table scene and offers the encounter; the landing replaces its example strip
+with the real campaign when one exists.
+
+The campaign is local-only until the person signs in. There is no second
+campaign UI yet, though the API supports several rows per account.
+
+## Accounts and sync
+
+Optional email magic-link accounts live in `functions/` as Pages Functions and
+D1. Nothing requires an account.
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/auth/request` | POST | Send a sign-in link; 3 per address per 15 minutes |
+| `/api/auth/verify` | GET | Single-use token, 30-day HttpOnly session, redirect |
+| `/api/auth/logout` | POST | Drop the session |
+| `/api/me` | GET | `{ user, campaigns[] }`; `user: null` when signed out |
+| `/api/campaigns/:id` | PUT/GET/DELETE | Upsert, load, delete one campaign |
+
+Sessions and login tokens are stored as SHA-256 hashes only. Campaigns sync as
+one JSON record with last-write-wins and a 409 conflict check when the server is
+newer. Mutations check the Origin header.
+
+Setup (once per account):
+
+```
+npx wrangler d1 create deathsaves
+npx wrangler d1 execute deathsaves --remote --file schema.sql
+npx wrangler email sending enable deathsaves.rip
+```
+
+`wrangler.toml` binds `DB` and `EMAIL`. The sending subdomain, SPF, DKIM, and
+DMARC records are added by the `email sending enable` command. Local
+development:
+
+```
+npx wrangler d1 execute deathsaves --local --file schema.sql
+printf 'DEV_LINKS=1\n' > .dev.vars     # return the link in the response
+npx wrangler pages dev dist --port 8788
+```
+
+`DEV_LINKS` is never set in production, so the link only travels by email there.
+The sign-in email comes from `signin@deathsaves.rip`.
 
 ## Mini player
 

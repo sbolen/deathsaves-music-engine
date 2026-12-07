@@ -1,13 +1,15 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-05
+- **Last updated:** 2026-12-06
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** uncommitted — toolkit compendium (SRD 5.2 + 5.1)
-- **State:** working tree has the toolkit compendium; 46 scenes, 49 stingers,
-  33 tests; generated `site/data/open5e/` is gitignored and rebuilt with
-  `make toolkit-data`
+- **Latest feature commit:** the campaign hub and accounts (see the 2026-12-06
+  entry); the landing rebuild is `dc561e5`.
+- **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; campaign hub with
+  optional email accounts; D1 database `deathsaves` and Email Sending are live
+  on the Cloudflare account. Generated `site/data/open5e/` is gitignored and
+  rebuilt with `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -800,3 +802,57 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
   `ae97eca731cdfade36d70b5bc45a160e1e379c73e179ae9bdbd63e4117823f23`.
 - Added the Water variant to `8-HOUR-VIDEO.md` §16. No site code or deployment
   changes in this pass.
+
+## 2026-12-06 — Landing rebuild, campaign hub, accounts
+
+**Landing.** `index.html` is now the landing page: a live workbench demo,
+the handoff, the campaign thread, the sound, and the receipts. The audio hub
+moved to `sound.html`; old `/#scenes` links forward there in script. The social
+card is `site/images/og/landing-1200x630.jpg` with source in
+`assets/social/og-landing.html`.
+
+**Player.** The mini player runs on every page except the sound hub. It reads
+and writes `deathsaves.table.v1` (localStorage): scene, position, four stem
+levels, volume, last tool. It restores the last scene paused on a new visit.
+The header Play control resumes it, or drives the full player on the sound hub.
+
+**Hero demo.** The landing workbench is interactive: 15 curated SRD monsters
+with real 2014 difficulty math, a scene picker with four real mixes, and a
+handoff link that carries the roster into the encounter builder. It has its own
+audio element so the persistent player does not cover the panel, and it writes
+the chosen scene to the table state.
+
+**Campaign hub.** `campaign.html` + `campaign-state.js` own a local campaign
+object (`deathsaves.campaign.v1`): sessions, scene, encounter link, notes, and
+one `next`. The empty state can seed a five-session example. Starting a session
+sets the table scene and offers the encounter. The landing swaps its example
+strip for the real campaign when one exists.
+
+**Accounts and sync.** Optional email magic-link accounts:
+`POST /api/auth/request` (rate limited, 3 per address per 15 minutes),
+`GET /api/auth/verify` (single use, 15-minute token, 30-day HttpOnly session),
+`POST /api/auth/logout`, `GET /api/me`, and `PUT/GET/DELETE /api/campaigns/:id`.
+Sessions and login tokens are stored as SHA-256 hashes. Campaigns sync as one
+JSON record per campaign with last-write-wins and a 409 conflict check.
+
+- D1: database `deathsaves` (`b4fe056e-9628-45ec-92e1-d22c6930c66a`) with
+  `schema.sql` applied. Binding `DB` in `wrangler.toml`.
+- Email: Cloudflare Email Sending enabled for `deathsaves.rip`; the sending
+  DNS records (cf-bounce MX/SPF, DKIM, DMARC) were added by
+  `wrangler email sending enable`. Binding `EMAIL`. From `signin@deathsaves.rip`.
+- Local: `.dev.vars` sets `DEV_LINKS=1`, so `/api/auth/request` returns the
+  magic link instead of waiting on a mailbox. Apply the schema locally with
+  `wrangler d1 execute deathsaves --local --file schema.sql` and run
+  `wrangler pages dev dist --port 8788`.
+
+**lastTool.** The compendium, encounter builder, runner, sound hub, and campaign
+hub each record themselves in the table state. The landing's campaign card
+offers “Back to the …” for the last one.
+
+**Verified.** 33 engine tests; HTML parse with no duplicate IDs; local API
+happy path and negative paths (401 unauthenticated, 403 cross-origin, 429 rate
+limit, single-use token); sign-in and sync round trip in the browser.
+
+**Open.** The campaign object is one per browser; multiple campaigns per
+account are supported by the API but not surfaced in the UI. Account deletion
+is not exposed yet (D1 rows cascade manually).

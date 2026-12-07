@@ -128,6 +128,7 @@ async function fetchJson(url, { optional = false } = {}) {
 }
 
 async function init() {
+  if (window.TableState) window.TableState.setLastTool("runner");
   try {
     const [creatures, loadedAudioMap, loadedAudioManifest] = await Promise.all([
       fetchJson(DATA + "creatures-runner.json"),

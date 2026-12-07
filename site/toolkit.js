@@ -271,6 +271,7 @@ function ranked(rows, query) {
 /* ------------------------------------------------------------------- init */
 
 async function init() {
+  if (window.TableState) window.TableState.setLastTool("compendium");
   try {
     const [loadedManifest, loadedSearch, loadedAudioMap] = await Promise.all([
       fetchJson(DATA + "manifest.json"),

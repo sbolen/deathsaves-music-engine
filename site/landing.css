@@ -623,6 +623,9 @@
   text-transform: uppercase;
 }
 .resume-rows dd { margin: 0; color: var(--text); text-align: right; }
+.resume > .lp-card-link { grid-column: 1 / -1; margin-top: 0; }
+.resume-rows dd a { color: var(--accent); text-decoration: none; }
+.resume-rows dd a:hover { color: var(--highlight); text-decoration: underline; }
 .resume-note {
   grid-column: 1 / -1;
   margin: 0;
@@ -822,4 +825,133 @@
   .wb-round { gap: 8px 10px; }
   .wb-round-label { flex-basis: 100%; }
   .wb-init { border-left: 0; padding-left: 0; }
+}
+
+/* ------------------------------------------------------- live workbench */
+
+.wb-field-input { padding: 0 12px; }
+.wb-field-input:focus-within { border-color: var(--accent); }
+.wb-query-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-copy);
+  outline: none;
+}
+.wb-query-input::-webkit-search-cancel-button { display: none; }
+.wb-query-input::placeholder { color: var(--faint); }
+
+.wb-results li { padding: 0; overflow: hidden; }
+.wb-result {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wb-result:hover { background: var(--soft-2); }
+.wb-result:active { transform: translateY(1px); }
+.wb-result.is-added { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+.wb-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wb-roster-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft-1);
+  font-size: 1rem;
+}
+.wb-roster-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-roster-xp { color: var(--faint); font-size: var(--type-label); white-space: nowrap; }
+.wb-stepper { display: inline-flex; align-items: center; gap: 3px; }
+.wb-stepper button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.wb-stepper button:hover { color: var(--text); border-color: var(--line-strong); }
+.wb-empty {
+  margin: 0;
+  padding: 16px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--faint);
+  font-size: var(--type-small);
+  text-align: center;
+}
+
+.wb-scenes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.wb-scenes button {
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft-1);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.wb-scenes button:hover { color: var(--text); border-color: var(--line-strong); }
+.wb-scenes button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text);
+}
+.wb-scene-meta { margin: 0 0 10px; color: var(--faint); font-size: var(--type-label); }
+
+.wb-now {
+  width: 100%;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wb-now:hover { border-color: var(--line-strong); }
+.wb-now[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.wb-link:hover, .wb-link:focus-visible { color: var(--highlight); }
+
+.is-low { color: var(--difficulty-low); }
+.is-high { color: var(--difficulty-high); }
+.is-deadly { color: var(--difficulty-deadly); }
+.is-trivial { color: var(--difficulty-trivial); }
+
+/* While the hero demo is playing, the persistent player steps aside so the
+   workbench stays whole. It returns when the demo pauses. */
+.mini-player { transition: opacity 0.18s ease, transform 0.18s ease; }
+body.demo-playing .mini-player {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
 }

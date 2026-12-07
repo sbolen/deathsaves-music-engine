@@ -26,3 +26,6 @@ site/audio/
 
 # Generated SRD snapshot for the toolkit. Rebuild with `make toolkit-data`.
 site/data/open5e/
+
+# Local Pages Functions secrets
+.dev.vars

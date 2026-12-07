@@ -230,6 +230,7 @@ async function fetchJson(url, { optional = false } = {}) {
 }
 
 async function init() {
+  if (window.TableState) window.TableState.setLastTool("encounter");
   try {
     const [loadedManifest, loadedSearch, loadedCreatures, loadedAudioMap] =
       await Promise.all([

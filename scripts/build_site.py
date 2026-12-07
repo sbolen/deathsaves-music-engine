@@ -59,6 +59,11 @@ SECTIONS = {
             {"id": "stingers", "label": "Stingers", "href": "#stingers"},
         ],
     },
+    "campaign": {
+        "label": "Campaign",
+        "href": "campaign.html",
+        "pages": [],
+    },
     "toolkit": {
         "label": "Toolkit",
         "href": "toolkit.html",
@@ -136,7 +141,6 @@ def render_header(section: str, page: str | None) -> str:
     # The sound hub is a real page now, so its nav link and the Campaign jump
     # are same-document only when they are already on screen.
     text = text.replace("{{home_href}}", home)
-    text = text.replace("{{campaign_href}}", "#campaign" if section == "home" else "index.html#campaign")
     for key in SECTIONS:
         text = text.replace("{{current:" + key + "}}", current_marker(section, key))
     return text.replace(SECTION_TOKEN, render_section_nav(section, page))
@@ -149,10 +153,12 @@ def render_footer(section: str) -> str:
     home = "#top" if section == "home" else "index.html"
     sound = "" if section == "sound" else "sound.html"
     landing = "" if section == "home" else "index.html"
+    campaign = "" if section == "campaign" else "campaign.html"
     return (
         text.replace("{{home_link}}", home)
         .replace("{{sound_prefix}}", sound)
         .replace("{{landing}}", landing)
+        .replace("{{campaign_prefix}}", campaign)
     )
 
 

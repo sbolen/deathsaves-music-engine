@@ -60,61 +60,70 @@
         <li><strong>0</strong> samples</li>
       </ul>
 
-      <figure class="workbench" role="img" aria-label="The workbench in use: a search for ghoul returns Ghast and Ghoul from the SRD; six ghouls make a Medium fight for four level-5 characters; the Dungeon scene is set to D Phrygian with drone, air, bells, and pulse stems; round one initiative runs Mira 21, Ghoul A 18, Thorne 14, Ghoul B 11, and a stinger is queued for the next hit.">
+      <figure class="workbench wb-live" id="workbench">
         <div class="wb-panels">
           <div class="wb-panel">
             <h2 class="wb-title">Search the SRD</h2>
-            <div class="wb-field">
-              <span class="wb-query">gh</span>
+            <div class="wb-field wb-field-input">
+              <input class="wb-query-input" id="demo-search" type="search" value="gh" placeholder="ghoul" aria-label="Search the SRD" autocomplete="off" spellcheck="false">
               <span class="wb-field-icon" aria-hidden="true">⌕</span>
             </div>
-            <ul class="wb-results">
+            <ul class="wb-results" id="demo-results" aria-live="polite">
               <li>
-                <span class="wb-result-name">Ghast</span>
-                <span class="wb-result-meta">Undead · CR 2</span>
+                <button class="wb-result" type="button" data-key="srd_ghast">
+                  <span class="wb-result-name">Ghast</span>
+                  <span class="wb-result-meta">Undead · CR 2</span>
+                </button>
               </li>
-              <li class="is-selected">
-                <span class="wb-result-name">Ghoul</span>
-                <span class="wb-result-meta">Undead · CR 1</span>
+              <li>
+                <button class="wb-result" type="button" data-key="srd_ghoul">
+                  <span class="wb-result-name">Ghoul</span>
+                  <span class="wb-result-meta">Undead · CR 1</span>
+                </button>
               </li>
             </ul>
-            <p class="wb-foot">Monsters · spells · items · rules</p>
+            <p class="wb-foot" id="demo-foot">Monsters · click a result to add it</p>
           </div>
 
           <div class="wb-panel">
             <h2 class="wb-title">Build the fight</h2>
             <p class="wb-meta">2014 rules · 4 level-5 characters</p>
-            <div class="wb-roster">
-              <span>6 × Ghoul</span>
-              <span class="wb-roster-xp">1,200 XP</span>
-            </div>
-            <div class="wb-meter" aria-hidden="true">
-              <span class="wb-meter-fill" style="width: 80%"></span>
+            <ul class="wb-roster" id="demo-roster" aria-live="polite">
+              <li class="wb-roster-row">
+                <span class="wb-roster-name">6 × Ghoul</span>
+                <span class="wb-roster-xp">1,200 XP</span>
+              </li>
+            </ul>
+            <div class="wb-meter" id="demo-meter" aria-hidden="true">
+              <span class="wb-meter-fill" id="demo-meter-fill" style="width: 80%"></span>
               <span class="wb-meter-tick" style="left: 66.6%"></span>
             </div>
             <p class="wb-label">
-              <strong class="is-moderate">Medium</strong>
-              <span>2,400 adjusted XP</span>
+              <strong id="demo-label" class="is-moderate">Medium</strong>
+              <span id="demo-xp">2,400 adjusted XP</span>
             </p>
-            <p class="wb-foot">Run this encounter →</p>
+            <a class="wb-foot wb-link" id="demo-run" href="encounter.html?rules=2014&amp;party=4&amp;level=5&amp;m=srd_ghoul~6">Run this encounter →</a>
           </div>
 
           <div class="wb-panel">
             <h2 class="wb-title">Set the scene</h2>
-            <div class="wb-scene">
-              <span class="wb-scene-name">Dungeon</span>
-              <span class="wb-scene-key">D Phrygian</span>
+            <div class="wb-scenes" id="demo-scenes" role="group" aria-label="Scene">
+              <button type="button" data-scene="dungeon" aria-pressed="true">Dungeon</button>
+              <button type="button" data-scene="tavern" aria-pressed="false">Tavern</button>
+              <button type="button" data-scene="night_travel" aria-pressed="false">Night travel</button>
+              <button type="button" data-scene="boss_lair" aria-pressed="false">Boss lair</button>
             </div>
+            <p class="wb-scene-meta" id="demo-scene-meta">D Phrygian · 60 s loop</p>
             <ul class="wb-stems">
               <li><span>Drone</span><span class="wb-slider"><i style="width: 90%"></i></span></li>
               <li><span>Air</span><span class="wb-slider"><i style="width: 60%"></i></span></li>
               <li><span>Bells</span><span class="wb-slider"><i style="width: 70%"></i></span></li>
               <li><span>Pulse</span><span class="wb-slider"><i style="width: 55%"></i></span></li>
             </ul>
-            <div class="wb-now">
+            <button class="wb-now" id="demo-play" type="button" aria-pressed="false">
               <span class="wb-now-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              <span class="wb-now-text">Scene ready · Dungeon</span>
-            </div>
+              <span class="wb-now-text" id="demo-play-label">Hear the dungeon</span>
+            </button>
           </div>
         </div>
 
@@ -127,7 +136,7 @@
           <span class="wb-round-note">initiative · HP · conditions · stingers</span>
         </div>
       </figure>
-      <p class="wb-caption">The workbench, in one scroll. Every panel is the real tool.</p>
+      <p class="wb-caption">Live demo — real SRD math and real scenes. Every panel is the real tool.</p>
     </section>
 
     <section class="lp-section" id="handoff">
@@ -187,18 +196,18 @@
         <p class="lp-lede">
           Scenes loop for hours. The mini player follows you from the compendium
           to the runner. The party, the encounter, and the current round pick up
-          next week. All local, no account.
+          next week. Local by default; sign in to carry it to another device.
         </p>
       </div>
 
       <div class="ledger">
-        <p class="ledger-note">Example campaign · local table state</p>
+        <p class="ledger-note" id="ledger-note">Example campaign · local table state</p>
         <ol class="acts" aria-label="The shape of a session">
           <li><b>Before the first roll</b><span>Build the fight, pick the scene.</span></li>
           <li><b>At the table</b><span>Run initiative, ride the stems.</span></li>
           <li><b>Next time</b><span>Resume the round and the mood.</span></li>
         </ol>
-        <ol class="ledger-strip">
+        <ol class="ledger-strip" id="ledger-strip">
           <li class="ledger-session">
             <span class="ledger-num">Session 01 —</span>
             <span class="ledger-title">The Gate</span>
@@ -240,15 +249,16 @@
               way.
             </p>
           </div>
-          <dl class="resume-rows">
+          <dl class="resume-rows" id="resume-rows">
             <div><dt>Scene</dt><dd>Dungeon — D Phrygian</dd></div>
             <div><dt>Encounter</dt><dd>6 × Ghoul · Medium</dd></div>
             <div><dt>Party</dt><dd>4 level-5 characters</dd></div>
             <div><dt>Resume</dt><dd>Round 3 · Ghoul A</dd></div>
           </dl>
-          <p class="resume-note">
-            Stored in this browser only. No account, no cloud, no cross-device sync.
+          <p class="resume-note" id="resume-note">
+            Stored in this browser. Sign in on the campaign page to carry it to every device.
           </p>
+          <a class="lp-card-link" id="campaign-link" href="campaign.html">Open the campaign →</a>
         </div>
       </div>
     </section>
@@ -319,7 +329,7 @@
       <div class="faq">
         <details>
           <summary>Do I need an account?</summary>
-          <p>No. The tools and the player run in the browser. Table state stays on your machine.</p>
+          <p>No. The tools and the player run in the browser, and the table state stays on your machine. An account is optional, only for syncing a campaign between devices.</p>
         </details>
         <details>
           <summary>Can I use it on a stream?</summary>
@@ -356,8 +366,11 @@
   </noscript>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
-  <script src="mini-player.js?v=2026-12-06d" defer></script>
+  <script src="mini-player.js?v=2026-12-07b" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="campaign-state.js?v=2026-12-07a" defer></script>
+  <script src="hero-demo.js?v=2026-12-07a" defer></script>
+  <script src="landing.js?v=2026-12-07a" defer></script>
   <script src="support.js?v=2026-12-06a" defer></script>
 </body>
 </html>
