@@ -8,6 +8,7 @@ browsers against a built `dist/`.
 make dist          # once, if dist/ is missing
 make smoke         # WebKit + Firefox, headless, ~40 s
 make smoke-safari  # the real Safari app (see below)
+node tests/browser/run.mjs --url=https://deathsaves.rip   # against the deployed site
 ```
 
 `make smoke` needs a one-time `make smoke-setup` (installs Playwright and its

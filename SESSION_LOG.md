@@ -935,3 +935,9 @@ restored).
 — volume on a gain node, no context without a gesture — but the hardware mute
 switch silences routed Web Audio, as it does for `sound.html`. Chromium is not
 in the harness; the in-app browser review already covers that engine.
+
+**Deployed.** Both commits went to `main`; the Pages workflow restored the
+cached audio, ran the engine tests, and deployed in 5m29s. The same suite,
+pointed at `https://deathsaves.rip` with `--url=`, passes 50/50 in WebKit and
+Firefox. Cloudflare Pages redirects `*.html` to the extensionless URL; the
+navigation handles the fetch-side redirect, and the checks accept either form.

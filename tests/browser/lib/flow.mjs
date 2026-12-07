@@ -7,6 +7,11 @@
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/* A page can be addressed as /toolkit.html locally and as /toolkit on
+ * Cloudflare Pages, which redirects .html to the extensionless form. */
+const isPage = (url, page) =>
+  url === `/${page}.html` || url === `/${page}` || (page === "index" && url === "/");
+
 export async function runFlow({ adapter, baseUrl, report }) {
   const hasConsole = Array.isArray(adapter.errors);
   const check = (name, ok, detail) => report.check(name, ok, detail);
@@ -32,7 +37,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
     const navLater = await adapter.probe();
 
     check("soft nav keeps the document", nav.docId === first.docId, `${first.docId} -> ${nav.docId}`);
-    check("soft nav changed page", nav.url === "/toolkit.html", nav.url);
+    check("soft nav changed page", isPage(nav.url, "toolkit"), nav.url);
     check("audio clock runs after nav",
       navLater.audioTime !== null && navLater.audioTime > nav.audioTime + 0.5,
       `${nav.audioTime?.toFixed(2)} -> ${navLater.audioTime?.toFixed(2)} (${navLater.timeLabel})`);
@@ -54,7 +59,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
     await adapter.back();
     await sleep(1500);
     const back = await adapter.probe();
-    check("back is also soft", back.docId === first.docId && back.url === "/index.html", back.url);
+    check("back is also soft", back.docId === first.docId && isPage(back.url, "index"), back.url);
   } catch (error) {
     check("navigation flow", false, error.message.split("\n")[0]);
   }
@@ -91,7 +96,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
       await adapter.navigate(`${baseUrl}/${page}.html`);
       await sleep(900);
       const state = await adapter.probe();
-      const ok = state.url === `/${page}.html` && state.title.length > 0 && state.hasMain;
+      const ok = isPage(state.url, page) && state.title.length > 0 && state.hasMain;
       check(`standalone ${page}.html`, ok, state.title);
     } catch (error) {
       check(`standalone ${page}.html`, false, error.message.split("\n")[0]);
