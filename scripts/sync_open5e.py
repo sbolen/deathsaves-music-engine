@@ -594,6 +594,42 @@ def build_search(entries_by_type: dict[str, list[dict]]) -> dict:
     return {"generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "entries": rows}
 
 
+def runner_creature(creature: dict) -> dict:
+    """Trim a creature to the fields the Table Runner reads.
+
+    The runner needs initiative, HP, condition immunities, audio hints, and the
+    legendary/lair markers -- not the full statblock text. This index keeps the
+    runner off the 1.3 MB creature snapshot.
+    """
+    mods = creature.get("mods") or {}
+    abilities = creature.get("abilities") or {}
+    dex = mods.get("dexterity")
+    if dex is None:
+        score = abilities.get("dexterity")
+        dex = (int(score) - 10) // 2 if score is not None else 0
+    actions = creature.get("actions") or []
+    legendary = [
+        action.get("name")
+        for action in actions
+        if action.get("type") == "LEGENDARY_ACTION" and action.get("name")
+    ]
+    blob = json.dumps([creature.get("traits") or [], actions]).lower()
+    return {
+        "key": creature.get("key"),
+        "name": creature.get("name"),
+        "doc": creature.get("doc"),
+        "hp": creature.get("hp"),
+        "dex": dex,
+        "conditionImmunities": creature.get("conditionImmunities") or "",
+        "creatureType": creature.get("creatureType") or "",
+        "environments": creature.get("environments") or [],
+        "cr": creature.get("cr"),
+        "xp": creature.get("xp"),
+        "legendary": legendary,
+        "lair": "lair action" in blob,
+    }
+
+
 # --------------------------------------------------------------------------
 # Main
 
@@ -667,6 +703,15 @@ def main() -> int:
     search = build_search(entries_by_type)
     sizes["search"] = write_json(out / "search.json", search)
 
+    runner_index = False
+    if "creatures" in entries_by_type:
+        runner = sorted(
+            (runner_creature(creature) for creature in entries_by_type["creatures"]),
+            key=lambda creature: creature["name"].lower(),
+        )
+        write_json(out / "creatures-runner.json", runner)
+        runner_index = True
+
     manifest = {
         "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "generator": "scripts/sync_open5e.py",
@@ -684,6 +729,8 @@ def main() -> int:
         "totalEntries": sum(len(entries) for entries in entries_by_type.values()),
         "bytes": sizes,
     }
+    if runner_index:
+        manifest["runnerIndex"] = "creatures-runner.json"
     write_json(out / "manifest.json", manifest)
 
     total_kb = sum(sizes.values()) / 1024

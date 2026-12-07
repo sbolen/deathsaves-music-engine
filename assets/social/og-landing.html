@@ -1,0 +1,80 @@
+<!--
+  Source for site/images/og/landing-1200x630.jpg.
+
+  Render it from a server that can reach the site fonts and the d20 mark:
+    python3 -m http.server -d site 8000
+    # copy this file into site/ (or serve it from site/), then:
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,630 --screenshot=landing-1200x630.png \
+      http://localhost:8000/og-landing.html
+    sips -s format jpeg -s formatOptions 88 landing-1200x630.png \
+      --out site/images/og/landing-1200x630.jpg
+
+  The proof strip numbers must match the build: 46 scenes, 49 stingers,
+  3,419 SRD entries, 0 samples.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:"Sorts Mill Goudy";src:url("fonts/sortsmillgoudy-regular.woff2") format("woff2");font-weight:400;font-style:normal}
+@font-face{font-family:"Sorts Mill Goudy";src:url("fonts/sortsmillgoudy-italic.woff2") format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"Uncut Sans";src:url("fonts/uncut-sans-variable.woff2") format("woff2");font-weight:300 700;font-style:normal}
+
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{
+  position:relative;
+  background:
+    radial-gradient(760px 420px at 82% -12%, rgba(253,126,20,.20), transparent 62%),
+    radial-gradient(620px 380px at 6% 10%, rgba(70,74,96,.18), transparent 58%),
+    linear-gradient(180deg,#09090b 0%,#0b0b0e 48%,#08080a 100%);
+  color:#e9ecef;
+  font-family:"Uncut Sans",system-ui,sans-serif;
+  padding:54px 64px 44px;
+}
+body::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+.brand{display:flex;align-items:center;gap:13px;font-family:"Sorts Mill Goudy",serif;font-size:31px;letter-spacing:.01em;font-weight:700}
+.mark{width:34px;height:40px;background-color:#fd7e14;-webkit-mask:url("images/d20.svg") center/contain no-repeat;mask:url("images/d20.svg") center/contain no-repeat}
+.dot{color:#fd7e14}
+.eyebrow{margin:46px 0 12px;color:#fd7e14;font-size:15px;font-weight:700;letter-spacing:.19em;text-transform:uppercase}
+h1{margin:0;font-family:"Sorts Mill Goudy",serif;font-weight:600;font-size:74px;line-height:1.04;letter-spacing:-.015em}
+h1 em{font-style:italic;color:#fcc419}
+.proof{display:flex;gap:9px;align-items:baseline;margin-top:26px;padding:9px 18px;border:1px solid #2a2a32;border-radius:999px;background:rgba(255,255,255,.015);width:max-content;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#868e96}
+.proof b{font-family:"Sorts Mill Goudy",serif;font-size:18px;font-weight:600;color:#e9ecef;letter-spacing:0}
+.proof span{color:#495057}
+.strip{display:flex;align-items:stretch;gap:0;margin-top:30px;border:1px solid #2a2a32;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(28,28,34,.92),rgba(16,16,20,.92))}
+.cell{flex:1;padding:16px 18px 14px;min-width:0}
+.cell+.cell{border-left:1px solid #202027}
+.k{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#868e96;margin-bottom:7px}
+.v{font-size:21px;color:#e9ecef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v .mod{color:#fcc419;font-weight:600}
+.v .mono{color:#868e96;font-size:16px}
+.foot{position:absolute;left:64px;right:64px;bottom:34px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #202027;padding-top:14px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#868e96}
+.foot b{color:#adb5bd;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="brand"><span class="mark"></span><span>DeathSaves<span class="dot">.rip</span></span></div>
+  <p class="eyebrow">Procedural ambience + a working DM toolkit</p>
+  <h1>Prep the fight. Set the mood.<br><em>Run the night.</em></h1>
+  <div class="proof">
+    <b>46</b> <span>scenes</span>
+    <span>·</span> <b>4</b> <span>loop-safe stems each</span>
+    <span>·</span> <b>49</b> <span>stingers</span>
+    <span>·</span> <b>3,419</b> <span>SRD entries</span>
+    <span>·</span> <b>0</b> <span>samples</span>
+  </div>
+  <div class="strip">
+    <div class="cell"><div class="k">Search the SRD</div><div class="v">Ghoul <span class="mono">· Undead · CR 1</span></div></div>
+    <div class="cell"><div class="k">Build the fight</div><div class="v">6 × Ghoul <span class="mono">·</span> <span class="mod">Medium</span></div></div>
+    <div class="cell"><div class="k">Set the scene</div><div class="v">Dungeon <span class="mono">· D Phrygian</span></div></div>
+  </div>
+  <div class="foot"><span><b>Free</b> · no account · MIT / CC0</span><span>deathsaves.rip</span></div>
+</body>
+</html>

@@ -113,10 +113,6 @@
   margin-bottom: 14px;
 }
 
-.panel-head .eyebrow {
-  margin: 0 0 4px;
-}
-
 .panel-head h2 {
   font-family: var(--serif);
   font-weight: 400;
@@ -209,7 +205,7 @@
 }
 
 .runner-hint {
-  color: var(--faint);
+  color: var(--muted);
   font-size: var(--type-small);
   line-height: 1.5;
   margin: 0 0 12px;
@@ -230,6 +226,14 @@
 }
 
 .turn-copy { min-width: 0; }
+
+.turn-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.turn-heading-row .status-label { margin: 0; }
 
 .turn-head h2 {
   font-family: var(--serif);
@@ -292,8 +296,7 @@
 
 .combatant.is-current {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--soft-1));
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--soft-1));
 }
 
 .combatant.is-down { opacity: 0.74; }
@@ -746,6 +749,10 @@ button.combatant-link {
 .stinger-library { margin-top: 12px; }
 
 .stinger-library summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 0;
   color: var(--muted);
   font-size: var(--type-small);
   cursor: pointer;

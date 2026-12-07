@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colophon — DeathSaves.rip</title>
+  <meta name="description" content="The typefaces, color palettes, and accessibility work behind DeathSaves.rip, with pointers to where each one lives in the source.">
+  <meta property="og:title" content="Colophon — DeathSaves.rip">
+  <meta property="og:description" content="Two open typefaces, ten color alignments, and the accessibility record behind the site.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="theme.js?v=2026-12-05a"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-06e">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-06a">
+</head>
+<body>
+  <!-- @include header section="about" page="colophon" -->
+
+  <main id="main">
+    <section class="about-hero" id="top">
+      <div class="about-hero-copy">
+        <h1>The parts,<br><em>named.</em></h1>
+        <p class="lede">
+          A colophon: the two typefaces, the color system, and the accessibility
+          work behind DeathSaves.rip — each with a pointer to where it lives in
+          the source.
+        </p>
+      </div>
+
+      <aside class="hero-card about-hero-card" aria-label="Colophon at a glance">
+        <div class="card-glyph" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2>At a glance</h2>
+        <dl class="mini-stats">
+          <div><dt>Typefaces</dt><dd>2 · SIL OFL 1.1</dd></div>
+          <div><dt>Palettes</dt><dd>10 + light mode</dd></div>
+          <div><dt>Color source</dt><dd>OpenColor · MIT</dd></div>
+          <div><dt>Font payload</dt><dd>163 KB, subset</dd></div>
+          <div><dt>Audit</dt><dd>17/20 · 1 open P1</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <nav class="about-jump" aria-label="On this page">
+      <a href="#typefaces">Typefaces</a>
+      <a href="#color">Color</a>
+      <a href="#accessibility">Accessibility</a>
+    </nav>
+
+    <section class="section" id="typefaces">
+      <div class="section-head">
+        <h2>Two faces, both open.</h2>
+        <p class="section-lede">
+          Sorts Mill Goudy carries the display voice; Uncut Sans carries the
+          interface. Both are self-hosted, subset to the characters this site
+          uses, and released under the SIL Open Font License 1.1.
+        </p>
+      </div>
+
+      <div class="type-grid">
+        <article class="type-card">
+          <p class="type-specimen type-specimen-serif">
+            Music for the table.<br><em>Not a loop pack.</em>
+            <span class="type-specimen-note">Regular · Italic</span>
+          </p>
+          <div class="type-head">
+            <h3>Sorts Mill Goudy</h3>
+            <span class="type-role">Display &amp; headings</span>
+          </div>
+          <dl class="type-meta">
+            <div><dt>Styles</dt><dd>Regular and italic</dd></div>
+            <div><dt>License</dt><dd>SIL OFL 1.1</dd></div>
+            <div><dt>Files</dt><dd><code>fonts/sortsmillgoudy-regular.woff2</code> and <code>-italic.woff2</code></dd></div>
+            <div><dt>OFL file</dt><dd><code>fonts/OFL.txt</code></dd></div>
+            <div><dt>Upstream</dt><dd><a href="https://github.com/theleagueof/sorts-mill-goudy" target="_blank" rel="noopener noreferrer">theleagueof/sorts-mill-goudy</a></dd></div>
+          </dl>
+          <p class="type-where">Copyright © 2009 Barry Schwartz. Reserved font name “Sorts Mill Goudy”.</p>
+        </article>
+
+        <article class="type-card">
+          <p class="type-specimen type-specimen-sans">
+            Loop-safe scenes, four stems each. <strong>All synthesized.</strong>
+            <span class="type-specimen-note">Light · Regular · Bold</span>
+          </p>
+          <div class="type-head">
+            <h3>Uncut Sans</h3>
+            <span class="type-role">Interface &amp; body</span>
+          </div>
+          <dl class="type-meta">
+            <div><dt>Styles</dt><dd>Variable 300–700, plus italic</dd></div>
+            <div><dt>License</dt><dd>SIL OFL 1.1</dd></div>
+            <div><dt>Files</dt><dd><code>fonts/uncut-sans-variable.woff2</code> and <code>-italic.woff2</code></dd></div>
+            <div><dt>OFL file</dt><dd><code>fonts/OFL-UncutSans.txt</code></dd></div>
+            <div><dt>Upstream</dt><dd><a href="https://github.com/kaspernordkvist/uncut_sans" target="_blank" rel="noopener noreferrer">kaspernordkvist/uncut_sans</a></dd></div>
+          </dl>
+          <p class="type-where">Copyright © 2022 Kasper Nordkvist. “Uncut Sans” is his trademark.</p>
+        </article>
+      </div>
+
+      <p class="colophon-note">
+        <strong>Subsetting.</strong> In December 2026 both families were cut to
+        Latin, punctuation, and the symbols the site actually draws, taking the
+        four files from 236 KB to 163 KB. The subset keeps the variable weight
+        and italic axes; nothing the pages render was dropped. The
+        <code>@font-face</code> rules live at the top of
+        <code>site/styles.css</code>, and each page preloads the faces it needs.
+      </p>
+    </section>
+
+    <section class="section" id="color">
+      <div class="section-head">
+        <h2>One system, ten alignments.</h2>
+        <p class="section-lede">
+          Every color resolves through a token. OpenColor supplies the
+          families; the alignment palettes, light-mode variants, and semantic
+          aliases are defined in the stylesheet.
+        </p>
+      </div>
+
+      <ul class="palette-grid">
+        <li class="palette-card">
+          <div class="palette-head"><h3>Default</h3><span class="palette-family">Orange</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="default" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="default" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Lawful Good</h3><span class="palette-family">Teal</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="lawful-good" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="lawful-good" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Neutral Good</h3><span class="palette-family">Green</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="neutral-good" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="neutral-good" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Chaotic Good</h3><span class="palette-family">Lime</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="chaotic-good" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="chaotic-good" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Lawful Neutral</h3><span class="palette-family">Indigo</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="lawful-neutral" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="lawful-neutral" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>True Neutral</h3><span class="palette-family">Blue</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="true-neutral" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="true-neutral" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Chaotic Neutral</h3><span class="palette-family">Cyan</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="chaotic-neutral" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="chaotic-neutral" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Lawful Evil</h3><span class="palette-family">Grape</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="lawful-evil" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="lawful-evil" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Neutral Evil</h3><span class="palette-family">Pink</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="neutral-evil" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="neutral-evil" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+        <li class="palette-card">
+          <div class="palette-head"><h3>Chaotic Evil</h3><span class="palette-family">Red</span></div>
+          <div class="palette-modes">
+            <div class="palette-mode"><span class="palette-mode-label">Dark</span><span class="palette-swatch" data-theme="chaotic-evil" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+            <div class="palette-mode"><span class="palette-mode-label">Light</span><span class="palette-swatch" data-theme="chaotic-evil" data-mode="light" aria-hidden="true"><i class="sw-accent"></i><i class="sw-highlight"></i></span></div>
+          </div>
+        </li>
+      </ul>
+
+      <p class="colophon-note">
+        <strong>Where to find it.</strong> The tokens live in
+        <code>site/styles.css</code>: semantic aliases and surfaces in
+        <code>:root</code>, each alignment in <code>[data-theme="…"]</code>, and
+        the darkened light-mode values in
+        <code>[data-mode="light"][data-theme="…"]</code>. Base families come from
+        <a href="https://yeun.github.io/open-color/" target="_blank" rel="noopener noreferrer">OpenColor</a>
+        (MIT). Text is checked at 4.5:1 and graphics at 3:1 against the lightest
+        panel in each mode; each swatch shows the accent beside its display
+        highlight.
+      </p>
+    </section>
+
+    <section class="section" id="accessibility">
+      <div class="section-head">
+        <h2>Checked, not asserted.</h2>
+        <p class="section-lede">
+          An independent audit on 6 December 2026 scored the site 17/20.
+          Lighthouse reports 100 for accessibility, best practices, and SEO on
+          all six pages, with performance between 97 and 100. One accessibility
+          finding remains open: state tags over tinted cards in light mode.
+        </p>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Audit health score">
+        <table class="about-table colophon-table">
+          <caption class="colophon-caption">Audit health score · 6 December 2026</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Score</th>
+              <th scope="col">Key finding</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Accessibility</th>
+              <td>3 / 4</td>
+              <td>Light-mode state tags on tinted cards fall to 3.6–4.4:1; two scroll regions need keyboard access</td>
+            </tr>
+            <tr>
+              <th scope="row">Performance</th>
+              <td>4 / 4</td>
+              <td>157 KB runner index (13.7 KB gzip); no layout thrash or <code>will-change</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Theming</th>
+              <td>4 / 4</td>
+              <td>Ten palettes plus light apply before paint; one light token needs recalibration</td>
+            </tr>
+            <tr>
+              <th scope="row">Responsive design</th>
+              <td>3 / 4</td>
+              <td>No page overflow at 320–1440; mixer footer and 200% text are edge cases</td>
+            </tr>
+            <tr>
+              <th scope="row">Implementation</th>
+              <td>3 / 4</td>
+              <td>Coherent; About stem table lacks the Colophon table's keyboard treatment</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>17 / 20</td>
+              <td>Good; 1 open P1 finding</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <ul class="a11y-grid">
+        <li class="a11y-card">
+          <h3>Contrast</h3>
+          <p>Body and placeholder text clear 4.5:1. Accent text is 6.0:1 on the dark page and 5.2:1 on the light page surface; state tags and callout code over tinted light surfaces are the open gap (3.6–4.5:1).</p>
+        </li>
+        <li class="a11y-card">
+          <h3>Touch targets</h3>
+          <p>Range inputs are 28 px tall and the stinger summary is 32 px. Compact text controls near 20 px pass through the 24 px spacing exception, not by size.</p>
+        </li>
+        <li class="a11y-card">
+          <h3>Reflow</h3>
+          <p>No horizontal scrolling at 320 px. Long license URLs break inside their cards instead of widening the page.</p>
+        </li>
+        <li class="a11y-card">
+          <h3>Names &amp; focus</h3>
+          <p>Visible labels are part of every accessible name. Links, buttons, fields, and summaries share one focus ring; range inputs currently show only a low-contrast halo.</p>
+        </li>
+        <li class="a11y-card">
+          <h3>Structure</h3>
+          <p>One <code>h1</code> per page, landmark regions, labelled controls, and no duplicate IDs.</p>
+        </li>
+        <li class="a11y-card">
+          <h3>Motion</h3>
+          <p><code>prefers-reduced-motion</code> removes movement and looping decoration while keeping color and opacity feedback.</p>
+        </li>
+      </ul>
+
+      <p class="colophon-note">
+        Lighthouse reports 100 for accessibility, best practices, and SEO on all
+        six pages; performance runs 97–100. The contrast figures above come from
+        computed styles in the browser, not only from what the stylesheet
+        declares.
+      </p>
+    </section>
+  </main>
+
+  <!-- @include footer section="about" -->
+  <script src="nav.js?v=2026-12-06b" defer></script>
+  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="mini-player.js?v=2026-12-06d" defer></script>
+  <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="support.js?v=2026-12-06a" defer></script>
+</body>
+</html>

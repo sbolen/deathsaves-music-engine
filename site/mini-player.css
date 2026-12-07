@@ -1,0 +1,119 @@
+/* Persistent mini player.
+   The DOM is injected by mini-player.js, so every page that includes that
+   script and this stylesheet gets the same player: the landing, the toolkit,
+   the encounter builder, the runner, about, and the colophon. The sound hub
+   keeps its full player instead and does not load this file. */
+
+.mini-player {
+  position: fixed;
+  z-index: 40;
+  right: 20px;
+  bottom: 20px;
+  width: min(340px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "toggle track close"
+    "progress progress progress"
+    "volume volume open";
+  gap: 10px 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, var(--bar-1), var(--bar-2));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 70px var(--shadow-bar);
+}
+.mini-player[hidden] { display: none; }
+.mini-player-toggle {
+  grid-area: toggle;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: var(--type-small);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.mini-player-track { grid-area: track; min-width: 0; }
+.mini-player-eyebrow {
+  display: block;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mini-player-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-player-close {
+  grid-area: close;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.mini-player-close:hover,
+.mini-player-close:focus-visible { color: var(--text); border-color: var(--line); }
+.mini-player-progress {
+  grid-area: progress;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mini-player-time {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mini-player-volume {
+  grid-area: volume;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mini-player-volume-range { max-width: 110px; }
+.mini-player-open {
+  grid-area: open;
+  justify-self: end;
+  color: var(--muted);
+  font-size: var(--type-label);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mini-player-open:hover { color: var(--accent); }
+.mini-player[data-kind="stinger"] .mini-player-progress { visibility: hidden; }
+/* Clear the panel plus its offset so scrolled content never hides under it. */
+body.has-mini-player { padding-bottom: 184px; }
+
+@media (max-width: 620px) {
+  .mini-player {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+  body.has-mini-player { padding-bottom: 190px; }
+}

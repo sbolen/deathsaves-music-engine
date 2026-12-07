@@ -11,9 +11,9 @@ In a page:
     <!-- @include header section="toolkit" page="compendium" -->
     <!-- @include footer section="toolkit" -->
 
-`section` is one of audio, toolkit, about. `page` selects the current item in
-that section's second-row nav (compendium, encounter, ...). The audio sections
-use scroll-spy at runtime, so index.html does not pass `page`.
+`section` is one of home, sound, toolkit, about. `page` selects the current
+item in that section's second-row nav (compendium, encounter, ...). The sound
+sections use scroll-spy at runtime, so sound.html does not pass `page`.
 
 Run from the engine root:
 
@@ -39,10 +39,20 @@ DEFAULT_DIST = ROOT / "dist"
 
 # Primary nav + the second-row nav for each hub. Add a row here when a new
 # tool ships; the header partial and the build script do the rest.
+#
+# "home" is the landing page. It owns the wordmark but has no primary nav item
+# of its own, so its page list stays empty and the section nav renders nothing.
+# The sound hub moved off index.html when the landing took over the root; the
+# audio player lives at sound.html and keeps its Scenes/Stems/Stingers row.
 SECTIONS = {
-    "audio": {
-        "label": "Audio",
+    "home": {
+        "label": "Home",
         "href": "index.html",
+        "pages": [],
+    },
+    "sound": {
+        "label": "Sound",
+        "href": "sound.html",
         "pages": [
             {"id": "scenes", "label": "Scenes", "href": "#scenes"},
             {"id": "stems", "label": "Stems", "href": "#stems"},
@@ -58,7 +68,14 @@ SECTIONS = {
             {"id": "runner", "label": "Table Runner", "href": "runner.html"},
         ],
     },
-    "about": {"label": "About", "href": "about.html", "pages": []},
+    "about": {
+        "label": "About",
+        "href": "about.html",
+        "pages": [
+            {"id": "overview", "label": "Overview", "href": "about.html"},
+            {"id": "colophon", "label": "Colophon", "href": "colophon.html"},
+        ],
+    },
 }
 
 INCLUDE_RE = re.compile(r"<!--\s*@include\s+([a-zA-Z0-9_-]+)(.*?)-->", re.DOTALL)
@@ -113,10 +130,13 @@ def render_section_nav(section: str, page: str | None) -> str:
 
 def render_header(section: str, page: str | None) -> str:
     text = read_partial("header.html")
-    # On the audio page, the wordmark and Audio link are same-page anchors so
-    # clicking them never reloads the full player. Elsewhere they point home.
-    home = "#top" if section == "audio" else "index.html"
+    # On the landing page the wordmark and in-page links stay same-document;
+    # everywhere else they point back to the landing.
+    home = "#top" if section == "home" else "index.html"
+    # The sound hub is a real page now, so its nav link and the Campaign jump
+    # are same-document only when they are already on screen.
     text = text.replace("{{home_href}}", home)
+    text = text.replace("{{campaign_href}}", "#campaign" if section == "home" else "index.html#campaign")
     for key in SECTIONS:
         text = text.replace("{{current:" + key + "}}", current_marker(section, key))
     return text.replace(SECTION_TOKEN, render_section_nav(section, page))
@@ -124,11 +144,16 @@ def render_header(section: str, page: str | None) -> str:
 
 def render_footer(section: str) -> str:
     text = read_partial("footer.html")
-    # Keep footer jumps on the audio page same-document so the full player is
-    # not interrupted; on the tool pages the same anchors need the home path.
-    home = "#top" if section == "audio" else "index.html"
-    prefix = "" if section == "audio" else "index.html"
-    return text.replace("{{home_link}}", home).replace("{{home_prefix}}", prefix)
+    # The listen links are anchors on the sound hub; on that page they are
+    # same-document, everywhere else they carry the page path.
+    home = "#top" if section == "home" else "index.html"
+    sound = "" if section == "sound" else "sound.html"
+    landing = "" if section == "home" else "index.html"
+    return (
+        text.replace("{{home_link}}", home)
+        .replace("{{sound_prefix}}", sound)
+        .replace("{{landing}}", landing)
+    )
 
 
 def inline_includes(html: str, name: str) -> str:

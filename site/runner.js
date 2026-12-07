@@ -130,7 +130,7 @@ async function fetchJson(url, { optional = false } = {}) {
 async function init() {
   try {
     const [creatures, loadedAudioMap, loadedAudioManifest] = await Promise.all([
-      fetchJson(DATA + "creatures.json"),
+      fetchJson(DATA + "creatures-runner.json"),
       fetchJson("data/audio-map.json", { optional: true }),
       fetchJson(`${AUDIO}manifest.json`, { optional: true }),
     ]);
@@ -378,6 +378,7 @@ function restore() {
 /* --------------------------------------------------------------- combatants */
 
 function dexMod(creature) {
+  if (Number.isFinite(Number(creature.dex))) return Number(creature.dex);
   const mod = Number(creature.mods && creature.mods.dexterity);
   if (Number.isFinite(mod)) return mod;
   const score = Number(creature.abilities && creature.abilities.dexterity);
@@ -385,8 +386,17 @@ function dexMod(creature) {
 }
 
 function hasLairText(creature) {
+  if (typeof creature.lair === "boolean") return creature.lair;
   const blob = JSON.stringify([creature.traits || [], creature.actions || []]);
   return /lair action/i.test(blob);
+}
+
+function legendaryNames(creature) {
+  if (Array.isArray(creature.legendary)) return creature.legendary;
+  return (creature.actions || [])
+    .filter((action) => action.type === "LEGENDARY_ACTION")
+    .map((action) => action.name)
+    .filter(Boolean);
 }
 
 function suffix(index) {
@@ -394,9 +404,7 @@ function suffix(index) {
 }
 
 function makeCombatant(creature, qty, index) {
-  const legendary = (creature.actions || []).filter(
-    (action) => action.type === "LEGENDARY_ACTION"
-  );
+  const legendary = legendaryNames(creature);
   const legendaryMax = legendary.length ? 3 : 0;
   const maxHp = Math.max(1, Number(creature.hp) || 1);
   return {
@@ -506,7 +514,7 @@ function renderSummary() {
   if (monsters) monsters.textContent = active ? String(active) : "—";
   if (party) {
     party.textContent = state.players.length
-      ? `${state.players.length} tracked`
+      ? `${state.players.length} of ${Math.max(state.party, state.players.length)} tracked`
       : `${state.party} · L${state.level}`;
   }
   if (rules) rules.textContent = `${state.rules} rules`;
@@ -536,9 +544,10 @@ function renderTurn() {
       }
     } else if (!state.started) {
       heading.textContent = "Roll initiative";
+      const partySize = Math.max(state.party, state.players.length);
       meta.textContent = `${active.length} combatant${
         active.length === 1 ? "" : "s"
-      } · ${state.rules} rules · party of ${state.party} at level ${state.level}.`;
+      } · ${state.rules} rules · party of ${partySize} at level ${state.level}.`;
     } else if (!current) {
       heading.textContent = "No active combatants";
       meta.textContent = "Restore a combatant or reset the runner.";
@@ -574,9 +583,104 @@ function renderTurn() {
   }
 }
 
+function cssEscape(value) {
+  if (window.CSS && typeof CSS.escape === "function") return CSS.escape(value);
+  return String(value).replace(/["\\]/g, "\\$&");
+}
+
+function controlSelector(node) {
+  if (node.matches("[data-init]")) return "[data-init]";
+  if (node.matches("[data-rename]")) return "[data-rename]";
+  if (node.matches("[data-remove]")) return "[data-remove]";
+  if (node.matches("[data-custom]")) return `[data-custom="${node.dataset.custom}"]`;
+  if (node.matches("[data-hp]")) {
+    return `[data-hp="${node.dataset.hp}"][data-amount="${node.dataset.amount}"]`;
+  }
+  if (node.matches("[data-temp-input]")) return "[data-temp-input]";
+  if (node.matches("[data-max-input]")) return "[data-max-input]";
+  if (node.matches("[data-amount-input]")) return "[data-amount-input]";
+  if (node.matches("[data-clear-conditions]")) return "[data-clear-conditions]";
+  if (node.matches(".condition-chip[data-condition]")) {
+    return `.condition-chip[data-condition="${cssEscape(node.dataset.condition)}"]`;
+  }
+  if (node.matches(".cond-toggle")) return ".cond-toggle";
+  if (node.matches("summary")) return "summary";
+  return null;
+}
+
+// A card rebuild replaces every control, so remember where the keyboard was
+// before the list is thrown away and put it back on the equivalent control.
+function focusedCardDescriptor() {
+  const active = document.activeElement;
+  if (!active || typeof active.closest !== "function") return null;
+  const card = active.closest(".combatant");
+  if (!card) return null;
+  const cards = $$(".combatant");
+  const index = cards.indexOf(card);
+  const more = active.closest(".combatant-more");
+  const menu = active.closest(".condition-menu");
+  return {
+    id: card.dataset.id,
+    selector: controlSelector(active),
+    neighbourId:
+      (cards[index + 1] && cards[index + 1].dataset.id) ||
+      (cards[index - 1] && cards[index - 1].dataset.id) ||
+      null,
+    openMore: Boolean(more && more.open),
+    openMenu: Boolean(menu && !menu.hidden),
+  };
+}
+
+function restoreCardFocus(descriptor) {
+  if (!descriptor) return;
+  const cards = $$(".combatant");
+  const card = descriptor.id
+    ? cards.find((entry) => entry.dataset.id === descriptor.id)
+    : null;
+  if (card) {
+    if (descriptor.openMore) {
+      const more = card.querySelector(".combatant-more");
+      if (more) more.open = true;
+    }
+    if (descriptor.openMenu) {
+      const menu = card.querySelector(".condition-menu");
+      const toggle = card.querySelector(".cond-toggle");
+      if (menu) menu.hidden = false;
+      if (toggle) toggle.setAttribute("aria-expanded", "true");
+    }
+    const target = descriptor.selector && card.querySelector(descriptor.selector);
+    if (target) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+  }
+  focusNeighbour(descriptor.neighbourId);
+}
+
+function focusNeighbour(id) {
+  const card = id
+    ? $$(".combatant").find((entry) => entry.dataset.id === id)
+    : null;
+  const target = card && card.querySelector("[data-remove]");
+  if (target) {
+    target.focus({ preventScroll: true });
+    return;
+  }
+  const add = $("#combatants [data-open-player]") || $("#add-player");
+  if (add) add.focus({ preventScroll: true });
+}
+
+// The list itself is no longer a live region; a short status line carries the
+// announcements so a rebuild does not read every card again.
+function announce(message) {
+  const status = $("#runner-status");
+  if (status) status.textContent = message;
+}
+
 function renderCombatants() {
   const container = $("#combatants");
   if (!container) return;
+  const focus = focusedCardDescriptor();
   const count = $("#combatant-count");
   const active = activeCombatants();
   if (count) {
@@ -586,9 +690,7 @@ function renderCombatants() {
   container.replaceChildren();
   if (!state.combatants.length) {
     container.append(emptyState());
-    return;
-  }
-  if (!active.length) {
+  } else if (!active.length) {
     container.append(
       el(
         "div",
@@ -596,13 +698,13 @@ function renderCombatants() {
         "Every combatant has been removed. Reset the runner to bring the encounter back."
       )
     );
-    return;
+  } else {
+    const current = state.started ? currentCombatant() : null;
+    active.forEach((combatant) => {
+      container.append(combatantCard(combatant, current));
+    });
   }
-
-  const current = state.started ? currentCombatant() : null;
-  active.forEach((combatant) => {
-    container.append(combatantCard(combatant, current));
-  });
+  restoreCardFocus(focus);
 }
 
 function emptyState() {
@@ -966,10 +1068,7 @@ function renderReminders() {
     }
 
     const creature = creatureFor(combatant);
-    const legendary = ((creature && creature.actions) || [])
-      .filter((action) => action.type === "LEGENDARY_ACTION")
-      .map((action) => action.name)
-      .filter(Boolean);
+    const legendary = creature ? legendaryNames(creature) : [];
     if (legendary.length) {
       row.append(el("p", "reminder-detail", `Legendary: ${legendary.join(", ")}`));
     }
@@ -1017,14 +1116,11 @@ function stingerButton(stinger, key) {
   const button = el("button", "stinger-button");
   button.type = "button";
   button.dataset.stinger = stinger.name;
-  button.setAttribute(
-    "aria-label",
-    key
-      ? `Play ${stinger.event || titleCase(stinger.name)} stinger (key ${key})`
-      : `Play ${stinger.event || titleCase(stinger.name)} stinger`
-  );
+  // The visible key and name stay the accessible name; the verb is announced only.
+  button.append(el("span", "sr-only", "Play "));
   if (key) button.append(el("span", "stinger-key", key));
   button.append(el("span", "stinger-name", stinger.event || titleCase(stinger.name)));
+  button.append(el("span", "sr-only", " stinger"));
   return button;
 }
 
@@ -1237,6 +1333,7 @@ function rollInitiative() {
   resetRoundActions();
   persist();
   renderAll();
+  announce(`Initiative rolled for ${activeCombatants().length} combatants.`);
 }
 
 function resetRoundActions() {
@@ -1309,10 +1406,13 @@ function setPlayerFormExpanded(expanded) {
   });
 }
 
-function openPlayerForm() {
+let playerFormOpener = null;
+
+function openPlayerForm(opener) {
   const form = $("#player-form");
   const name = $("#player-name");
   if (!form) return;
+  playerFormOpener = opener || document.activeElement;
   form.hidden = false;
   setPlayerFormExpanded(true);
   if (name) {
@@ -1323,11 +1423,15 @@ function openPlayerForm() {
 
 function closePlayerForm() {
   const form = $("#player-form");
-  const button = $("#add-player");
   if (!form) return;
   form.hidden = true;
   setPlayerFormExpanded(false);
-  if (button) button.focus();
+  const target =
+    playerFormOpener && playerFormOpener.isConnected
+      ? playerFormOpener
+      : $("#add-player");
+  playerFormOpener = null;
+  if (target) target.focus();
 }
 
 function submitPlayerForm(event) {
@@ -1356,8 +1460,9 @@ function submitPlayerForm(event) {
 function addPlayer(details) {
   const hadActive = activeCombatants().length > 0;
   const player = makePlayer(details);
-  state.players.push(player);
-  state.combatants.push(player);
+  // New players enter inline at the top of the initiative list.
+  state.players.unshift(player);
+  state.combatants.unshift(player);
   if (!hadActive) {
     state.started = false;
     state.round = 1;
@@ -1365,6 +1470,7 @@ function addPlayer(details) {
   }
   persist();
   renderAll();
+  announce(`${player.label} added to the party.`);
   const card = $$(".combatant").find((entry) => entry.dataset.id === player.id);
   if (card) {
     card.scrollIntoView({
@@ -1412,6 +1518,11 @@ function startRename(id) {
     if (rename) {
       rename.setAttribute("aria-label", `Rename ${combatant.label}`);
     }
+    const init = card.querySelector("[data-init]");
+    if (init) {
+      init.setAttribute("aria-label", `Initiative for ${combatant.label}`);
+    }
+    updateCombatant(combatant.id);
     const current = currentCombatant();
     if (current && current.id === combatant.id) renderTurn();
     if (refocus) {
@@ -1445,19 +1556,24 @@ function setPlayerMaxHp(combatant, value) {
 function removeCombatant(id) {
   const combatant = state.combatants.find((entry) => entry.id === id);
   if (!combatant) return;
+  const order = activeCombatants().map((entry) => entry.id);
+  const index = order.indexOf(id);
+  const neighbourId = order[index + 1] || order[index - 1] || null;
   if (combatant.kind === "player") {
     if (!window.confirm(`Remove ${combatant.label} from the party?`)) return;
     const currentId = currentCombatant() ? currentCombatant().id : null;
     state.players = state.players.filter((player) => player.id !== id);
     state.combatants = state.combatants.filter((entry) => entry.id !== id);
     const active = activeCombatants();
-    const index = active.findIndex((entry) => entry.id === currentId);
+    const activeIndex = active.findIndex((entry) => entry.id === currentId);
     state.turn =
-      index >= 0
-        ? index
+      activeIndex >= 0
+        ? activeIndex
         : clamp(state.turn, 0, Math.max(0, active.length - 1));
     persist();
     renderAll();
+    focusNeighbour(neighbourId);
+    announce(`${combatant.label} removed.`);
     return;
   }
 
@@ -1470,6 +1586,8 @@ function removeCombatant(id) {
   renderTurn();
   renderReminders();
   renderSummary();
+  focusNeighbour(neighbourId);
+  announce(`${combatant.label} removed.`);
 }
 
 function applyHp(combatant, kind, amount) {
@@ -1570,6 +1688,7 @@ function bindEvents() {
       persist();
       renderCombatants();
       renderTurn();
+      announce("Initiative order sorted.");
     });
   }
 
@@ -1590,7 +1709,7 @@ function bindEvents() {
 
   const heroAddPlayers = $("#add-players-hero");
   if (heroAddPlayers) {
-    heroAddPlayers.addEventListener("click", () => openPlayerForm());
+    heroAddPlayers.addEventListener("click", () => openPlayerForm(heroAddPlayers));
   }
 
   const addPlayerButton = $("#add-player");
@@ -1598,7 +1717,7 @@ function bindEvents() {
     addPlayerButton.addEventListener("click", () => {
       const form = $("#player-form");
       if (form && form.hidden) {
-        openPlayerForm();
+        openPlayerForm(addPlayerButton);
       } else {
         closePlayerForm();
       }
@@ -1606,7 +1725,15 @@ function bindEvents() {
   }
 
   const playerForm = $("#player-form");
-  if (playerForm) playerForm.addEventListener("submit", submitPlayerForm);
+  if (playerForm) {
+    playerForm.addEventListener("submit", submitPlayerForm);
+    playerForm.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePlayerForm();
+      }
+    });
+  }
 
   const cancelPlayer = $("#cancel-player");
   if (cancelPlayer) cancelPlayer.addEventListener("click", closePlayerForm);
@@ -1616,7 +1743,7 @@ function bindEvents() {
     combatants.addEventListener("click", (event) => {
       const openPlayer = event.target.closest("[data-open-player]");
       if (openPlayer) {
-        openPlayerForm();
+        openPlayerForm(openPlayer);
         return;
       }
 

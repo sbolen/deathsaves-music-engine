@@ -75,6 +75,12 @@
 /about
   Cache-Control: no-cache
 
+/colophon.html
+  Cache-Control: no-cache
+
+/colophon
+  Cache-Control: no-cache
+
 /toolkit.js
   Cache-Control: no-cache
 

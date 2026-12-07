@@ -192,7 +192,7 @@ The one-shot event recipes are in `_pulse_signal()` in `deathsaves/stems.py`.
 ```
 renders/
   dungeon/
-    mix.wav                 # 16-bit stereo, loop-safe, loudness-normalised
+    mix.wav                 # 16-bit stereo, loop-safe, loudness-normalized
     stems/
       drone.wav             # same processing as the mix; sum(stems) == mix
       air.wav
@@ -219,7 +219,7 @@ jump. Because reverb and tilt are linear, per-stem processing preserves
 
 ## Stinger library
 
-Short one-shots for table events, 1–4 s, peak-normalised to −0.9 dBFS so they cut
+Short one-shots for table events, 1–4 s, peak-normalized to −0.9 dBFS so they cut
 through a bed. All pitched material is generated through the scene's scale;
 the default is the dungeon's D Phrygian.
 
@@ -279,7 +279,7 @@ longer than the table's body length (and includes `fade_out_seconds`).
 2. **Per-stem RMS targets, not per-stem gain guesses.** Mixing by ear on
    generated material fails: a pink-noise pad can measure 40 dB below a drone
    and still look correctly scaled in the code. `rms_gain()` / `to_rms_gain()`
-   in `deathsaves/dsp.py` normalises each stem to a target dBFS before summing.
+   in `deathsaves/dsp.py` normalizes each stem to a target dBFS before summing.
 3. **Keep energy out of 2–8 kHz.** That band is where human speech sits. The
    dungeon mix rolls off hard above 2 kHz so a DM can talk over it. Combat
    scenes are the exception and should be mixed brighter.
@@ -384,10 +384,14 @@ and reads `site/audio/manifest.json`. It has:
 - a four-stem crossfader for the dungeon preview, loaded through the Web Audio
   API and started from the same clock so the stems stay in sync;
 - one button per stinger, designed for a DM to hit from a tablet;
-- a two-hub header (Audio · Toolkit · About) with a second-row nav for each hub,
-  plus a mobile disclosure and an Audio scroll-spy;
-- a persistent mini player on the compendium, encounter builder, and table
-  runner that keeps a scene playing while you move between tool pages;
+- a landing page (`index.html`) that shows the workbench, the handoff between
+  tools, the campaign thread, and the licensing receipts, with the audio hub
+  moved to `sound.html`;
+- a header with Sound · Toolkit · Campaign · About, a persistent Play control,
+  a second-row nav for each hub, a mobile disclosure, and a sound scroll-spy;
+- a site-wide mini player that keeps a scene playing while you move between
+  pages and restores the last scene, paused, on the next visit
+  (`deathsaves.table.v1` in localStorage);
 - a table runner (`runner.html`) with initiative, HP and temporary HP,
   conditions, round tracking, boss-action reminders, and stinger hotkeys;
 - an About page (`about.html`) with guides to scenes, stems, and stingers, the
@@ -528,8 +532,8 @@ decisions are:
   with a −0.9 dBFS peak ceiling. Long, peaky material can land a few dB under
   target when the ceiling wins — the 2-hour combat test is the extreme case. If
   exact parity matters, add a linked limiter (the stem set makes that
-  straightforward) or normalise in the player. Re-check the stinger/bed balance
-  if the site streams through a loudness-normalising player.
+  straightforward) or normalize in the player. Re-check the stinger/bed balance
+  if the site streams through a loudness-normalizing player.
 
 ## Product notes
 

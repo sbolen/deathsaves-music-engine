@@ -830,7 +830,7 @@ function renderAudio() {
 
   if (suggestion.scenes.length) {
     const link = el("a", "enc-player-link", "Open the full scene in the player →");
-    link.href = `index.html?scene=${suggestion.scenes[0]}`;
+    link.href = `sound.html?scene=${suggestion.scenes[0]}`;
     box.append(link);
   }
   box.append(

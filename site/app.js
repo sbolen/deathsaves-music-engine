@@ -94,6 +94,13 @@ const bedVolume = $("#bed-volume");
 let selectedScene = null;
 let bedMaster = null;
 let bedMasterLevel = Number(bedVolume.value);
+if (window.TableState) {
+  const savedVolume = Number(window.TableState.read().volume);
+  if (Number.isFinite(savedVolume)) {
+    bedMasterLevel = Math.min(1, Math.max(0, savedVolume));
+    bedVolume.value = String(bedMasterLevel);
+  }
+}
 let deckA = null;
 let deckB = null;
 let activeDeck = null;
@@ -113,6 +120,25 @@ function updateBedButton() {
   const playing = Boolean(activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended);
   bedToggle.textContent = playing ? "❚❚" : "▶";
   bedToggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+  try {
+    window.dispatchEvent(new CustomEvent("deathsaves:playerchange", { detail: { playing } }));
+  } catch (_) {
+    /* The header button reads the state again on load if this is unsupported. */
+  }
+}
+
+/* The bed player is the sound hub's copy of the table scene. Writing it here
+   means the landing and toolkit pages restore the same scene, paused, on the
+   next visit. */
+function rememberScene(scene) {
+  if (!window.TableState || !scene) return;
+  window.TableState.setScene({
+    src: `${AUDIO}${scene.mix}`,
+    title: titleCase(scene.name),
+    key: scene.name,
+    kind: "scene",
+    position: 0,
+  });
 }
 
 function showBed() {
@@ -124,6 +150,12 @@ function updateBedProgress(deck) {
   const duration = deck.audio.duration || (selectedScene ? selectedScene.length_seconds : 0);
   if (duration > 0 && Number.isFinite(duration)) {
     bedSeek.value = String(Math.round((deck.audio.currentTime / duration) * 1000));
+    bedSeek.setAttribute(
+      "aria-valuetext",
+      `${formatTime(deck.audio.currentTime)} of ${formatTime(duration)}`
+    );
+  } else {
+    bedSeek.removeAttribute("aria-valuetext");
   }
   bedTime.textContent = formatTime(deck.audio.currentTime);
 }
@@ -373,7 +405,9 @@ async function playScene(scene) {
   bedTitle.textContent = titleCase(scene.name);
   bedMeta.textContent = `${noteName(scene.root_midi)} ${titleCase(scene.scale)} · ${Math.round(scene.length_seconds)}s loop`;
   bedSeek.value = "0";
+  bedSeek.removeAttribute("aria-valuetext");
   bedTime.textContent = "0:00";
+  rememberScene(scene);
   updateBedButton();
 
   try {
@@ -404,6 +438,7 @@ async function playScene(scene) {
       // play(); the player-bar button can retry from a clean gain.
       incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
       incoming.gain.gain.value = 1;
+      bedMeta.textContent = `${noteName(scene.root_midi)} ${titleCase(scene.scale)} · press play`;
     }
     updateBedButton();
   }
@@ -432,6 +467,7 @@ bedVolume.addEventListener("input", () => {
   if (bedMaster && audioCtx) {
     bedMaster.gain.setTargetAtTime(bedMasterLevel, audioCtx.currentTime, 0.03);
   }
+  if (window.TableState) window.TableState.setVolume(bedMasterLevel);
 });
 
 // ---------------------------------------------------------------------------
@@ -735,7 +771,10 @@ stemRows.forEach((row) => {
   const name = row.dataset.stem;
   const slider = row.querySelector(".slider");
   const mute = row.querySelector(".mute");
-  slider.addEventListener("input", () => applyStemGain(name, 0.03));
+  slider.addEventListener("input", () => {
+    applyStemGain(name, 0.03);
+    if (window.TableState) window.TableState.setStems({ [name]: Number(slider.value) });
+  });
   mute.addEventListener("click", () => {
     const next = mute.getAttribute("aria-pressed") !== "true";
     mute.setAttribute("aria-pressed", String(next));
@@ -743,6 +782,18 @@ stemRows.forEach((row) => {
     applyStemGain(name, 0.03);
   });
 });
+
+/* Faders pick up where the last visit left them. Nothing autoplays: the stem
+   levels only describe the mix, and the transport is still a click. */
+if (window.TableState) {
+  const savedStems = window.TableState.read().stems;
+  stemRows.forEach((row) => {
+    const saved = Number(savedStems[row.dataset.stem]);
+    if (Number.isFinite(saved)) {
+      row.querySelector(".slider").value = String(Math.min(1, Math.max(0, saved)));
+    }
+  });
+}
 
 stemMasterSlider.addEventListener("input", () => {
   if (stemMaster && audioCtx) {
@@ -829,16 +880,14 @@ function sceneCard(scene) {
   card.append(dot);
 
   const copy = el("span", "catalog-copy");
+  // The visible text stays the accessible name; the verb is announced only.
+  copy.append(el("span", "sr-only", "Play "));
   copy.append(el("span", "card-title", titleCase(scene.name)));
   copy.append(el("span", "catalog-meta", scale));
   copy.append(el("span", "card-desc", scene.description || ""));
   card.append(copy);
 
   card.title = `${titleCase(scene.name)} — ${tilt.toFixed(1)} kHz tilt, ${Math.round(scene.length_seconds)}s loop`;
-  card.setAttribute(
-    "aria-label",
-    `${titleCase(scene.name)}. ${scale}. ${scene.description || ""}`
-  );
 
   card.addEventListener("click", () => playScene(scene));
   return card;
@@ -1027,6 +1076,22 @@ async function init() {
 
     const dungeon = scenes.find((s) => s.name === "dungeon") || scenes[0];
     $("#hero-play").addEventListener("click", () => playScene(dungeon));
+
+    // The header play control drives the full player on this page instead of
+    // the mini player it uses everywhere else.
+    window.SoundPage = {
+      launch() {
+        if (selectedScene && activeDeck) {
+          bedToggle.click();
+          return;
+        }
+        playScene(dungeon);
+      },
+      isPlaying() {
+        return Boolean(activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended);
+      },
+    };
+    if (window.TableState) window.TableState.setLastTool("sound");
   } catch (_) {
     showBuildError();
   }

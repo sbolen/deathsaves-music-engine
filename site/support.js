@@ -27,7 +27,20 @@
   function paint() {
     const button = slot.querySelector("a.kofi-button");
     if (!button) return;
-    button.style.backgroundColor = themeAccent();
+    const contrast = token("--accent-contrast", "#212529");
+    button.style.setProperty("background-color", themeAccent(), "important");
+    // The stock widget ships white text with a text-shadow, which lands at
+    // 2.6:1 on the orange accent. Use the palette's contrast token instead.
+    [button, ...button.querySelectorAll(".kofitext")].forEach((node) => {
+      node.style.setProperty("color", contrast, "important");
+      node.style.setProperty("text-shadow", "none", "important");
+    });
+    const icon = button.querySelector("img");
+    if (icon) {
+      icon.style.setProperty("width", "auto", "important");
+      icon.style.setProperty("height", "1.25em", "important");
+      icon.style.setProperty("max-width", "none", "important");
+    }
   }
 
   function fallback() {

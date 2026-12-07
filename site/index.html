@@ -3,229 +3,361 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeathSaves.rip — Ambient music for the table</title>
-  <meta name="description" content="Loop-safe tabletop ambience and mechanic-triggered stingers. Four stems per scene, fully synthesized, no samples and no Content ID claims.">
-  <meta property="og:title" content="DeathSaves.rip — Ambient music for the table">
-  <meta property="og:description" content="Loop-safe scenes, four stems each, and stingers that fire on the dice. Fully synthesized.">
+  <title>DeathSaves.rip — Prep the fight. Set the mood. Run the night.</title>
+  <meta name="description" content="Procedural ambience, SRD search, an encounter builder, and a table runner — one free tab for the whole session. No account, no samples, no Content ID claims.">
+  <meta property="og:title" content="DeathSaves.rip — Prep the fight. Set the mood. Run the night.">
+  <meta property="og:description" content="Procedural ambience and a working DM toolkit. 46 scenes, four loop-safe stems each, 3,419 SRD entries, zero samples.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://deathsaves.rip/images/og/landing-1200x630.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DeathSaves.rip — Prep the fight. Set the mood. Run the night. A workbench showing a ghoul search, six ghouls rated Medium, and the Dungeon scene, with the proof line: 46 scenes, 49 stingers, 3,419 SRD entries, 0 samples.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://deathsaves.rip/images/og/landing-1200x630.jpg">
+  <meta name="twitter:image:alt" content="DeathSaves.rip — procedural ambience and a working DM toolkit.">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
   <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-05f">
+  <link rel="stylesheet" href="styles.css?v=2026-12-06e">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-06a">
+  <link rel="stylesheet" href="landing.css?v=2026-12-06a">
+  <!-- Old audio-hub anchors now live on sound.html. Forward them before paint. -->
+  <script>
+    (() => {
+      const moved = new Set(["scenes", "stems", "stingers", "build"]);
+      const id = location.hash.slice(1);
+      if (moved.has(id)) location.replace(`sound.html#${id}`);
+    })();
+  </script>
 </head>
 <body>
-  <!-- @include header section="audio" -->
+  <!-- @include header section="home" -->
 
   <main id="main">
-    <section class="hero" id="top">
-      <div class="hero-copy">
-        <p class="eyebrow">Procedural tabletop ambience</p>
-        <h1><span class="hero-headline-line">Music for the table.</span><br><em>Not a loop pack.</em></h1>
-        <p class="lede">
-          Loop-safe scenes, four stems each, and stingers that fire on the dice.
-          Every sound is synthesized from oscillators and noise — no samples, no
-          models, no Content ID claims.
-        </p>
-        <div class="hero-actions">
-          <button class="button primary" id="hero-play" type="button">
-            <span class="icon" aria-hidden="true">▶</span> Play the dungeon
-          </button>
-          <a class="button ghost" href="#stems">Hear the stems</a>
-        </div>
-        <ul class="proof-list" aria-label="Engine facts">
-          <li><strong id="proof-scenes">46</strong> scenes</li>
-          <li><strong>4</strong> loop-safe stems each</li>
-          <li><strong id="proof-stingers">49</strong> stingers</li>
-          <li><strong>0</strong> samples</li>
-        </ul>
+    <section class="lp-hero" id="top">
+      <p class="lp-eyebrow">For the modern DM</p>
+      <h1 class="lp-h1">Prep the fight. Set the mood.<br><em>Run the night.</em></h1>
+      <p class="lede">
+        Procedural ambience, SRD search, an encounter builder, and a table runner
+        — one free tab, no account, no samples.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href="sound.html?scene=dungeon">
+          <span class="icon" aria-hidden="true">▶</span> Hear the suggested scene
+        </a>
+        <a class="button ghost" href="encounter.html">Build an encounter →</a>
       </div>
 
-      <aside class="hero-card" aria-label="How it works">
-        <div class="card-glyph" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span>
+      <ul class="proof-line" aria-label="What is in the box">
+        <li><strong>46</strong> scenes</li>
+        <li><strong>4</strong> loop-safe stems each</li>
+        <li><strong>49</strong> stingers</li>
+        <li><strong>3,419</strong> SRD entries</li>
+        <li><strong>0</strong> samples</li>
+      </ul>
+
+      <figure class="workbench" role="img" aria-label="The workbench in use: a search for ghoul returns Ghast and Ghoul from the SRD; six ghouls make a Medium fight for four level-5 characters; the Dungeon scene is set to D Phrygian with drone, air, bells, and pulse stems; round one initiative runs Mira 21, Ghoul A 18, Thorne 14, Ghoul B 11, and a stinger is queued for the next hit.">
+        <div class="wb-panels">
+          <div class="wb-panel">
+            <h2 class="wb-title">Search the SRD</h2>
+            <div class="wb-field">
+              <span class="wb-query">gh</span>
+              <span class="wb-field-icon" aria-hidden="true">⌕</span>
+            </div>
+            <ul class="wb-results">
+              <li>
+                <span class="wb-result-name">Ghast</span>
+                <span class="wb-result-meta">Undead · CR 2</span>
+              </li>
+              <li class="is-selected">
+                <span class="wb-result-name">Ghoul</span>
+                <span class="wb-result-meta">Undead · CR 1</span>
+              </li>
+            </ul>
+            <p class="wb-foot">Monsters · spells · items · rules</p>
+          </div>
+
+          <div class="wb-panel">
+            <h2 class="wb-title">Build the fight</h2>
+            <p class="wb-meta">2014 rules · 4 level-5 characters</p>
+            <div class="wb-roster">
+              <span>6 × Ghoul</span>
+              <span class="wb-roster-xp">1,200 XP</span>
+            </div>
+            <div class="wb-meter" aria-hidden="true">
+              <span class="wb-meter-fill" style="width: 80%"></span>
+              <span class="wb-meter-tick" style="left: 66.6%"></span>
+            </div>
+            <p class="wb-label">
+              <strong class="is-moderate">Medium</strong>
+              <span>2,400 adjusted XP</span>
+            </p>
+            <p class="wb-foot">Run this encounter →</p>
+          </div>
+
+          <div class="wb-panel">
+            <h2 class="wb-title">Set the scene</h2>
+            <div class="wb-scene">
+              <span class="wb-scene-name">Dungeon</span>
+              <span class="wb-scene-key">D Phrygian</span>
+            </div>
+            <ul class="wb-stems">
+              <li><span>Drone</span><span class="wb-slider"><i style="width: 90%"></i></span></li>
+              <li><span>Air</span><span class="wb-slider"><i style="width: 60%"></i></span></li>
+              <li><span>Bells</span><span class="wb-slider"><i style="width: 70%"></i></span></li>
+              <li><span>Pulse</span><span class="wb-slider"><i style="width: 55%"></i></span></li>
+            </ul>
+            <div class="wb-now">
+              <span class="wb-now-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="wb-now-text">Scene ready · Dungeon</span>
+            </div>
+          </div>
         </div>
-        <h2>One shared engine</h2>
-        <p>
-          Each scene is a parameter set: root and scale, drone partials, LFO
-          periods, breath, bell density, percussion, spectral tilt, and space.
-          The renderer is the same for a 60-second preview and a two-hour bed.
-        </p>
-        <dl class="mini-stats">
-          <div><dt>Loop fold</dt><dd>6 s equal-power</dd></div>
-          <div><dt>Speech band</dt><dd>rolled off by scene</dd></div>
-          <div><dt>Master</dt><dd>−0.9 dBFS ceiling</dd></div>
-        </dl>
-      </aside>
+
+        <div class="wb-round">
+          <span class="wb-round-label">Round 1</span>
+          <span class="wb-init"><b>21</b> Mira</span>
+          <span class="wb-init is-current"><b>18</b> Ghoul A</span>
+          <span class="wb-init"><b>14</b> Thorne</span>
+          <span class="wb-init"><b>11</b> Ghoul B</span>
+          <span class="wb-round-note">initiative · HP · conditions · stingers</span>
+        </div>
+      </figure>
+      <p class="wb-caption">The workbench, in one scroll. Every panel is the real tool.</p>
     </section>
 
-    <section class="section" id="scenes">
-      <div class="section-head">
-        <p class="eyebrow">01 — Scenes</p>
-        <h2>Pick a place. It keeps going.</h2>
-        <p class="section-lede">
-          Every scene loops without a seam, and every scene exports the same four
-          stems. Press play, then leave it alone for an hour.
+    <section class="lp-section" id="handoff">
+      <div class="lp-head">
+        <p class="lp-kicker">01 — The handoff</p>
+        <h2>From lookup to initiative in one tab.</h2>
+        <p class="lp-lede">
+          The compendium, the builder, and the runner speak the same language.
+          Search a monster, add it to the fight, then run the round without
+          retyping a statblock.
         </p>
       </div>
-      <nav class="scene-subnav" id="scene-subnav" aria-label="Scene categories">
-        <p class="loading">Loading categories…</p>
-      </nav>
-      <div class="scene-grid" id="scene-grid" aria-live="polite">
-        <p class="loading">Loading scenes…</p>
+
+      <div class="lp-cards">
+        <article class="lp-card">
+          <h3>Compendium</h3>
+          <p class="lp-card-kicker">Rules at the table.</p>
+          <p>Search the 5e SRD. Every entry carries its source and a scene suggestion.</p>
+          <dl class="lp-facts">
+            <div><dt>Monsters</dt><dd>656</dd></div>
+            <div><dt>Spells</dt><dd>658</dd></div>
+            <div><dt>Magic items</dt><dd>1,259</dd></div>
+          </dl>
+          <a class="lp-card-link" href="toolkit.html">Open the compendium →</a>
+        </article>
+
+        <article class="lp-card">
+          <h3>Encounter Builder</h3>
+          <p class="lp-card-kicker">Build the fight.</p>
+          <p>Set the party, add monsters, and check the XP budget against 2014 or 2024 rules.</p>
+          <dl class="lp-facts">
+            <div><dt>Difficulty</dt><dd>2014 + 2024</dd></div>
+            <div><dt>Output</dt><dd>printable statblocks</dd></div>
+            <div><dt>Handoff</dt><dd>one click to the runner</dd></div>
+          </dl>
+          <a class="lp-card-link" href="encounter.html">Build an encounter →</a>
+        </article>
+
+        <article class="lp-card">
+          <h3>Table Runner</h3>
+          <p class="lp-card-kicker">Run the night.</p>
+          <p>Initiative, HP, conditions, rounds, and stinger hotkeys. It remembers where you left off.</p>
+          <dl class="lp-facts">
+            <div><dt>Round</dt><dd>tracked</dd></div>
+            <div><dt>Conditions</dt><dd>timed</dd></div>
+            <div><dt>Stingers</dt><dd>on a hotkey</dd></div>
+          </dl>
+          <a class="lp-card-link" href="runner.html">Open the runner →</a>
+        </article>
       </div>
     </section>
 
-    <section class="section stems-section" id="stems">
-      <div class="section-head">
-        <p class="eyebrow">02 — Stems</p>
-        <h2>Crossfade the table.</h2>
-        <p class="section-lede">
-          The dungeon renders as four loop-safe stems. Pull the heartbeat down
-          when the party is safe, bring the bells up when they are not. This is
-          the same mix Foundry and Roll20 get, running in the browser.
+    <section class="lp-section" id="campaign">
+      <div class="lp-head">
+        <p class="lp-kicker">02 — The campaign thread</p>
+        <h2>The mood doesn't reset when the tab does.</h2>
+        <p class="lp-lede">
+          Scenes loop for hours. The mini player follows you from the compendium
+          to the runner. The party, the encounter, and the current round pick up
+          next week. All local, no account.
         </p>
       </div>
 
-      <div class="stem-mixer" id="stem-mixer">
-        <div class="mixer-head">
-          <div>
-            <h3>Dungeon — 30 s stem preview</h3>
-            <p class="muted" id="stem-status">Loads on first play. The stems are individually loop-safe.</p>
+      <div class="ledger">
+        <p class="ledger-note">Example campaign · local table state</p>
+        <ol class="acts" aria-label="The shape of a session">
+          <li><b>Before the first roll</b><span>Build the fight, pick the scene.</span></li>
+          <li><b>At the table</b><span>Run initiative, ride the stems.</span></li>
+          <li><b>Next time</b><span>Resume the round and the mood.</span></li>
+        </ol>
+        <ol class="ledger-strip">
+          <li class="ledger-session">
+            <span class="ledger-num">Session 01 —</span>
+            <span class="ledger-title">The Gate</span>
+            <span class="ledger-scene">Dungeon</span>
+            <span class="ledger-state">played</span>
+          </li>
+          <li class="ledger-session">
+            <span class="ledger-num">Session 02 —</span>
+            <span class="ledger-title">The Undercroft</span>
+            <span class="ledger-scene">Tavern</span>
+            <span class="ledger-state">played</span>
+          </li>
+          <li class="ledger-session is-next">
+            <span class="ledger-num">Session 03 —</span>
+            <span class="ledger-title">The Drowned Vault</span>
+            <span class="ledger-scene">Dungeon</span>
+            <span class="ledger-state">next</span>
+          </li>
+          <li class="ledger-session">
+            <span class="ledger-num">Session 04 —</span>
+            <span class="ledger-title">The Long Road</span>
+            <span class="ledger-scene">Night travel</span>
+            <span class="ledger-state">planned</span>
+          </li>
+          <li class="ledger-session">
+            <span class="ledger-num">Session 05 —</span>
+            <span class="ledger-title">The Boss</span>
+            <span class="ledger-scene">Boss lair</span>
+            <span class="ledger-state">planned</span>
+          </li>
+        </ol>
+
+        <div class="resume" id="table-state">
+          <div class="resume-copy">
+            <h3>Pick up where you left off.</h3>
+            <p>
+              Scene, stem levels, and volume stay put when you move between
+              pages. Encounters, party, and initiative already persist the same
+              way.
+            </p>
           </div>
-          <button class="button primary" id="stem-toggle" type="button" aria-pressed="false">
-            <span class="icon" aria-hidden="true">▶</span> Start stems
-          </button>
+          <dl class="resume-rows">
+            <div><dt>Scene</dt><dd>Dungeon — D Phrygian</dd></div>
+            <div><dt>Encounter</dt><dd>6 × Ghoul · Medium</dd></div>
+            <div><dt>Party</dt><dd>4 level-5 characters</dd></div>
+            <div><dt>Resume</dt><dd>Round 3 · Ghoul A</dd></div>
+          </dl>
+          <p class="resume-note">
+            Stored in this browser only. No account, no cloud, no cross-device sync.
+          </p>
         </div>
-        <div class="stem-rows" id="stem-rows">
-          <div class="stem-row" data-stem="drone">
-            <span class="stem-name">Drone</span>
-            <span class="stem-note">root + fifth, breathing</span>
-            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Drone level">
-            <button class="mute" type="button" aria-pressed="false" aria-label="Mute drone">M</button>
-          </div>
-          <div class="stem-row" data-stem="air">
-            <span class="stem-name">Air</span>
-            <span class="stem-note">wind / room / fire</span>
-            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Air level">
-            <button class="mute" type="button" aria-pressed="false" aria-label="Mute air">M</button>
-          </div>
-          <div class="stem-row" data-stem="bells">
-            <span class="stem-name">Bells</span>
-            <span class="stem-note">scale-locked events</span>
-            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Bell level">
-            <button class="mute" type="button" aria-pressed="false" aria-label="Mute bells">M</button>
-          </div>
-          <div class="stem-row" data-stem="pulse">
-            <span class="stem-name">Pulse</span>
-            <span class="stem-note">heartbeat, jittered</span>
-            <input class="slider" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Pulse level">
-            <button class="mute" type="button" aria-pressed="false" aria-label="Mute pulse">M</button>
-          </div>
-        </div>
-        <p class="mixer-foot">
-          Master <input class="slider master" id="stem-master" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Stem master level">
-          <span class="muted" id="stem-hint">Start the stems, then move a fader.</span>
-        </p>
       </div>
     </section>
 
-    <section class="section" id="stingers">
-      <div class="section-head">
-        <p class="eyebrow">03 — Stingers</p>
-        <h2>Hit the moment, not a playlist.</h2>
-        <p class="section-lede">
-          Short one-shots keyed to table events, in the same tuning as the bed.
-          Drop them on a hotkey and let the dice do the talking.
+    <section class="lp-section" id="sound">
+      <div class="lp-head">
+        <p class="lp-kicker">03 — The sound</p>
+        <h2>A score, not a playlist.</h2>
+        <p class="lp-lede">
+          46 scenes, four loop-safe stems each, and 49 stingers that fire on the
+          dice. All synthesized from oscillators and noise — so a stream or video
+          cannot trigger a Content ID claim.
         </p>
       </div>
-      <nav class="scene-subnav" id="stinger-subnav" aria-label="Stinger categories">
-        <p class="loading">Loading categories…</p>
-      </nav>
-      <div class="stinger-grid" id="stinger-grid" aria-live="polite">
-        <p class="loading">Loading stingers…</p>
+
+      <div class="sound-grid">
+        <article class="sound-card">
+          <h3>Pick a place. It keeps going.</h3>
+          <ul class="place-list">
+            <li><span>Dungeon</span><span class="place-meta">cold stone, slow breath</span></li>
+            <li><span>Tavern</span><span class="place-meta">warm room, plucked strings</span></li>
+            <li><span>Night travel</span><span class="place-meta">wind, low drone</span></li>
+            <li><span>Boss lair</span><span class="place-meta">bells, brass, tight pulse</span></li>
+          </ul>
+          <p class="sound-foot">
+            Six families — Material Plane, Settlements, Inner Planes, Astral &amp;
+            Echoes, Outer Planes, Encounters.
+          </p>
+          <a class="lp-card-link" href="sound.html#scenes">Browse all 46 scenes →</a>
+        </article>
+
+        <article class="sound-card">
+          <h3>Crossfade the table.</h3>
+          <p class="sound-sub">Dungeon — 4 stems</p>
+          <ul class="stem-list">
+            <li><span>Drone</span><span class="wb-slider"><i style="width: 88%"></i></span></li>
+            <li><span>Air</span><span class="wb-slider"><i style="width: 62%"></i></span></li>
+            <li><span>Bells</span><span class="wb-slider"><i style="width: 74%"></i></span></li>
+            <li><span>Pulse</span><span class="wb-slider"><i style="width: 58%"></i></span></li>
+          </ul>
+          <p class="sound-foot">
+            Pull the pulse down when the party is safe. Bring the bells up when
+            they are not. Same mix in the browser, Foundry, or Roll20.
+          </p>
+          <a class="lp-card-link" href="sound.html#stems">Open the stems →</a>
+        </article>
       </div>
     </section>
 
-    <section class="section build-section" id="build">
-      <div class="section-head">
-        <p class="eyebrow">04 — Build</p>
-        <h2>Your table, your length.</h2>
-        <p class="section-lede">
-          The engine is a Python package. Render a preview, a ten-minute YouTube
-          loop, or a two-hour stream bed. Long renders stream to disk in blocks,
-          so memory stays flat.
+    <section class="lp-section" id="receipts">
+      <div class="lp-head">
+        <p class="lp-kicker">04 — The receipts</p>
+        <h2>Free for the table. Clean for the stream.</h2>
+        <p class="lp-lede">
+          No samples, no models, no third-party audio. The engine is open, the
+          audio is CC0, and the SRD content is credited. There is nothing to claim.
         </p>
       </div>
 
-      <div class="build-grid">
-        <div class="code-card">
-          <div class="code-head"><span>shell</span><span>DeathSaves.rip engine</span></div>
-          <pre><code><span class="c"># install once</span>
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+      <div class="receipts">
+        <div class="receipt"><strong>46</strong><span>scenes in six families</span></div>
+        <div class="receipt"><strong>3,419</strong><span>SRD entries, 5.1 + 5.2</span></div>
+        <div class="receipt"><strong>0</strong><span>samples or ML models</span></div>
+        <div class="receipt"><strong>MIT / CC0</strong><span>code and rendered audio</span></div>
+      </div>
+      <p class="receipt-note">Counts from the build on 2026-12-06. SRD content is CC-BY-4.0, credited in the compendium.</p>
 
-<span class="c"># every scene, ten minutes, stems + stingers</span>
-.venv/bin/python dungeon_ambience.py \
-  --all --length 10m --stingers --mp3 --out renders
+      <div class="faq">
+        <details>
+          <summary>Do I need an account?</summary>
+          <p>No. The tools and the player run in the browser. Table state stays on your machine.</p>
+        </details>
+        <details>
+          <summary>Can I use it on a stream?</summary>
+          <p>Yes. Every sound is synthesized from oscillators and noise, with no samples or models, so there is nothing for Content ID to match.</p>
+        </details>
+        <details>
+          <summary>Does it work with Foundry or Roll20?</summary>
+          <p>Yes. The rendered stems and mixes are plain audio files. Import them as you would any other track, or run the browser player beside the VTT.</p>
+        </details>
+        <details>
+          <summary>Is it really free?</summary>
+          <p>Yes. Code is MIT, rendered audio is CC0, and the SRD data keeps its CC-BY-4.0 credit. There is no paid tier.</p>
+        </details>
+      </div>
+    </section>
 
-<span class="c"># a two-hour combat bed, mix only</span>
-.venv/bin/python dungeon_ambience.py \
-  --scene combat --length 2h --no-stems
-
-<span class="c"># regenerate a published track byte-for-byte</span>
-.venv/bin/python dungeon_ambience.py \
-  --scene dungeon --length 58 --seed 11</code></pre>
-        </div>
-
-        <div class="build-notes">
-          <article>
-            <h3>Seeded</h3>
-            <p>Same scene, seed, and length produce byte-identical WAVs. A published track can be rebuilt after a tweak.</p>
-          </article>
-          <article>
-            <h3>Stem-separated</h3>
-            <p><code>sum(stems) == mix</code> within 16-bit rounding. Every stem is loop-safe and reverb-matched on its own.</p>
-          </article>
-          <article>
-            <h3>Speech-aware</h3>
-            <p>Every scene except combat rolls off by 2.5 kHz so a DM can talk over them. Combat is the deliberate bright exception.</p>
-          </article>
-          <article>
-            <h3>Clean licensing</h3>
-            <p>Code is MIT; rendered audio is CC0. Oscillators and noise only, so there is nothing to claim.</p>
-          </article>
-        </div>
+    <section class="lp-close" id="start">
+      <p class="lp-kicker">Start here</p>
+      <h2>Your next session starts here.</h2>
+      <p class="lp-lede">One tab for the fight, the rules, and the mood. Free, open, and ready when the dice hit the table.</p>
+      <div class="hero-actions">
+        <a class="button primary" href="sound.html?scene=dungeon">
+          <span class="icon" aria-hidden="true">▶</span> Play the dungeon
+        </a>
+        <a class="button ghost" href="encounter.html">Build an encounter</a>
       </div>
     </section>
   </main>
 
-  <!-- @include footer section="audio" -->
-
-  <div class="player-bar" id="player-bar" hidden>
-    <button class="player-toggle" id="bed-toggle" type="button" aria-label="Play or pause">▶</button>
-    <div class="player-track">
-      <strong id="bed-title">Dungeon</strong>
-      <span id="bed-meta">D2 Phrygian · loop-safe</span>
-    </div>
-    <canvas class="player-viz" id="bed-visualizer" width="150" height="42" aria-hidden="true"></canvas>
-    <div class="player-seek">
-      <input class="slider" id="bed-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
-      <span id="bed-time">0:00</span>
-    </div>
-    <label class="volume-label">
-      <span aria-hidden="true">Vol</span>
-      <input class="slider" id="bed-volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
-    </label>
-  </div>
+  <!-- @include footer section="home" -->
 
   <noscript>
-    <p class="noscript">This player needs JavaScript. The audio files and the engine work without it.</p>
+    <p class="noscript">The player needs JavaScript. Every audio file and the engine work without it.</p>
   </noscript>
-  <script src="nav.js?v=2026-12-05a" defer></script>
-  <script src="app.js?v=2026-12-05b" defer></script>
-  <script src="support.js?v=2026-12-03a" defer></script>
+  <script src="nav.js?v=2026-12-06b" defer></script>
+  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="mini-player.js?v=2026-12-06d" defer></script>
+  <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="support.js?v=2026-12-06a" defer></script>
 </body>
 </html>

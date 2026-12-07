@@ -14,9 +14,10 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-05f">
-  <link rel="stylesheet" href="toolkit.css?v=2026-12-05h">
-  <link rel="stylesheet" href="runner.css?v=2026-12-05f">
+  <link rel="stylesheet" href="styles.css?v=2026-12-06e">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-06a">
+  <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
+  <link rel="stylesheet" href="runner.css?v=2026-12-06d">
 </head>
 <body>
   <!-- @include header section="toolkit" page="runner" -->
@@ -24,7 +25,6 @@
   <main id="main">
     <section class="runner-hero">
       <div>
-        <p class="eyebrow">Table Runner</p>
         <h1>Run the fight.<br><em>Keep the beat.</em></h1>
         <p class="lede">
           Initiative, hit points, conditions, and stingers for the encounter you
@@ -50,8 +50,10 @@
           <section class="runner-panel turn-panel" aria-labelledby="turn-heading">
             <div class="turn-head">
               <div class="turn-copy">
-                <p class="eyebrow" id="round-label">Round 1</p>
-                <h2 id="turn-heading">Roll initiative</h2>
+                <div class="turn-heading-row">
+                  <h2 id="turn-heading">Roll initiative</h2>
+                  <p class="status-label" id="round-label">Round 1</p>
+                </div>
                 <p class="turn-meta" id="turn-meta">Loading the encounter…</p>
               </div>
               <div class="turn-buttons">
@@ -71,7 +73,6 @@
           <section class="runner-panel" aria-labelledby="order-heading">
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Initiative</p>
                 <h2 id="order-heading">Order of battle</h2>
               </div>
               <div class="order-head-tools">
@@ -100,9 +101,10 @@
               </div>
               <p class="player-form-hint">DEX breaks initiative ties. Rename or adjust max HP on the card after adding.</p>
             </form>
-            <div class="combatants" id="combatants" aria-live="polite">
+            <div class="combatants" id="combatants">
               <p class="runner-hint">Loading the encounter…</p>
             </div>
+            <p class="sr-only" id="runner-status" aria-live="polite"></p>
           </section>
         </div>
 
@@ -110,7 +112,6 @@
           <section class="runner-panel" aria-labelledby="reminders-heading">
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Reminders</p>
                 <h2 id="reminders-heading">Boss actions</h2>
               </div>
             </div>
@@ -120,7 +121,6 @@
           <section class="runner-panel" aria-labelledby="stingers-heading">
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Stingers</p>
                 <h2 id="stingers-heading">Hit the dice.</h2>
               </div>
             </div>
@@ -138,7 +138,6 @@
           <section class="runner-panel" aria-labelledby="audio-heading">
             <div class="panel-head">
               <div>
-                <p class="eyebrow">Suggested audio</p>
                 <h2 id="audio-heading">The bed.</h2>
               </div>
             </div>
@@ -150,13 +149,12 @@
 
     <section class="section toolkit-legal" id="legal">
       <div class="section-head">
-        <p class="eyebrow">Sources &amp; licenses</p>
         <h2>Open content, credited.</h2>
         <p class="section-lede">
           This runner uses a static snapshot of openly licensed material
           aggregated by <a href="https://open5e.com" target="_blank" rel="noopener noreferrer">Open5e</a>.
-          No proprietary D&amp;D Beyond content is used, and no request is made
-          to a third-party API while you run an encounter.
+          No proprietary D&amp;D Beyond content is used, and no encounter data
+          is sent to a third-party API while you run an encounter.
         </p>
       </div>
       <div class="legal-grid" id="legal-docs">
@@ -173,10 +171,12 @@
 
   <!-- @include footer section="toolkit" -->
 
-  <script src="nav.js?v=2026-12-05a" defer></script>
-  <script src="mini-player.js?v=2026-12-05a" defer></script>
-  <script src="runner.js?v=2026-12-05b" defer></script>
+  <script src="nav.js?v=2026-12-06b" defer></script>
+  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="mini-player.js?v=2026-12-06d" defer></script>
+  <script src="runner.js?v=2026-12-06d" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
-  <script src="support.js?v=2026-12-03a" defer></script>
+  <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="support.js?v=2026-12-06a" defer></script>
 </body>
 </html>

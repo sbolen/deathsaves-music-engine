@@ -9,10 +9,15 @@
     <span class="nav-toggle-label">Menu</span>
   </button>
   <nav class="site-nav" id="site-nav" aria-label="Primary">
-    <a href="{{home_href}}"{{current:audio}}>Audio</a>
+    <a href="sound.html"{{current:sound}}>Sound</a>
     <a href="toolkit.html"{{current:toolkit}}>Toolkit</a>
+    <a href="{{campaign_href}}">Campaign</a>
     <a href="about.html"{{current:about}}>About</a>
   </nav>
+  <button class="site-play" type="button" data-play-launcher aria-pressed="false" aria-label="Play the last scene">
+    <span class="site-play-icon" aria-hidden="true">▶</span>
+    <span class="site-play-label">Play</span>
+  </button>
 {{SECTION_NAV}}
 </header>
 

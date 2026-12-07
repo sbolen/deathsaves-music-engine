@@ -14,15 +14,15 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-05f">
+  <link rel="stylesheet" href="styles.css?v=2026-12-06e">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-06a">
 </head>
 <body>
-  <!-- @include header section="about" -->
+  <!-- @include header section="about" page="overview" -->
 
   <main id="main">
     <section class="about-hero" id="top">
       <div class="about-hero-copy">
-        <p class="eyebrow">About the project</p>
         <h1>A score,<br><em>not a playlist.</em></h1>
         <p class="lede">
           DeathSaves.rip is a small generative music engine for the tabletop:
@@ -57,7 +57,6 @@
 
     <section class="section" id="scene">
       <div class="section-head">
-        <p class="eyebrow">01 — Scenes</p>
         <h2>What is a scene?</h2>
         <p class="section-lede">
           A scene is one continuous, loop-safe piece of ambience, plus the rules
@@ -148,11 +147,10 @@
 
     <section class="section" id="using-stems">
       <div class="section-head">
-        <p class="eyebrow">02 — Stems</p>
         <h2>How to use stems.</h2>
         <p class="section-lede">
           Stems are the same scene split into four independent tracks. They are
-          individually loop-safe, reverb-matched, and loudness-normalised, which
+          individually loop-safe, reverb-matched, and loudness-normalized, which
           is what lets you crossfade danger in and out without a seam or a level
           jump.
         </p>
@@ -224,11 +222,10 @@
 
     <section class="section" id="using-stingers">
       <div class="section-head">
-        <p class="eyebrow">03 — Stingers</p>
         <h2>How to use stingers.</h2>
         <p class="section-lede">
           A stinger is a short one-shot for a table event: 1–4 seconds of
-          musical body with a smooth fade-out tail, peak normalised so it cuts
+          musical body with a smooth fade-out tail, peak normalized so it cuts
           through the bed, and tuned to the same scale as the scene. Bind them to
           hotkeys and hit them after the roll resolves.
         </p>
@@ -239,7 +236,7 @@
           <li>
             <strong>Pick the event, not the mood.</strong> Natural 20, critical
             failure, a hit or a miss, a failed death save, a boss reveal. The
-            library is organised around mechanics.
+            library is organized around mechanics.
           </li>
           <li>
             <strong>Bind it to a hotkey or soundboard.</strong> Each stinger is a
@@ -319,7 +316,7 @@
         <p>
           <strong>They share the scene's tuning.</strong> All pitched material is
           generated through the scene's scale, so a stinger never clashes with the
-          bed. Every file is deterministic, peak-normalised to −0.9 dBFS, and
+          bed. Every file is deterministic, peak-normalized to −0.9 dBFS, and
           free of samples or third-party recordings.
         </p>
       </div>
@@ -327,7 +324,6 @@
 
     <section class="section" id="how-it-was-made">
       <div class="section-head">
-        <p class="eyebrow">04 — Build</p>
         <h2>How the site was made.</h2>
         <p class="section-lede">
           The audio is generated, not recorded. The site is hand-written, not
@@ -392,7 +388,6 @@
 
     <section class="section" id="development">
       <div class="section-head">
-        <p class="eyebrow">05 — Development</p>
         <h2>Follow along. Break things.</h2>
         <p class="section-lede">
           DeathSaves.rip is developed in the open. The commit history is the real
@@ -403,17 +398,14 @@
 
       <div class="follow-grid">
         <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine">
-          <span class="follow-kicker">Source</span>
           <h3>Repository</h3>
           <p>The engine, the site, the tests, and the build scripts. Star it to keep it handy.</p>
         </a>
         <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine/issues">
-          <span class="follow-kicker">Requests &amp; bugs</span>
           <h3>Issues</h3>
           <p>Ask for a scene, a mechanic stinger, a different stem split, or report something that sounds wrong.</p>
         </a>
         <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine/commits/main.atom">
-          <span class="follow-kicker">Feed</span>
           <h3>Commit history</h3>
           <p>Follow the Atom feed for every change, or browse the log when you want the full story.</p>
         </a>
@@ -571,7 +563,7 @@
           <time datetime="2026-12-03">2026-12-03</time>
           <h3>Wildspace 4K variant</h3>
           <p>Extended the 8-hour pipeline with a Wildspace palette and scene
-          option. The new palette swaps the Astral Sea's colour ramp for greens,
+          option. The new palette swaps the Astral Sea's color ramp for greens,
           blue-greens, and gold while keeping the same geometry and motion, and
           the audio renderer can now target any scene.</p>
         </li>
@@ -679,7 +671,10 @@
   </main>
 
   <!-- @include footer section="about" -->
-  <script src="nav.js?v=2026-12-05a" defer></script>
-  <script src="support.js?v=2026-12-03a" defer></script>
+  <script src="nav.js?v=2026-12-06b" defer></script>
+  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="mini-player.js?v=2026-12-06d" defer></script>
+  <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="support.js?v=2026-12-06a" defer></script>
 </body>
 </html>

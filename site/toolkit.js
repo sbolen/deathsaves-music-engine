@@ -355,7 +355,7 @@ function showDataError(error) {
   if (results) results.replaceChildren(message.cloneNode(true));
   if (detail) {
     detail.replaceChildren(
-      el("p", "eyebrow", "Data missing"),
+      el("p", "status-label", "Data missing"),
       message,
       el("p", "muted", String(error && error.message ? error.message : error))
     );
@@ -1109,7 +1109,7 @@ function renderAudio(entry) {
   const link = audioFor(entry);
   if (!link) return null;
   const box = el("aside", "audio-suggest");
-  box.append(el("p", "eyebrow", "Suggested audio"));
+  box.append(el("h3", "audio-suggest-title", "Suggested audio"));
   const row = el("div", "audio-suggest-row");
 
   (link.scenes || []).forEach((key) => {
@@ -1260,7 +1260,6 @@ function resetDetail() {
 
 function emptyState() {
   const empty = el("div", "empty-state");
-  empty.append(el("p", "eyebrow", "Start here"));
   empty.append(el("h2", null, "Pick a monster, spell, or rule."));
   empty.append(
     el(

@@ -1,13 +1,15 @@
-/* Persistent mini player for the Compendium and Encounter Builder.
+/* Persistent mini player for every page except the sound hub.
  *
  * One <audio> element lives at the bottom-right of the page. Playback state is
  * written to sessionStorage, so a scene keeps its place when you move between
- * the two toolkit pages in the same tab. A restored scene tries to resume; if
- * the browser's autoplay policy refuses the gesture-less start it lands paused
- * with the play button ready. Stingers are restored paused.
+ * pages in the same tab. The active scene, its position, and the volume are
+ * also written to TableState (localStorage), so the next visit can restore the
+ * scene paused with one click. If the browser's autoplay policy refuses a
+ * gesture-less resume it lands paused with the play button ready.
  *
  * The page scripts call window.MiniPlayer.toggleFromButton(button); the button
- * carries data-preview (file), data-title, data-kind, and data-key.
+ * carries data-preview (file), data-title, data-kind, and data-key. The header
+ * play control calls window.MiniPlayer.launch().
  */
 
 (() => {
@@ -16,16 +18,21 @@
   const STATE_KEY = "deathsaves-mini-player";
   const VOLUME_KEY = "deathsaves-mini-volume";
   const DEFAULT_VOLUME = 0.8;
+  const DEFAULT_SCENE = { src: "audio/dungeon/mix.mp3", title: "Dungeon", key: "dungeon" };
   const SAVE_EVERY_MS = 1500;
+  const TABLE_SAVE_EVERY_MS = 15000;
   const RESUME_WINDOW_MS = 2 * 60 * 1000;
 
   let audio = null;
   let state = null;
   let ui = null;
   let lastSave = 0;
+  let lastTableSave = 0;
   let syncQueued = false;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  const table = () => window.TableState || null;
 
   function formatTime(seconds) {
     const total = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -33,6 +40,11 @@
   }
 
   function readVolume() {
+    const store = table();
+    if (store) {
+      const saved = Number(store.read().volume);
+      if (Number.isFinite(saved)) return clamp(saved, 0, 1);
+    }
     try {
       const value = Number(window.localStorage.getItem(VOLUME_KEY));
       if (Number.isFinite(value)) return clamp(value, 0, 1);
@@ -64,6 +76,36 @@
       // Storage can be unavailable; the in-memory state still works.
     }
     lastSave = Date.now();
+  }
+
+  /* The durable copy. Only scenes belong in the table record — a stinger is a
+     one-shot, not the thing you want restored next Thursday. */
+  function saveTable(force) {
+    const store = table();
+    if (!store || !state || state.kind !== "scene") return;
+    const now = Date.now();
+    if (!force && now - lastTableSave < TABLE_SAVE_EVERY_MS) return;
+    lastTableSave = now;
+    const position = audio && Number.isFinite(audio.currentTime) ? audio.currentTime : state.currentTime;
+    store.patch({
+      scene: {
+        src: state.src,
+        title: state.title,
+        key: state.key,
+        kind: state.kind,
+        position,
+      },
+      volume: audio && Number.isFinite(audio.volume) ? audio.volume : readVolume(),
+    });
+  }
+
+  function announce() {
+    const playing = Boolean(state && state.playing);
+    try {
+      window.dispatchEvent(new CustomEvent("deathsaves:playerchange", { detail: { playing } }));
+    } catch {
+      // Older engines; nothing depends on the event beyond the header button.
+    }
   }
 
   function clearState() {
@@ -138,15 +180,16 @@
     ui.toggle.setAttribute("aria-pressed", String(playing));
 
     if (state.kind === "scene" && state.key) {
-      ui.open.href = `index.html?scene=${encodeURIComponent(state.key)}`;
+      ui.open.href = `sound.html?scene=${encodeURIComponent(state.key)}`;
       ui.open.textContent = "Open full player →";
     } else {
-      ui.open.href = "index.html#stingers";
+      ui.open.href = "sound.html#stingers";
       ui.open.textContent = "Open the player →";
     }
 
     updateProgress();
     updateMediaSession();
+    announce();
   }
 
   function show() {
@@ -176,6 +219,7 @@
     updateUI();
     syncButtons();
     saveNow();
+    saveTable(true);
   }
 
   function onPause() {
@@ -184,6 +228,7 @@
     updateUI();
     syncButtons();
     saveNow();
+    saveTable(true);
   }
 
   function onEnded() {
@@ -192,11 +237,15 @@
     updateUI();
     syncButtons();
     saveNow();
+    saveTable(true);
   }
 
   function onTimeUpdate() {
     updateProgress();
-    if (Date.now() - lastSave > SAVE_EVERY_MS) saveNow();
+    if (Date.now() - lastSave > SAVE_EVERY_MS) {
+      saveNow();
+      saveTable(false);
+    }
   }
 
   function onError() {
@@ -270,7 +319,24 @@
     }
     show();
     updateUI();
+    if (state.kind === "scene") saveTable(true);
     attemptPlay();
+  }
+
+  /* Header Play. With a scene already loaded it toggles; with a saved scene
+     from a previous visit it restores and plays; with nothing at all it starts
+     the dungeon. Always called from a click, so the autoplay gesture is real. */
+  function launch() {
+    if (state && audio) {
+      toggle();
+      return;
+    }
+    const saved = table() && table().read().scene;
+    if (saved) {
+      start({ ...saved, kind: "scene" });
+      return;
+    }
+    start({ ...DEFAULT_SCENE, kind: "scene" });
   }
 
   function toggleFromButton(button) {
@@ -291,19 +357,52 @@
 
   function restore() {
     const saved = readState();
-    if (!saved || !saved.src) return;
+    const stored = table() ? table().read() : null;
+    const durable = stored ? stored.scene : null;
 
-    const fresh = Date.now() - (Number(saved.updatedAt) || 0) < RESUME_WINDOW_MS;
-    const shouldPlay = Boolean(saved.playing) && saved.kind === "scene" && fresh;
+    let source = null;
+    let shouldPlay = false;
+
+    // The newer record wins. sessionStorage is written far more often while
+    // this tab is open, so it usually leads; the durable copy takes over after
+    // a reload or when another page (the sound hub) changed the scene.
+    const savedAt = saved && saved.src ? Number(saved.updatedAt) || 0 : -1;
+    const durableAt = durable && durable.src ? Number(stored.updatedAt) || 0 : -1;
+
+    if (saved && saved.src && savedAt >= durableAt) {
+      const fresh = Date.now() - (Number(saved.updatedAt) || 0) < RESUME_WINDOW_MS;
+      shouldPlay = Boolean(saved.playing) && saved.kind === "scene" && fresh;
+      source = {
+        src: saved.src,
+        title: saved.title,
+        kind: saved.kind,
+        key: saved.key,
+        currentTime: Number(saved.currentTime) || 0,
+        updatedAt: Number(saved.updatedAt) || Date.now(),
+      };
+    } else if (durable && durable.src) {
+      // A previous visit, not this tab: restore the scene paused at its place.
+      // One click on the header Play (or the player) resumes it.
+      source = {
+        src: durable.src,
+        title: durable.title,
+        kind: durable.kind,
+        key: durable.key,
+        currentTime: Number(durable.position) || 0,
+        updatedAt: durableAt,
+      };
+    }
+
+    if (!source) return;
 
     state = {
-      src: saved.src,
-      title: saved.title || "Ambience",
-      kind: saved.kind === "stinger" ? "stinger" : "scene",
-      key: saved.key || "",
-      currentTime: Number(saved.currentTime) || 0,
+      src: source.src,
+      title: source.title || "Ambience",
+      kind: source.kind === "stinger" ? "stinger" : "scene",
+      key: source.key || "",
+      currentTime: source.currentTime,
       playing: shouldPlay,
-      updatedAt: Number(saved.updatedAt) || Date.now(),
+      updatedAt: source.updatedAt,
     };
 
     const element = ensureAudio();
@@ -357,7 +456,7 @@
         <span aria-hidden="true">Vol</span>
         <input class="slider mini-player-volume-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
       </label>
-      <a class="mini-player-open" href="index.html">Open full player →</a>
+      <a class="mini-player-open" href="sound.html">Open full player →</a>
     `;
     document.body.append(root);
 
@@ -377,6 +476,7 @@
     ui.toggle.addEventListener("click", toggle);
     ui.close.addEventListener("click", () => {
       clearState();
+      if (table()) table().patch({ scene: null });
       if (audio) {
         audio.pause();
         audio.removeAttribute("src");
@@ -384,6 +484,7 @@
       }
       hide();
       syncButtons();
+      announce();
     });
     ui.seek.addEventListener("input", () => {
       if (!audio || !Number.isFinite(audio.duration) || !audio.duration) return;
@@ -393,6 +494,7 @@
     ui.volume.addEventListener("input", () => {
       const value = clamp(Number(ui.volume.value), 0, 1);
       if (audio) audio.volume = value;
+      if (table()) table().setVolume(value);
       try {
         window.localStorage.setItem(VOLUME_KEY, String(value));
       } catch {
@@ -431,8 +533,14 @@
     syncButtons();
   }
 
-  window.addEventListener("pagehide", saveNow);
-  window.addEventListener("beforeunload", saveNow);
+  window.addEventListener("pagehide", () => {
+    saveNow();
+    saveTable(true);
+  });
+  window.addEventListener("beforeunload", () => {
+    saveNow();
+    saveTable(true);
+  });
   window.addEventListener("pageshow", () => {
     // Returning through the back/forward cache does not re-run init(); make
     // the controls agree with the audio element the browser restored.
@@ -442,10 +550,19 @@
     syncButtons();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) saveNow();
+    if (document.hidden) {
+      saveNow();
+      saveTable(true);
+    }
   });
 
-  window.MiniPlayer = { toggleFromButton, syncButtons };
+  window.MiniPlayer = {
+    toggleFromButton,
+    syncButtons,
+    launch,
+    toggle,
+    isPlaying: () => Boolean(state && state.playing),
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init, { once: true });

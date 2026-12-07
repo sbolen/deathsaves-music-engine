@@ -1,4 +1,4 @@
-/* Mobile nav disclosure + scroll-spy for the Audio hub's second-row nav.
+/* Mobile nav disclosure + scroll-spy for the sound hub's second-row nav.
    The header itself is static HTML (built from a partial); this only adds the
    small-screen disclosure and marks the section currently on screen. */
 
@@ -44,7 +44,7 @@
     }
   }
 
-  const sectionNav = document.querySelector('.section-nav[data-section="audio"]');
+  const sectionNav = document.querySelector('.section-nav[data-section="sound"]');
   if (!sectionNav) return;
 
   const links = new Map();

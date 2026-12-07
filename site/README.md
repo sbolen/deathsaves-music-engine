@@ -28,7 +28,7 @@ preview, not the master.
 
 ## Assemble the pages
 
-`site/` is the source, but the four pages share a header and footer. Those live
+`site/` is the source, but every page shares a header and footer. Those live
 in `site/_partials/` and are inlined at build time:
 
 ```
@@ -86,7 +86,7 @@ re-running the build is enough to update the track list.
   `loop = true` buffer source per stem. Faders and mutes drive per-stem
   `GainNode`s. This is the Foundry/Roll20 workflow in miniature.
 - **Stingers** — each button creates a fresh `Audio` element so a DM can
-  retrigger or overlap a hit. Peak-normalised to −0.9 dBFS so they cut through
+  retrigger or overlap a hit. Peak-normalized to −0.9 dBFS so they cut through
   the bed. Each is also routed through the shared `AnalyserNode`, so the player
   bar meter reacts to stingers.
 - **Player bar** — appears after the first scene selection; loops the bed and
@@ -100,10 +100,11 @@ re-running the build is enough to update the track list.
 
 ## Navigation
 
-The header has two hubs plus About: **Audio**, **Toolkit**, and **About**. Each
-hub gets a second-row nav for its own pages:
+The header has three hubs plus About: **Sound**, **Toolkit**, **Campaign**, and
+**About**. Campaign jumps to the thread on the landing page (`index.html#campaign`)
+until a dedicated hub exists. Each hub gets a second-row nav for its own pages:
 
-- Audio → Scenes, Stems, Stingers (in-page anchors; `nav.js` marks the section
+- Sound → Scenes, Stems, Stingers (in-page anchors; `nav.js` marks the section
   on screen).
 - Toolkit → Compendium, Encounter Builder, Table Runner.
 
@@ -111,27 +112,58 @@ The header, footer, and theme bar are `site/_partials/header.html` and
 `site/_partials/footer.html`. `scripts/build_site.py` inlines them and adds
 `aria-current` from the include's `section` and `page` attributes. Add a tool by
 adding one entry to `SECTIONS` in that script; do not copy the header into a
-page. `nav.js` handles the small-screen disclosure and the Audio scroll-spy; the
+page. `nav.js` handles the small-screen disclosure and the Sound scroll-spy; the
 nav stays visible without JavaScript.
+
+The standalone **Play** control in the header is wired by `site-play.js`: it
+resumes the saved scene through the mini player, or drives the full player on
+the sound hub, or falls back to `sound.html`. It mirrors playback state as Play
+or Pause.
+
+## Landing page
+
+`index.html` is the landing page. It leads with a static composite of the real
+workbench (search, encounter builder, scene panel, and an initiative strip) and
+then walks the handoff, the campaign thread, the sound, and the receipts. The
+composite is deliberately non-interactive and marked `role="img"`, so no fake
+button promises a click; the live controls sit in the hero and the sections.
+
+The audio hub moved to `sound.html`. Old `/#scenes`, `/#stems`, `/#stingers`, and
+`/#build` links are forwarded to the matching anchor on `sound.html` by a small
+inline script before paint, so existing links keep working.
+
+Landing-only styles live in `site/landing.css`; everything else uses the shared
+tokens in `styles.css`.
+
+The page's social card is `site/images/og/landing-1200x630.jpg`, wired through
+`og:image` and `twitter:image`. The source layout is
+`../assets/social/og-landing.html`; re-render it at 1200×630 after changing
+the proof counts.
 
 ## Mini player
 
 `mini-player.js` injects one `<audio>`-backed player at the bottom-right of
-`toolkit.html`, `encounter.html`, and `runner.html`. Clicking an audio suggestion
-loads it there and animates the chip's play dot. Scenes loop; stingers do not.
+every page except `sound.html`, which keeps the full player bar. Clicking an
+audio suggestion loads it there and animates the chip's play dot. Scenes loop;
+stingers do not.
 
 Playback state is written to `sessionStorage` under `deathsaves-mini-player`
-(on `timeupdate` every 1.5 s, and on `pagehide`). When you move between the
-Compendium and the Encounter Builder in the same tab, the player restores the
-track at its previous position. A scene auto-resumes only if the saved state is
-less than two minutes old; if the browser blocks a gesture-less `play()`, it
-lands paused with the play button ready. Stingers restore paused at the start.
-Volume persists in `localStorage` (`deathsaves-mini-volume`). The player exposes
-Media Session metadata and play/pause handlers where available.
+(on `timeupdate` every 1.5 s, and on `pagehide`). When you move between pages in
+the same tab, the player restores the track at its previous position. A scene
+auto-resumes only if the saved state is less than two minutes old; if the
+browser blocks a gesture-less `play()`, it lands paused with the play button
+ready. Stingers restore paused at the start.
 
-The mini player is intentionally only on the tool pages; the home page keeps
-its full player bar. The "Open full player" link carries the scene key to
-`index.html?scene=<key>`.
+The durable copy lives in `localStorage` under `deathsaves.table.v1`
+(`table-state.js`): the active scene and its position, the four stem levels, the
+master volume, and the last tool opened. On a new visit the player restores that
+scene paused, so one click on the header Play (or the player) resumes it.
+Nothing syncs; closing the player clears the scene but keeps the stem and
+volume preferences. `sound.html` reads and writes the same record, so the scene
+and faders match wherever you open them.
+
+The player exposes Media Session metadata and play/pause handlers where
+available. Styles now live in `mini-player.css` rather than `toolkit.css`.
 
 ## Toolkit
 
@@ -154,8 +186,7 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
   desktop the search and filters dock to the top of the viewport and the results
   and detail panes fill the screen beneath them.
 - Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in the
-  persistent mini player; the full player opens from the home page with
-  `?scene=<key>`.
+  persistent mini player; the full player opens from `sound.html?scene=<key>`.
 - The legal section renders the CC-BY-4.0 attribution from the manifest. Do not
   add OGL-only content without the corresponding notices.
 - `_headers` caches `/data/open5e/*` and `/data/audio-map.json` for an hour;
@@ -211,6 +242,10 @@ party-only session.
   hotkeys are ignored while focus is in a text field.
 - **Suggested audio.** The runner reuses the encounter's creature mix to
   suggest a scene and stinger from `data/audio-map.json`.
+- **Data.** The runner reads `data/open5e/creatures-runner.json`, a trimmed
+  index (name, HP, DEX, condition immunities, legendary/lair markers, and audio
+  hints) written by `scripts/sync_open5e.py`. It is about 14 KB gzipped, so the
+  runner does not parse the full creature snapshot on every visit.
 - **Persistence.** Runtime state is stored per encounter signature under
   `deathsaves-runner-v1` in `localStorage`, including the current combatant id
   so a reload resumes on the same turn. The party lives under
@@ -226,7 +261,7 @@ party-only session.
 `legal.js` fills the `#legal-docs` grid from `data/open5e/manifest.json`. The
 toolkit, encounter builder, and table runner all include:
 
-- a `.section.toolkit-legal` block with the eyebrow, heading, and lede;
+- a `.section.toolkit-legal` block with the heading and lede;
 - `<div class="legal-grid" id="legal-docs">`;
 - `<script src="legal.js" defer>`.
 
