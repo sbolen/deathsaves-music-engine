@@ -7,7 +7,7 @@
 - **Latest feature commit:** the campaign library and sync-code deletion (see the
   2026-12-10 entry); before it, the mini-player EQ and page navigation
   (2026-12-08).
-- **State:** 8 pages; 60 scenes, 49 stingers, 35 tests; a campaign library with
+- **State:** 8 pages; 66 scenes, 49 stingers, 36 tests; a campaign library with
   encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
   smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
   `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
@@ -1154,3 +1154,42 @@ console errors. WebKit smoke: 41/41.
 **Open.** Nothing is committed or deployed. The complete location set is waiting
 on owner review. All queued Material Plane roadmap items are now built; only the
 deliberately deferred ideas remain.
+
+## 2026-12-07 — Encounter states
+
+**Why this slice.** The deploy for the location set is held on
+`feat/encounter-scenes` until the fight has more than one state. The Encounter
+category had only `boss_lair` and `combat`; both are excellent at one thing and
+leave a gap between a lair and a full battle.
+
+**Scenes.** Six new `category="encounter"` sets:
+
+| Key | Root / scale | Character | Pulse |
+|---|---|---|---|
+| `ambush` | D♯2 Phrygian | Tight, sudden, steel from the dark | `ambush` — held breath, irregular impacts, a shriek |
+| `chase` | G2 Mixolydian | Pursuit with no room to stop | `chase` — hard gallop, wind, a loose board |
+| `duel` | D2 Harmonic minor | Two fighters and the space between | `duel` — heartbeat, step, steel, whispers |
+| `boss_phase` | C2 Phrygian dominant | The second stage, no longer holding back | `boss_phase` — doubled gong drum and war kit |
+| `siege` | A1 Aeolian | Inside the walls while the ram works | `siege` — distant drums, quake impacts, horns |
+| `skirmish` | E2 Phrygian | Small, fast, dry | `skirmish` — snare/tom kit with a kick |
+
+**Pulses.** `deathsaves/stems.py` adds six schedulers from the existing event
+vocabulary (`heartbeat`, `stomp`, `wood`, `shriek`, `hoof`, `gust`,
+`gong_drum`, `war_kick`, `war_tom`, `war_snare`, `war_hat`, `quake`, `wail`,
+`whisper`). No new synth primitives or timbres.
+
+**Loudness fix.** `skirmish` first rendered 1.9 dB under its stem target because
+the war-kit crest factor hit the 0.9 peak ceiling. Lowering its stem targets
+(not squashing the transients) puts it at −19.48 dBFS against a −19.42 target,
+peak 0.900.
+
+**Counts.** 66 scenes: 22 Material, 11 Settlements, 4 Inner, 4 Astral, 17 Outer,
+8 Encounter. README, About, Index, Sound, social card and OG image, Discord
+design/hosting notes, and the parent product/proof docs all moved to 66.
+
+**Verified.** `.venv/bin/python -m unittest discover -v`: 36 tests, OK, including
+`test_encounter_batch_is_tight_fast_and_heavy` and all six in the loop-safe
+render list. The site audio render, browser playback, and branch commit follow.
+
+**Deploy hold.** Work is on `feat/encounter-scenes`; `main` remains at the last
+published site. Merging the branch is the deploy.

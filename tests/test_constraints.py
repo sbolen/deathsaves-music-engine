@@ -183,9 +183,15 @@ class RenderedScene(unittest.TestCase):
             "asylum",
             "canyon",
             "volcano",
+            "ambush",
+            "chase",
+            "duel",
+            "boss_phase",
+            "siege",
+            "skirmish",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 60)
+        self.assertEqual(len(SCENES), 66)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -249,7 +255,10 @@ class RenderedScene(unittest.TestCase):
                 "carceri", "elysium", "gehenna", "hades", "limbo", "mechanus",
                 "mount_celestia", "nine_hells", "outlands", "pandemonium", "ysgard",
             },
-            "encounter": {"boss_lair", "combat"},
+            "encounter": {
+                "boss_lair", "combat", "ambush", "chase", "duel", "boss_phase",
+                "siege", "skirmish",
+            },
         }
         actual: dict[str, set[str]] = {}
         for name, scene in SCENES.items():
@@ -278,6 +287,31 @@ class RenderedScene(unittest.TestCase):
             self.assertTrue(events, name)
         for name in ("temple", "forest", "open_sea", "mountain_pass"):
             self.assertLess(SCENES[name].reverb_decay_s, XFADE_SECONDS, name)
+
+    def test_encounter_batch_is_tight_fast_and_heavy(self):
+        """Each encounter state gets its own pressure, not another war loop."""
+        expected = {
+            "ambush": ("ambush", {"heartbeat", "shriek", "stomp"}),
+            "chase": ("chase", {"hoof", "gust"}),
+            "duel": ("duel", {"heartbeat", "shriek", "whisper"}),
+            "boss_phase": ("boss_phase", {"gong_drum", "war_kick", "war_tom"}),
+            "siege": ("siege", {"war_kick", "war_tom", "quake", "wail"}),
+            "skirmish": ("skirmish", {"war_kick", "war_snare", "war_tom"}),
+        }
+        for name, (pulse_kind, wanted) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.category, "encounter", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            self.assertLess(scene.reverb_decay_s, XFADE_SECONDS, name)
+            events = schedule_pulses(scene, 120 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+            self.assertTrue(wanted <= {event.kind for event in events}, name)
+
+        self.assertEqual(SCENES["boss_phase"].game_state, "boss")
+        self.assertEqual(SCENES["boss_phase"].intensity, 1.0)
+        for name in ("ambush", "chase", "duel", "siege", "skirmish"):
+            self.assertEqual(SCENES[name].game_state, "combat", name)
 
     def test_wilderness_batch_is_dry_damp_and_cold(self):
         """Desert, swamp, and arctic extend Material with one new pulse."""
@@ -467,6 +501,12 @@ class RenderedScene(unittest.TestCase):
             "asylum",
             "canyon",
             "volcano",
+            "ambush",
+            "chase",
+            "duel",
+            "boss_phase",
+            "siege",
+            "skirmish",
         ):
             result = render_scene(
                 name,

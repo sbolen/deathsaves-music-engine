@@ -88,8 +88,8 @@ Material Plane roadmap is otherwise complete.
   Fire, and Gehenna.
 - **Ravenloft / Domains of Dread** — better as a separate Dread category than
   Material Plane.
-- **Active siege or battle** — belongs in Encounters, not ambient Material
-  travel.
+- **Active siege or battle** — now covered by the Encounter scenes
+  (`siege`, `skirmish`); keep Material ambient.
 
 ## Build checklist for each future scene
 

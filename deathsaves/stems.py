@@ -1154,6 +1154,163 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             t += float(rng.exponential(1.0 / density))
         return sorted(events, key=lambda e: e.start)
 
+
+    if kind == "ambush":
+        # A held breath, irregular impacts, and one piece of steel.
+        events = []
+        period = max(scene.pulse_period_s, 1.2)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.0, 0.55, rng))
+            if index % 2 == 1:
+                events.append(
+                    _event("stomp", t + period * 0.35, 0.5, float(rng.uniform(0.20, 0.40)), rng)
+                )
+            if index % 3 == 2:
+                events.append(_event("wood", t + period * 0.6, 0.12, 0.25, rng))
+            if index % 4 == 3:
+                degree = int(rng.integers(0, len(scene.scale)))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.75) * SR)),
+                        dur=int(round(0.8 * SR)),
+                        kind="shriek",
+                        amp=0.22,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "chase":
+        # A hard gallop with wind tearing past and the odd loose board.
+        events = []
+        period = max(scene.pulse_period_s, 0.32)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("hoof", t, 0.30, 0.55 if index % 4 == 0 else 0.40, rng))
+            events.append(_event("hoof", t + period * 0.33, 0.26, 0.30, rng))
+            if index % 4 == 2:
+                events.append(_event("hoof", t + period * 0.66, 0.24, 0.26, rng))
+            if index % 8 == 7:
+                events.append(_event("gust", t + period * 0.5, 2.0, 0.35, rng))
+            if index % 16 == 11:
+                events.append(_event("wood", t, 0.14, 0.20, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "duel":
+        # Heartbeat, a step, steel, and the space between exchanges.
+        events = []
+        period = max(scene.pulse_period_s, 1.4)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.0, 0.60, rng))
+            if index % 2 == 1:
+                events.append(_event("stomp", t + period * 0.45, 0.4, 0.22, rng))
+            if index % 3 == 0:
+                degree = int(rng.integers(0, len(scene.scale)))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.1) * SR)),
+                        dur=int(round(0.9 * SR)),
+                        kind="shriek",
+                        amp=0.18,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 5 == 3:
+                events.append(_event("whisper", t + period * 0.2, 2.5, 0.12, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "boss_phase":
+        # The lair drum doubles and the war kit answers it.
+        events = []
+        period = max(scene.pulse_period_s, 1.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("gong_drum", t, 3.2, 0.85, rng))
+            if index % 2 == 1:
+                events.append(_event("war_kick", t + period * 0.5, 0.42, 0.70, rng))
+                events.append(_event("war_tom", t + period * 0.75, 0.28, 0.45, rng))
+            if index % 4 == 3:
+                degree = 0 if rng.random() < 0.7 else 4
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.3) * SR)),
+                        dur=int(round(1.4 * SR)),
+                        kind="shriek",
+                        amp=0.20,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "siege":
+        # Distant drums, a ram on the wall, and horns that never quite stop.
+        events = []
+        period = max(scene.pulse_period_s, 1.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            if index % 4 in (0, 2):
+                events.append(_event("war_kick", t, 0.42, 0.45, rng))
+            else:
+                events.append(_event("war_tom", t, 0.30, 0.35, rng))
+            if index % 8 == 7:
+                events.append(_event("quake", t + period * 0.5, 3.0, 0.50, rng))
+            t += period
+            index += 1
+        t = float(rng.uniform(12.0, 20.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(6.0 * SR)),
+                    kind="wail",
+                    amp=0.26,
+                    freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(18.0, 30.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "skirmish":
+        # A dense but light kit; the heartbeat keeps the low end filled.
+        events = []
+        period = max(scene.pulse_period_s, 0.45)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            if index % 4 == 0:
+                events.append(_event("war_kick", t, 0.42, 0.50, rng))
+            elif index % 2 == 0:
+                events.append(_event("war_tom", t, 0.30, 0.40, rng))
+            else:
+                events.append(_event("war_snare", t, 0.24, 0.40, rng))
+            events.append(_event("war_hat", t + period * 0.5, 0.06, 0.18, rng))
+            events.append(_event("heartbeat", t, 1.0, 0.35, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0

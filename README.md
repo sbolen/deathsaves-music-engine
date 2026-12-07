@@ -75,7 +75,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, sixty parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, sixty-six parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -129,6 +129,12 @@ with a filter chip for each section.
 | `elemental_water` | D♯2 Dorian | 2.0 kHz, 4th order | tidal swells + droplets | The Elemental Plane of Water: slow tidal swells, deep current, and bright droplets. |
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
 | `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
+| `ambush` | D♯2 Phrygian | 2.0 kHz, 4th order | heartbeat + sudden impacts + steel | A tight, sudden fight: a low held breath, sharp hits, and steel where you did not expect it. |
+| `chase` | G2 Mixolydian | 2.4 kHz, 4th order | hard gallop + wind | A pursuit with no room to stop. |
+| `duel` | D2 Harmonic minor | 2.2 kHz, 4th order | heartbeat + steel + space | Two fighters and the space between them. |
+| `boss_phase` | C2 Phrygian dominant | 2.3 kHz, 4th order | doubled gong drum + war kit | The second stage, no longer holding back. |
+| `siege` | A1 Aeolian | 1.9 kHz, 4th order | distant drums + ram + horns | A siege from inside the walls. |
+| `skirmish` | E2 Phrygian | 2.5 kHz, 4th order | war snare and tom kit | A small, fast fight in a dry room. |
 
 ### Outer Planes (17)
 
@@ -164,7 +170,7 @@ Every scene renders four stable stems:
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
 | `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
-| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, or volcanic rumbles. |
+| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, volcanic rumbles, ambush impacts and steel, a chase gallop, duel steel, a doubled boss drum, siege rams and horns, or a skirmish kit. |
 
 ### Instrument palette
 
@@ -199,7 +205,7 @@ The one-shot event recipes are in `_pulse_signal()` in `deathsaves/stems.py`.
 ### Where the full lists live
 
 - `README.md` — this section and the scene tables above.
-- `deathsaves/scenes.py` — canonical list of all 60 scene parameter sets.
+- `deathsaves/scenes.py` — canonical list of all 66 scene parameter sets.
 - `deathsaves/instruments.py` — canonical `VOICES` table and voice functions.
 - `deathsaves/stems.py` — canonical `schedule_pulses()` and `_pulse_signal()`.
 - `dungeon_ambience.py --list` — scene names and summaries from the CLI.
@@ -557,7 +563,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Sixty presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Sixty-six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.
