@@ -322,6 +322,7 @@
 
   function renderStrip() {
     if (!els.strip) return;
+    els.strip.style.setProperty("--strip-count", String(campaign.sessions.length || 1));
     els.strip.replaceChildren();
     campaign.sessions.forEach((session, index) => {
       const item = document.createElement("li");
@@ -439,6 +440,21 @@
     els.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function revealArcCard(id) {
+    const strip = els.strip;
+    if (!strip) return;
+    const card = [...strip.querySelectorAll(".camp-session")].find((el) => el.dataset.id === id);
+    if (!card) return;
+    const stripBox = strip.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    const pad = 12;
+    if (cardBox.left < stripBox.left + pad) {
+      strip.scrollLeft += cardBox.left - stripBox.left - pad;
+    } else if (cardBox.right > stripBox.right - pad) {
+      strip.scrollLeft += cardBox.right - stripBox.right + pad;
+    }
+  }
+
   function addSession() {
     const updated = window.CampaignState.addSession(campaign.id);
     if (!updated) return;
@@ -447,7 +463,7 @@
     render();
     maybeSync();
     els.fTitle.focus({ preventScroll: true });
-    els.form.scrollIntoView({ behavior: "smooth", block: "center" });
+    revealArcCard(editingId);
   }
 
   function startSession(session) {
