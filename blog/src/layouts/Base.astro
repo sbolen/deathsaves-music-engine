@@ -1,14 +1,18 @@
 ---
 import '../styles/blog.css';
+import { renderFooter, renderHeader } from '../chrome';
 
 interface Props {
   title: string;
   description?: string;
+  /** Marks "All posts" in the blog section row. */
+  isIndex?: boolean;
 }
 
 const {
   title,
   description = 'Notes from the DeathSaves.rip engine: devlog, craft, releases, and table reports.',
+  isIndex = false,
 } = Astro.props;
 
 // BASE_URL is '/blog' (or '/blog/' with some Astro versions); normalise once.
@@ -16,6 +20,25 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const site = Astro.site ?? new URL('https://deathsaves.rip');
 const canonical = new URL(Astro.url.pathname, site);
 const pageTitle = title === 'Blog' ? 'Blog · DeathSaves.rip' : `${title} · DeathSaves.rip`;
+
+const sectionNav = `<nav class="section-nav" aria-label="Blog sections" data-section="blog">
+  <a class="section-nav-link" href="${BASE}/"${isIndex ? ' aria-current="page"' : ''}>All posts</a>
+  <a class="section-nav-link" href="${BASE}/rss.xml">RSS</a>
+</nav>`;
+
+const header = renderHeader('blog', sectionNav);
+const footer = renderFooter('blog');
+
+// The shared scripts carry cache-busting versions on the site pages. Keep them
+// in step until the blog build owns a single version constant.
+const THEME_JS = '/theme.js?v=2026-12-05a';
+const STYLES_CSS = '/styles.css?v=2026-12-09a';
+const PLAYER_CSS = '/mini-player.css?v=2026-12-08a';
+const NAV_JS = '/nav.js?v=2026-12-06b';
+const TABLE_STATE_JS = '/table-state.js?v=2026-12-07b';
+const PLAYER_JS = '/mini-player.js?v=2026-12-07b';
+const SITE_PLAY_JS = '/site-play.js?v=2026-12-07b';
+const SUPPORT_JS = '/support.js?v=2026-12-08a';
 ---
 <!doctype html>
 <html lang="en">
@@ -27,57 +50,24 @@ const pageTitle = title === 'Blog' ? 'Blog · DeathSaves.rip' : `${title} · Dea
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="DeathSaves.rip blog" href={`${BASE}/rss.xml`} />
-    <link rel="stylesheet" href="/styles.css" />
+    <!-- Not deferred: a saved theme must apply before first paint. -->
+    <script is:inline src={THEME_JS}></script>
+    <link rel="stylesheet" href={STYLES_CSS} />
+    <link rel="stylesheet" href={PLAYER_CSS} />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <!-- Phase 1 replaces this with the shared header partial rendered by
-         src/chrome.ts. Kept deliberately small until then. -->
-    <header class="site-header">
-      <a class="wordmark" href="/" aria-label="DeathSaves.rip home">
-        <span class="wordmark-mark" aria-hidden="true"></span>
-        <span class="wordmark-text">DeathSaves<span class="wordmark-dot">.rip</span></span>
-      </a>
-      <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="/sound.html">Sound</a>
-        <a href="/toolkit.html">Toolkit</a>
-        <a href="/campaign.html">Campaign</a>
-        <a href={`${BASE}/`} aria-current="page">Blog</a>
-        <a href="/about.html">About</a>
-      </nav>
-    </header>
+    <Fragment set:html={header} />
 
     <main id="main">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <a class="wordmark small" href="/" aria-label="DeathSaves.rip home">
-          <span class="wordmark-text">DeathSaves<span class="wordmark-dot">.rip</span></span>
-        </a>
-        <p class="footer-tagline">Procedural ambience and a working DM toolkit for the table or VTT, built with love by <a href="https://stephenbolen.com/">Stephen Bolen</a>.</p>
-      </div>
-      <nav class="footer-nav" aria-label="Footer">
-        <div class="footer-group">
-          <h2 class="footer-heading">Elsewhere</h2>
-          <ul>
-            <li><a href="/about.html">About</a></li>
-            <li><a href="/colophon.html">Colophon</a></li>
-            <li><a href={`${BASE}/rss.xml`}>RSS</a></li>
-          </ul>
-        </div>
-      </nav>
-      <div class="footer-baseline">
-        <p class="footer-legal">Code <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE">MIT</a> · Audio <a href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSE-AUDIO">CC0</a> · Prose <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
-        <a class="footer-top" href="#main">
-          Back to top
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
-        </a>
-      </div>
-    </footer>
+    <Fragment set:html={footer} />
+
+    <script is:inline src={NAV_JS} defer></script>
+    <script is:inline src={TABLE_STATE_JS} defer></script>
+    <script is:inline src={PLAYER_JS} defer></script>
+    <script is:inline src={SITE_PLAY_JS} defer></script>
+    <script is:inline src={SUPPORT_JS} defer></script>
   </body>
 </html>

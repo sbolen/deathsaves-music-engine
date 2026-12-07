@@ -354,3 +354,19 @@ Deferred to Phase 1: the real chrome (the spike header/footer are placeholders u
 
 Open cleanup: `blog/src/content/blog/a-new-room.md` is a scaffolding post and must be replaced before merge.
 
+## Phase 1 result (2026-12-07)
+
+Complete on `feat/blog`.
+
+- Shared chrome is root-absolute: the header and footer partials link `/sound.html`, `/toolkit.html`, `/campaign.html`, `/about.html`, and `/blog/`; `render_header`/`render_footer` emit `/` for the wordmark and landing. The one browser selector changed to `header a[href="/toolkit.html"]`.
+- `SECTIONS` has a `blog` entry with no pages, so `{{current:blog}}` resolves and `make html` still aborts on any leftover token.
+- `blog/src/chrome.ts` renders the same partials for Astro through `?raw`, resolves `{{current:*}}` generically instead of duplicating the nav, and injects the blog section row. Blog pages now carry the real header, theme bar, footer, and Play control.
+- The footer gained Blog under Elsewhere and the CC BY 4.0 prose line.
+- Player paths are root-absolute in `mini-player.js`, `site-play.js`, `table-state.js` (which migrates saved `audio/...` scenes), `campaign.js`, and `app.js`. The blog loads the mini-player stack; playback from `/blog/` and restoration of a saved Tavern scene were verified. Crossing the boundary is still a real document load (Tier 1).
+- `_headers`: a `/blog/*` Cache-Control rule cannot coexist with `/blog/_astro/*`, because Cloudflare appends every matching rule and produced `immutable, no-cache`. The immutable asset rule and the RSS rule now stand alone; HTML uses the Pages default (`public, max-age=0, must-revalidate`), verified under `wrangler pages dev`.
+- Tests: the selector was updated and the blog index and a post were added to the standalone sweep. 54/54 checks passed on WebKit and Firefox.
+- Drive-by: `render_section_nav` compared `section == "audio"` while the key is `sound`, so the sound hub had been shipping without its scroll-spy attributes. Fixed.
+
+Still deferred to Phase 4: `page-nav.js` does not know blog routes, so audio stops at the boundary by design.
+
+

@@ -1,7 +1,7 @@
 /* DeathSaves.rip player — no framework, no build step.
    Reads audio/manifest.json (written by dungeon_ambience.py --all --mp3). */
 
-const AUDIO = "audio/";
+const AUDIO = "/audio/";
 const STEM_NAMES = ["drone", "air", "bells", "pulse"];
 const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 

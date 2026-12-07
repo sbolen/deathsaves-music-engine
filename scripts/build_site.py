@@ -11,9 +11,11 @@ In a page:
     <!-- @include header section="toolkit" page="compendium" -->
     <!-- @include footer section="toolkit" -->
 
-`section` is one of home, sound, toolkit, about. `page` selects the current
-item in that section's second-row nav (compendium, encounter, ...). The sound
-sections use scroll-spy at runtime, so sound.html does not pass `page`.
+`section` is one of home, sound, campaign, blog, toolkit, about. `page`
+selects the current item in that section's second-row nav (compendium,
+encounter, ...). The sound sections use scroll-spy at runtime, so sound.html
+does not pass `page`. Blog routes are rendered by Astro from the same partials
+and never reach this script.
 
 Run from the engine root:
 
@@ -48,12 +50,12 @@ BLOG_DIST = ROOT / "blog" / "dist"
 SECTIONS = {
     "home": {
         "label": "Home",
-        "href": "index.html",
+        "href": "/",
         "pages": [],
     },
     "sound": {
         "label": "Sound",
-        "href": "sound.html",
+        "href": "/sound.html",
         "pages": [
             {"id": "scenes", "label": "Scenes", "href": "#scenes"},
             {"id": "stems", "label": "Stems", "href": "#stems"},
@@ -62,24 +64,31 @@ SECTIONS = {
     },
     "campaign": {
         "label": "Campaign",
-        "href": "campaign.html",
+        "href": "/campaign.html",
+        "pages": [],
+    },
+    "blog": {
+        "label": "Blog",
+        "href": "/blog/",
+        # The Astro blog renders its own section row; keep this empty so the
+        # Python inliner never emits a second one.
         "pages": [],
     },
     "toolkit": {
         "label": "Toolkit",
-        "href": "toolkit.html",
+        "href": "/toolkit.html",
         "pages": [
-            {"id": "compendium", "label": "Compendium", "href": "toolkit.html"},
-            {"id": "encounter", "label": "Encounter Builder", "href": "encounter.html"},
-            {"id": "runner", "label": "Table Runner", "href": "runner.html"},
+            {"id": "compendium", "label": "Compendium", "href": "/toolkit.html"},
+            {"id": "encounter", "label": "Encounter Builder", "href": "/encounter.html"},
+            {"id": "runner", "label": "Table Runner", "href": "/runner.html"},
         ],
     },
     "about": {
         "label": "About",
-        "href": "about.html",
+        "href": "/about.html",
         "pages": [
-            {"id": "overview", "label": "Overview", "href": "about.html"},
-            {"id": "colophon", "label": "Colophon", "href": "colophon.html"},
+            {"id": "overview", "label": "Overview", "href": "/about.html"},
+            {"id": "colophon", "label": "Colophon", "href": "/colophon.html"},
         ],
     },
 }
@@ -120,7 +129,7 @@ def render_section_nav(section: str, page: str | None) -> str:
             )
             continue
         current = ' aria-current="page"' if item["id"] == page else ""
-        spy = f' data-nav-section="{item["id"]}"' if section == "audio" else ""
+        spy = f' data-nav-section="{item["id"]}"' if section == "sound" else ""
         items.append(
             f'    <a class="section-nav-link" href="{item["href"]}"{spy}{current}>'
             f"{label}</a>"
@@ -136,11 +145,10 @@ def render_section_nav(section: str, page: str | None) -> str:
 
 def render_header(section: str, page: str | None) -> str:
     text = read_partial("header.html")
-    # On the landing page the wordmark and in-page links stay same-document;
-    # everywhere else they point back to the landing.
-    home = "#top" if section == "home" else "index.html"
-    # The sound hub is a real page now, so its nav link and the Campaign jump
-    # are same-document only when they are already on screen.
+    # The partial uses root-absolute links so the same markup works at /blog/.
+    # Only the home page keeps its wordmark jump same-document; its secondary
+    # rows stay same-document via the anchors in SECTIONS.
+    home = "#top" if section == "home" else "/"
     text = text.replace("{{home_href}}", home)
     for key in SECTIONS:
         text = text.replace("{{current:" + key + "}}", current_marker(section, key))
@@ -150,11 +158,12 @@ def render_header(section: str, page: str | None) -> str:
 def render_footer(section: str) -> str:
     text = read_partial("footer.html")
     # The listen links are anchors on the sound hub; on that page they are
-    # same-document, everywhere else they carry the page path.
-    home = "#top" if section == "home" else "index.html"
-    sound = "" if section == "sound" else "sound.html"
-    landing = "" if section == "home" else "index.html"
-    campaign = "" if section == "campaign" else "campaign.html"
+    # same-document, everywhere else they carry the page path. All paths are
+    # root-absolute so nested routes can reuse this partial.
+    home = "#top" if section == "home" else "/"
+    sound = "" if section == "sound" else "/sound.html"
+    landing = "" if section == "home" else "/"
+    campaign = "" if section == "campaign" else "/campaign.html"
     return (
         text.replace("{{home_link}}", home)
         .replace("{{sound_prefix}}", sound)

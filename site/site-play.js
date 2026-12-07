@@ -33,7 +33,7 @@
     }
     // No player on this page: open the sound hub on the saved scene.
     const saved = window.TableState && window.TableState.read().scene;
-    location.href = saved && saved.key ? `sound.html?scene=${encodeURIComponent(saved.key)}` : "sound.html";
+    location.href = saved && saved.key ? `/sound.html?scene=${encodeURIComponent(saved.key)}` : "/sound.html";
   });
 
   window.addEventListener("deathsaves:playerchange", (event) => {

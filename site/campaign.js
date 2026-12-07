@@ -90,11 +90,11 @@
   };
 
   const TOOL_LABELS = {
-    campaign: ["Campaign", "campaign.html"],
-    compendium: ["Compendium", "toolkit.html"],
-    encounter: ["Encounter Builder", "encounter.html"],
-    runner: ["Table Runner", "runner.html"],
-    sound: ["Sound hub", "sound.html"],
+    campaign: ["Campaign", "/campaign.html"],
+    compendium: ["Compendium", "/toolkit.html"],
+    encounter: ["Encounter Builder", "/encounter.html"],
+    runner: ["Table Runner", "/runner.html"],
+    sound: ["Sound hub", "/sound.html"],
   };
 
   let store = null;
@@ -147,7 +147,7 @@
 
   async function loadScenes() {
     try {
-      const response = await fetch("audio/manifest.json", { cache: "no-cache" });
+      const response = await fetch("/audio/manifest.json", { cache: "no-cache" });
       if (!response.ok) return;
       const manifest = await response.json();
       (manifest.scenes || []).forEach((scene) => {
@@ -472,7 +472,7 @@
     if (session.scene) {
       const scene = scenes.get(session.scene);
       const entry = {
-        src: `audio/${scene ? scene.mix : `${session.scene}/mix.mp3`}`,
+        src: `/audio/${scene ? scene.mix : `${session.scene}/mix.mp3`}`,
         title: session.sceneTitle || sceneTitle(session.scene),
         key: session.scene,
         kind: "scene",

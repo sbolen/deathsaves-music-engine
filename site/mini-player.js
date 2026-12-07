@@ -18,7 +18,7 @@
   const STATE_KEY = "deathsaves-mini-player";
   const VOLUME_KEY = "deathsaves-mini-volume";
   const DEFAULT_VOLUME = 0.8;
-  const DEFAULT_SCENE = { src: "audio/dungeon/mix.mp3", title: "Dungeon", key: "dungeon" };
+  const DEFAULT_SCENE = { src: "/audio/dungeon/mix.mp3", title: "Dungeon", key: "dungeon" };
   const SAVE_EVERY_MS = 1500;
   const TABLE_SAVE_EVERY_MS = 15000;
   const RESUME_WINDOW_MS = 2 * 60 * 1000;
@@ -192,10 +192,10 @@
     ui.toggle.setAttribute("aria-pressed", String(playing));
 
     if (state.kind === "scene" && state.key) {
-      ui.open.href = `sound.html?scene=${encodeURIComponent(state.key)}`;
+      ui.open.href = `/sound.html?scene=${encodeURIComponent(state.key)}`;
       ui.open.textContent = "Open full player →";
     } else {
-      ui.open.href = "sound.html#stingers";
+      ui.open.href = "/sound.html#stingers";
       ui.open.textContent = "Open the player →";
     }
 
@@ -739,7 +739,7 @@
         <span aria-hidden="true">Vol</span>
         <input class="slider mini-player-volume-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
       </label>
-      <a class="mini-player-open" href="sound.html">Open full player →</a>
+      <a class="mini-player-open" href="/sound.html">Open full player →</a>
     `;
     document.body.append(root);
 

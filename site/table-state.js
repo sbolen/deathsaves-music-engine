@@ -49,8 +49,12 @@
 
   function normaliseScene(scene) {
     if (!scene || typeof scene.src !== "string" || !scene.src) return null;
+    // Older saved scenes were stored as document-relative "audio/...", which
+    // resolves under /blog/. Promote them to the root so a table scene saved
+    // before the blog existed still plays from a nested route.
+    const src = scene.src.startsWith("audio/") ? `/${scene.src}` : scene.src;
     return {
-      src: scene.src,
+      src,
       title: typeof scene.title === "string" && scene.title ? scene.title : "Ambience",
       key: typeof scene.key === "string" ? scene.key : "",
       kind: scene.kind === "stinger" ? "stinger" : "scene",

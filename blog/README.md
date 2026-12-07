@@ -29,6 +29,19 @@ Astro project. `npm run dev` therefore renders the blog without the shared
 chrome styling. Use `make blog && make html` and serve `dist/` when judging
 appearance; Phase 2 adds a dev-only `publicDir` populated by a `predev` step.
 
+## Chrome
+
+`src/chrome.ts` imports `../site/_partials/header.html` and `footer.html` at
+build time and resolves the same tokens the Python inliner handles. Editing a
+partial therefore changes the site and the blog together; do not fork the
+header or footer into this project.
+
+The blog layout loads the shared `theme.js`, `nav.js`, `table-state.js`,
+`mini-player.js`, `site-play.js`, and `support.js`, so the theme bar, Play
+control, and mini player behave as they do elsewhere. Audio paths are
+root-absolute; leaving the blog still stops playback until Phase 4 teaches
+`page-nav.js` the blog family.
+
 ## Content
 
 One Markdown file per post in `src/content/blog/`. Frontmatter is validated by

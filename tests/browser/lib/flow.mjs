@@ -30,7 +30,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
     const playing = await adapter.probe();
     check("demo starts on click", playing.demoPressed === "true", `aria-pressed=${playing.demoPressed}`);
 
-    await adapter.click('header a[href="toolkit.html"]');
+    await adapter.click('header a[href="/toolkit.html"]');
     await sleep(2000);
     const nav = await adapter.probe();
     await sleep(1000);
@@ -100,6 +100,20 @@ export async function runFlow({ adapter, baseUrl, report }) {
       check(`standalone ${page}.html`, ok, state.title);
     } catch (error) {
       check(`standalone ${page}.html`, false, error.message.split("\n")[0]);
+    }
+  }
+
+  // ---- the Astro blog is a prefix route, not a .html page. Tier 1 treats the
+  // boundary as a normal document load; these checks only prove the pages and
+  // chrome stand on their own.
+  for (const [path, label] of [["/blog/", "/blog/"], ["/blog/a-new-room/", "blog post"]]) {
+    try {
+      await adapter.navigate(`${baseUrl}${path}`);
+      await sleep(900);
+      const state = await adapter.probe();
+      check(`standalone ${label}`, state.url === path && state.title.length > 0 && state.hasMain, state.title);
+    } catch (error) {
+      check(`standalone ${label}`, false, error.message.split("\n")[0]);
     }
   }
 }

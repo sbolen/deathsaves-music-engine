@@ -40,34 +40,6 @@
   color: var(--muted);
 }
 
-.blog-sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  margin: 0 0 26px;
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: var(--type-small);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.blog-sections a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.blog-sections a:hover,
-.blog-sections a:focus-visible {
-  color: var(--text);
-}
-
-.blog-sections a[aria-current="page"] {
-  color: var(--text);
-  border-bottom: 1px solid var(--highlight);
-}
-
 .blog-ledger {
   border-top: 1px solid var(--line);
 }

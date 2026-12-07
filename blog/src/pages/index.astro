@@ -23,6 +23,7 @@ const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).l
 <Base
   title="Blog"
   description="Devlog, craft notes, releases, and table reports from the DeathSaves.rip audio engine and DM toolkit."
+  isIndex
 >
   <div class="blog-shell">
     <header class="blog-masthead">
@@ -34,12 +35,7 @@ const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).l
       </p>
     </header>
 
-    <nav class="blog-sections" aria-label="Blog sections">
-      <a href={`${BASE}/`} aria-current="page">All posts</a>
-      <a href={`${BASE}/rss.xml`}>RSS</a>
-    </nav>
-
-    {
+{
       posts.length === 0 ? (
         <p class="blog-empty">No posts yet.</p>
       ) : (
