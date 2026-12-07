@@ -871,6 +871,28 @@
   document.addEventListener("themechange", refreshEqPalette);
   document.addEventListener("modechange", refreshEqPalette);
 
+  /* End-of-post scene chips are anchors to the sound hub. On any page with
+     this player they start the scene in place instead. Delegated from the
+     document so it survives page-nav.js swapping <main> when a reader moves
+     into the blog; blog pages need no behaviour script of their own. */
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const chip = event.target && event.target.closest
+      ? event.target.closest("[data-scene-chip]")
+      : null;
+    if (!chip) return;
+    const src = chip.dataset.sceneSrc;
+    if (!src) return;
+    event.preventDefault();
+    start({
+      src,
+      title: chip.dataset.sceneTitle || "",
+      key: chip.dataset.sceneKey || "",
+      kind: "scene",
+    });
+  });
+
   window.MiniPlayer = {
     toggleFromButton,
     syncButtons,

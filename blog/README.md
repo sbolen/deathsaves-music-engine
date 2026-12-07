@@ -48,14 +48,16 @@ partial therefore changes the site and the blog together; do not fork the
 header or footer into this project.
 
 The blog layout loads the shared `theme.js`, `nav.js`, `table-state.js`,
-`mini-player.js`, `site-play.js`, and `support.js`, so the theme bar, Play
-control, and mini player behave as they do elsewhere. Audio paths are
-root-absolute; leaving the blog still stops playback until Phase 4 teaches
-`page-nav.js` the blog family.
+`mini-player.js`, `site-play.js`, `page-nav.js`, and `support.js`, so the theme
+bar, Play control, and mini player behave as they do elsewhere. Audio paths are
+root-absolute, and `/blog/` routes take part in the same soft navigation as the
+site: the player keeps running across the boundary. `sound.html` remains a full
+load because it takes over the audio.
 
 Posts with a `scene` get an end-of-post chip that starts that scene in the mini
-player. It is an anchor to `/sound.html?scene=…` upgraded by
-`src/scripts/scene-chip.ts`, so it still works without JavaScript.
+player. It is an anchor to `/sound.html?scene=…` upgraded by the shared
+mini-player's delegated handler, so it works without JavaScript and after a soft
+page swap.
 
 ## Content
 

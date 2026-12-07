@@ -321,7 +321,7 @@ A Zod schema in `content.config.ts` validates required fields and rejects unknow
 Locked on 2026-12-07:
 
 1. **Nav label:** `Blog` at `/blog/`.
-2. **Audio continuity:** Tier 1 only for the first release. The blog boundary is a normal navigation; audio stops there. Tier 2 is a fast follow, not part of the launch.
+2. **Audio continuity:** Tier 1 shipped in Phase 1; Tier 2 (blog routes join the same-document navigation) shipped in Phase 4.
 3. **Categories:** four fixed sections — Devlog, Craft, Releases, Table — read from post frontmatter. No free-form tag taxonomy at launch.
 4. **Prose licence:** CC BY 4.0, stated in the shared footer next to the existing MIT/CC0 line.
 
@@ -388,7 +388,7 @@ Editorial note: the three posts are scaffolding. Review or replace them before m
 Complete on `feat/blog` (Read mode, refinement of the incumbent world).
 
 - Removed the kicker/eyebrow labels above headings on the index, category pages, and posts. Metadata now sits below the heading, with dates and reading time in mono (measurement) and categories in the site's tracked sans (label).
-- End matter: a scene chip that starts the post's scene in the shared mini player (anchor upgraded by `src/scripts/scene-chip.ts`, so it works without JS) and older/newer navigation. The byline and license reference stay above the prose and in the shared footer.
+- End matter: a scene chip that starts the post's scene in the shared mini player (an anchor upgraded by the player's delegated handler, so it works without JS and after a soft entry) and older/newer navigation. The byline and license reference stay above the prose and in the shared footer.
 - Type: 68ch reading measure, sans body at 1.125rem/1.65 with serif subheads, balanced headings, pretty deks, styled tables and code inherited from the site's tokens.
 - Browser surfaces themed: selection uses the accent, the caret is accent-colored, and blog links get a visible accent focus ring. The one transition respects `prefers-reduced-motion`.
 - Theming verified by computing contrast for every text role across all ten palettes in both modes; every sampled role stays above 4.5:1 (lowest 9.47 for muted text). Lighthouse on the index and a post: 100 accessibility, 100 best practices, 100 SEO. The Impeccable detector returns no findings.
@@ -398,6 +398,20 @@ Complete on `feat/blog` (Read mode, refinement of the incumbent world).
 Tests: 62/62 across WebKit and Firefox, including a trusted click on the scene chip that advances the audio clock to 2.13 s with the Dungeon scene.
 
 Not done here: per-category OG art, reading-progress affordance, search, and audio continuity across the boundary (Phase 4).
+
+## Phase 4 result (2026-12-07)
+
+Complete on `feat/blog` (Tier 2, audio survives the blog boundary).
+
+- `page-nav.js` treats `blog/` and every route beneath it as a soft-navigable family. Entering or leaving `/blog/` swaps `<main>`, the footer, the section row, and the document title in place; `sound.html` stays a full load because it takes over the audio.
+- Blog stylesheets are hashed under `/blog/_astro/`. `syncStyles` identifies them by path, adds the incoming hash, and removes the outgoing one, so a soft entry gets blog styles and a soft exit drops them without touching the shared `styles.css` or `mini-player.css`.
+- The URL now changes before imported markup is inserted. Site stylesheets and images use relative paths; previously, moving from `/blog/` to a site page resolved `toolkit.css` under `/blog/` and 404'd. This also protects relative images in imported content.
+- `page-nav.js` had been injected a second time on every soft navigation, creating a second router with duplicate listeners. It is now in `MODULES` and loads once.
+- Scene chips are handled by delegation inside `mini-player.js`, so they work after a soft entry without a blog page script. The one-off `scene-chip.ts` was removed; blog pages ship no page JavaScript.
+- Canonical URLs sync with the title on soft navigation. `page-nav.js` and `mini-player.js` cache-busting versions were bumped across the site and blog.
+
+Verified: 82/82 checks on WebKit and Firefox. Site → blog → post keeps one document and the audio clock running; starting the post's scene from the chip works after that soft entry; blog → toolkit removes the blog CSS, loads `toolkit.css` from the root, and keeps playing; a direct `/blog/` entry soft-navigates into the toolkit; Back returns to the blog in the same document with its CSS restored and no console errors.
+
 
 
 

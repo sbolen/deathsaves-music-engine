@@ -94,6 +94,8 @@ export function probeFn() {
     mainFocus: document.activeElement === document.getElementById("main"),
     resultCount: document.querySelectorAll("#results > *").length,
     hasMain: Boolean(document.querySelector("main#main")),
+    styles: Array.from(document.querySelectorAll('link[rel="stylesheet"][href]'))
+      .map((link) => link.getAttribute("href")),
   };
 }
 

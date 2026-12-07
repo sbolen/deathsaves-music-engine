@@ -137,4 +137,69 @@ export async function runFlow({ adapter, baseUrl, report }) {
   } catch (error) {
     check("blog scene chip", false, error.message.split("\n")[0]);
   }
+
+  // ---- audio survives the blog boundary (Tier 2 soft navigation)
+  try {
+    await adapter.navigate(`${baseUrl}/index.html`);
+    await sleep(1200);
+    await adapter.instrument();
+    await adapter.click("#demo-play");
+    await sleep(1500);
+    const start = await adapter.probe();
+
+    await adapter.click('header a[href="/blog/"]');
+    await sleep(2000);
+    const blog = await adapter.probe();
+    check("blog entry keeps the document", blog.docId === start.docId, `${start.docId} -> ${blog.docId}`);
+    check("blog entry changed page", blog.url === "/blog/", blog.url);
+    check("blog entry loads its CSS",
+      blog.styles.some((href) => href.includes("/blog/_astro/")),
+      blog.styles.join(","));
+    check("audio clock runs into blog",
+      blog.audioTime !== null && blog.audioTime > start.audioTime + 0.5,
+      `${start.audioTime?.toFixed(2)} -> ${blog.audioTime?.toFixed(2)}`);
+
+    await adapter.click(".blog-lead-title a");
+    await sleep(1800);
+    const post = await adapter.probe();
+    check("blog post soft-navigates",
+      post.docId === start.docId && post.url === "/blog/a-new-room/",
+      `${post.docId} (${post.url})`);
+
+    await adapter.click("[data-scene-chip]");
+    await sleep(1800);
+    const chipped = await adapter.probe();
+    check("scene chip works after a soft entry",
+      chipped.audioTime !== null && chipped.audioTime > 0.5 && chipped.miniTitle === "Dungeon",
+      `t=${chipped.audioTime?.toFixed(2)} scene=${chipped.miniTitle}`);
+
+    await adapter.click('header a[href="/toolkit.html"]');
+    await sleep(2000);
+    const site = await adapter.probe();
+    check("blog exit keeps the document", site.docId === start.docId, `${start.docId} -> ${site.docId}`);
+    check("blog CSS removed on exit",
+      !site.styles.some((href) => href.includes("/blog/_astro/")),
+      site.styles.join(","));
+    check("audio clock runs after blog",
+      site.audioTime !== null && site.audioTime > chipped.audioTime + 0.5,
+      `${chipped.audioTime?.toFixed(2)} -> ${site.audioTime?.toFixed(2)}`);
+  } catch (error) {
+    check("blog boundary", false, error.message.split("\n")[0]);
+  }
+
+  // ---- a direct blog entry can still soft-navigate into the site
+  try {
+    await adapter.navigate(`${baseUrl}/blog/`);
+    await sleep(1200);
+    await adapter.instrument();
+    const entry = await adapter.probe();
+    await adapter.click('header a[href="/toolkit.html"]');
+    await sleep(2000);
+    const moved = await adapter.probe();
+    check("direct blog entry soft-navigates out",
+      moved.docId === entry.docId && isPage(moved.url, "toolkit"),
+      `${entry.docId} -> ${moved.docId} (${moved.url})`);
+  } catch (error) {
+    check("direct blog entry", false, error.message.split("\n")[0]);
+  }
 }

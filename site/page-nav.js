@@ -11,6 +11,11 @@
  * carried over - the current primary item, the section row, the wordmark
  * target - so theme.js, site-play.js, and nav.js keep the elements they bound.
  *
+ * The Astro blog under /blog/ takes part in the same swap. Its hashed CSS is
+ * added and removed with the route, and the pages use the same header, main,
+ * and footer structure as the site so the player keeps running across the
+ * boundary.
+ *
  * Page behaviour scripts are re-run for the page being entered; shared modules
  * load once. A page script that binds anything outside its own markup registers
  * it through window.SiteNav so it can be released on the way out:
@@ -29,6 +34,11 @@
   "use strict";
 
   const PAGES = new Set(["", "index", "about", "colophon", "campaign", "toolkit", "encounter", "runner"]);
+  /* The Astro blog is a family of routes, not a fixed page list. Any key under
+     blog/ (including blog itself) is soft-navigable. */
+  const BLOG_ROOT = "blog";
+  const isRouteKey = (key) =>
+    PAGES.has(key) || key === BLOG_ROOT || key.startsWith(`${BLOG_ROOT}/`);
   const PAGE_CSS = new Set([
     "landing.css",
     "toolkit.css",
@@ -36,9 +46,13 @@
     "runner.css",
     "campaign.css",
   ]);
+  /* Astro emits hashed stylesheets under /blog/_astro/. They are identified by
+     path rather than file name so a new hash still swaps cleanly. */
+  const BLOG_CSS_PATH = "/blog/_astro/";
   /* Loaded once and kept for the life of the document. Everything else is a
      page behaviour and runs again each time its page is entered. */
   const MODULES = new Set([
+    "page-nav.js",
     "theme.js",
     "nav.js",
     "table-state.js",
@@ -88,7 +102,7 @@
       return null;
     }
     if (url.origin !== window.location.origin) return null;
-    if (!PAGES.has(pageKey(url))) return null;
+    if (!isRouteKey(pageKey(url))) return null;
     // Same page + hash is a normal in-page jump.
     if (pageKey(url) === pageKey(window.location) && url.hash) return null;
     return url;
@@ -172,23 +186,49 @@
     }
   }
 
+  function stylePath(href) {
+    try {
+      return new URL(href, window.location.href).pathname;
+    } catch {
+      return "";
+    }
+  }
+
+  const isBlogCss = (href) => stylePath(href).startsWith(BLOG_CSS_PATH);
+
   function syncStyles(doc) {
-    const keep = new Set();
+    const keepPage = new Set();
+    const keepBlog = new Set();
+    const existingLinks = () =>
+      Array.from(document.querySelectorAll('link[rel="stylesheet"][href]'));
+
     doc.querySelectorAll('link[rel="stylesheet"][href]').forEach((link) => {
-      const name = baseName(link.getAttribute("href"));
-      if (!PAGE_CSS.has(name)) return;
-      keep.add(name);
-      const present = Array.from(document.querySelectorAll('link[rel="stylesheet"][href]')).some(
-        (existing) => baseName(existing.getAttribute("href")) === name
-      );
+      const href = link.getAttribute("href");
+      const name = baseName(href);
+      const blog = isBlogCss(href);
+      if (!PAGE_CSS.has(name) && !blog) return;
+      if (blog) keepBlog.add(stylePath(href));
+      else keepPage.add(name);
+
+      const present = existingLinks().some((existing) => {
+        const existingHref = existing.getAttribute("href");
+        return blog
+          ? stylePath(existingHref) === stylePath(href)
+          : baseName(existingHref) === name;
+      });
       if (!present) document.head.append(document.importNode(link, true));
     });
 
-    // Drop page styles the destination does not use, after the new ones are in
-    // place so the cascade never has a gap.
-    document.querySelectorAll('link[rel="stylesheet"][href]').forEach((link) => {
-      const name = baseName(link.getAttribute("href"));
-      if (PAGE_CSS.has(name) && !keep.has(name)) link.remove();
+    // Drop page and blog styles the destination does not use, after the new
+    // ones are in place so the cascade never has a gap.
+    existingLinks().forEach((link) => {
+      const href = link.getAttribute("href");
+      const name = baseName(href);
+      if (PAGE_CSS.has(name)) {
+        if (!keepPage.has(name)) link.remove();
+        return;
+      }
+      if (isBlogCss(href) && !keepBlog.has(stylePath(href))) link.remove();
     });
   }
 
@@ -198,6 +238,11 @@
     const description = document.querySelector('meta[name="description"]');
     if (nextDescription && description) {
       description.setAttribute("content", nextDescription.getAttribute("content") || "");
+    }
+    const nextCanonical = doc.querySelector('link[rel="canonical"]');
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (nextCanonical && canonical) {
+      canonical.setAttribute("href", nextCanonical.getAttribute("href") || "");
     }
     doc.body.classList.forEach((name) => document.body.classList.add(name));
   }
@@ -296,6 +341,16 @@
 
       release();
       clearSlow();
+
+      // Move the URL before importing anything: site stylesheets and images
+      // use relative paths, and they must resolve against the destination, not
+      // the blog route the reader is leaving.
+      if (options.history !== "none") {
+        const state = { siteNav: true, scroll: 0 };
+        if (options.history === "replace") window.history.replaceState(state, "", url.href);
+        else window.history.pushState(state, "", url.href);
+      }
+
       syncStyles(doc);
       syncMeta(doc);
       syncHeader(doc);
@@ -307,12 +362,6 @@
       const main = document.importNode(nextMain, true);
       main.classList.add("page-enter");
       currentMain.replaceWith(main);
-
-      if (options.history !== "none") {
-        const state = { siteNav: true, scroll: 0 };
-        if (options.history === "replace") window.history.replaceState(state, "", url.href);
-        else window.history.pushState(state, "", url.href);
-      }
 
       scrollToTarget(url, options.scroll);
       main.setAttribute("tabindex", "-1");
@@ -403,7 +452,7 @@
     release,
     go: (href) => {
       const url = new URL(href, window.location.href);
-      if (!PAGES.has(pageKey(url))) {
+      if (!isRouteKey(pageKey(url))) {
         window.location.assign(url.href);
         return;
       }
