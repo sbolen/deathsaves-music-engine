@@ -105,15 +105,6 @@ jobs:
             echo "::warning::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to enable deploy. The build artifact is still available."
           fi
 
-      - name: Deploy mail worker
-        if: steps.cloudflare.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.170.0"
-          command: deploy --config wrangler.mail.toml
-
       - name: Deploy to Cloudflare Pages
         if: steps.cloudflare.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3

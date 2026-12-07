@@ -1,5 +1,5 @@
 /* Campaign hub — Operate mode.
-   The board is the product: a session strip, one editor, and the account panel.
+   The board is the product: a session strip, one editor, and the sync panel.
    Everything uses the shared tokens so themes and light mode keep working. */
 
 .camp-empty[hidden],
@@ -459,3 +459,32 @@
   .camp-strip { grid-auto-columns: minmax(82vw, 1fr); }
   .camp-hero { padding-top: 38px; }
 }
+
+/* --------------------------------------------------------------- sync code */
+
+.sync-offer { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync-offer[hidden] { display: none; }
+.sync-code {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 1.02rem;
+  letter-spacing: 0.16em;
+  text-align: center;
+  user-select: all;
+}
+
+.camp-join {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line-soft);
+  max-width: 520px;
+}
+.camp-join p { margin: 0 0 10px; color: var(--faint); font-size: var(--type-label); letter-spacing: 0.06em; text-transform: uppercase; }
+.camp-join form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.camp-join .field { flex: 1 1 220px; }
+.camp-join input { font-family: var(--mono); letter-spacing: 0.12em; }

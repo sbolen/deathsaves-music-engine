@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Campaign — DeathSaves.rip</title>
-  <meta name="description" content="Keep the arc, the scenes, and the encounters in one place. Local by default, synced across devices when you sign in.">
+  <meta name="description" content="Keep the arc, the scenes, and the encounters in one place. Local by default, synced across devices with a code.">
   <meta property="og:title" content="Campaign — DeathSaves.rip">
-  <meta property="og:description" content="Sessions, scenes, and encounters in one thread. Local by default, synced when you sign in.">
+  <meta property="og:description" content="Sessions, scenes, and encounters in one thread. Local by default, synced with a code.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://deathsaves.rip/images/og/landing-1200x630.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -30,7 +30,7 @@
         <h1>Name the campaign.<br><em>Then run the arc.</em></h1>
         <p class="lede">
           Sessions, scenes, and encounters in one thread. Keep it on this browser,
-          or sign in later to carry it to every device.
+          or add a sync code later to carry it to every device.
         </p>
         <form class="camp-create" id="create-form">
           <label class="field">
@@ -43,6 +43,17 @@
           </div>
         </form>
         <p class="camp-fineprint">Free, no account. Nothing leaves this browser until you ask it to.</p>
+
+        <div class="camp-join">
+          <p>Already have a sync code?</p>
+          <form id="join-form-empty">
+            <label class="field">
+              <span>Sync code</span>
+              <input id="join-code-empty" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="19">
+            </label>
+            <button class="button ghost" type="submit">Join</button>
+          </form>
+        </div>
       </div>
 
       <aside class="camp-empty-aside" aria-label="What the campaign keeps">
@@ -158,29 +169,35 @@
           <section class="sync-panel" id="sync" aria-labelledby="sync-title">
             <h2 id="sync-title">Every device</h2>
             <p class="sync-lede" id="sync-lede">
-              Sign in with your email and this campaign follows you. No password.
+              Generate a code and the campaign travels with it. The code is the key; only an encrypted copy is stored.
             </p>
 
-            <form class="sync-form" id="sync-form">
+            <div class="sync-offer" id="sync-offer">
+              <button class="button primary" id="sync-create" type="button">Create a sync code</button>
+              <button class="button ghost" id="sync-join-toggle" type="button">Join with a code</button>
+            </div>
+
+            <form class="sync-form" id="sync-join" hidden>
               <label class="field">
-                <span>Email</span>
-                <input type="email" name="email" id="sync-email-input" autocomplete="email" required placeholder="you@example.com">
+                <span>Sync code</span>
+                <input id="sync-code-input" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="19">
               </label>
-              <button class="button primary" type="submit" id="sync-submit">Email me a link</button>
+              <button class="button primary" type="submit">Join</button>
             </form>
 
-            <div class="sync-account" id="sync-account" hidden>
-              <p class="sync-who"><span id="sync-email">—</span></p>
+            <div class="sync-account" id="sync-connected" hidden>
+              <p class="sync-code" id="sync-code">—</p>
               <p class="sync-meta" id="sync-meta">Not synced yet.</p>
               <div class="sync-actions">
                 <button class="button" id="sync-now" type="button">Sync now</button>
-                <button class="button ghost" id="sync-out" type="button">Sign out</button>
+                <button class="button ghost" id="sync-copy" type="button">Copy code</button>
+                <button class="button ghost" id="sync-out" type="button">Disconnect</button>
               </div>
             </div>
 
             <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
             <p class="sync-fineprint">
-              Magic links only. We store the email, the campaign, and when it changed — nothing else.
+              The code is the only key. Lose it and the cloud copy cannot be read. Anyone with the code can read and change the campaign.
             </p>
           </section>
 
@@ -211,7 +228,8 @@
   <script src="campaign-state.js?v=2026-12-07a" defer></script>
   <script src="mini-player.js?v=2026-12-07b" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
-  <script src="campaign.js?v=2026-12-07a" defer></script>
+  <script src="sync.js?v=2026-12-07a" defer></script>
+  <script src="campaign.js?v=2026-12-07b" defer></script>
   <script src="support.js?v=2026-12-06a" defer></script>
 </body>
 </html>

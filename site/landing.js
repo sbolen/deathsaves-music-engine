@@ -96,7 +96,7 @@
     const resumeNote = document.getElementById("resume-note");
     if (resumeNote) {
       resumeNote.textContent =
-        "Stored in this browser. Sign in on the campaign page to carry it to every device.";
+        "Stored in this browser. Add a sync code on the campaign page to carry it to every device.";
     }
   }
 

@@ -1,20 +1,15 @@
-# Cloudflare Pages project. Change this name and the Pages project name
-# together if you deploy under a different project.
+# Cloudflare Pages project.
+#
+# Account bindings are declared here because a Pages deployment replaces the
+# project's binding set: a deploy without them clears D1. The deploy
+# token therefore needs Pages and D1 access.
+#
+#   DB — D1 database `deathsaves` (encrypted sync blobs, schema.sql)
 name = "deathsaves"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
-# Accounts + synced campaigns. The D1 database is created once per account:
-#   npx wrangler d1 create deathsaves
-#   npx wrangler d1 execute deathsaves --remote --file schema.sql
 [[d1_databases]]
 binding = "DB"
 database_name = "deathsaves"
 database_id = "b4fe056e-9628-45ec-92e1-d22c6930c66a"
-
-# Magic-link sign-in. Pages cannot declare a send_email binding in its config,
-# so the internal mail worker owns it and Pages reaches it as a service.
-#   npx wrangler deploy --config wrangler.mail.toml
-[[services]]
-binding = "MAIL"
-service = "deathsaves-mail"

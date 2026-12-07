@@ -147,41 +147,36 @@ Pages project → **Deployments** → select a previous deployment → **Rollbac
   Cloudflare.
 
 
-## Accounts: D1 and Email Sending
+## Sync codes: D1
 
-The campaign hub's optional accounts need two bindings, both declared in
+The campaign hub syncs an encrypted blob through D1. The binding is declared in
 `wrangler.toml`:
 
 ```
 [[d1_databases]]
 binding = "DB"
 database_name = "deathsaves"
-database_id = "..."
-
-[[services]]
-binding = "MAIL"
-service = "deathsaves-mail"
+database_id = "b4fe056e-9628-45ec-92e1-d22c6930c66a"
 ```
-
-Pages rejects a `send_email` binding in its configuration, so the internal
-worker in `mail/worker.js` owns that binding and exposes only `POST /send` to
-the Pages project. It has no public route or workers.dev hostname.
 
 One-time setup (already done for the live project):
 
 ```
 npx wrangler d1 create deathsaves
 npx wrangler d1 execute deathsaves --remote --file schema.sql
-npx wrangler email sending enable deathsaves.rip
-npx wrangler deploy --config wrangler.mail.toml
 ```
 
-`email sending enable` adds the `cf-bounce` MX/SPF, DKIM, and DMARC records.
-The sign-in email is sent from `signin@deathsaves.rip`. The GitHub Action deploys
-the mail worker first, then the Pages project, both with Wrangler 4. No new
-secrets are needed. If the D1 id changes, update `wrangler.toml` and re-run the
-schema before deploying.
+The GitHub `CLOUDFLARE_API_TOKEN` needs **Pages: Edit** and **D1: Edit**; the
+workflow deploys Pages with Wrangler 4 and no Workers scripts. If the D1 id
+changes, update `wrangler.toml` and re-run the schema before deploying.
 
-For local work, apply the schema with `--local` and run
-`npx wrangler pages dev dist --port 8788`; `.dev.vars` can set `DEV_LINKS=1`
-so the magic link comes back in the response.
+For local work:
+
+```
+npx wrangler d1 execute deathsaves --local --file schema.sql
+npx wrangler pages dev dist --port 8788 --d1 DB=b4fe056e-9628-45ec-92e1-d22c6930c66a
+```
+
+There is no email service, no Workers Scripts deploy, and no account system.
+The Pages deployment replaces the project's binding set, so the D1 binding must
+stay in `wrangler.toml`.

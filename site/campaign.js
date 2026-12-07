@@ -1,8 +1,8 @@
 /* Campaign hub.
  *
  * Local-first: the campaign object lives in CampaignState (localStorage). The
- * only network calls are the account endpoints under /api, and only after the
- * person signs in with an email link.
+ * only network calls are the encrypted sync endpoints, and only after the
+ * person creates or joins a sync code.
  */
 
 (() => {
@@ -16,6 +16,8 @@
     workspace: $("#camp-workspace"),
     createForm: $("#create-form"),
     createExample: $("#create-example"),
+    joinEmpty: $("#join-form-empty"),
+    joinCodeEmpty: $("#join-code-empty"),
     name: $("#camp-name"),
     summary: $("#camp-summary"),
     start: $("#camp-start"),
@@ -45,12 +47,15 @@
     tableTool: $("#table-tool"),
     tableNote: $("#table-note"),
     toast: $("#toast"),
-    syncForm: $("#sync-form"),
-    syncEmailInput: $("#sync-email-input"),
-    syncSubmit: $("#sync-submit"),
-    syncAccount: $("#sync-account"),
-    syncEmail: $("#sync-email"),
+    syncOffer: $("#sync-offer"),
+    syncCreate: $("#sync-create"),
+    syncJoinToggle: $("#sync-join-toggle"),
+    syncJoin: $("#sync-join"),
+    syncCodeInput: $("#sync-code-input"),
+    syncConnected: $("#sync-connected"),
+    syncCode: $("#sync-code"),
     syncMeta: $("#sync-meta"),
+    syncCopy: $("#sync-copy"),
     syncNow: $("#sync-now"),
     syncOut: $("#sync-out"),
     syncStatus: $("#sync-status"),
@@ -68,7 +73,6 @@
   let campaign = null;
   let editingId = null;
   let scenes = new Map();
-  let account = null;
   let fieldTimer = null;
   let syncTimer = null;
   let toastTimer = null;
@@ -371,23 +375,7 @@
 
   /* ------------------------------------------------------------------- sync */
 
-  const SYNC_KEY = "deathsaves.sync.v1";
-
-  function readSync() {
-    try {
-      return JSON.parse(window.localStorage.getItem(SYNC_KEY) || "null");
-    } catch {
-      return null;
-    }
-  }
-
-  function writeSync(value) {
-    try {
-      window.localStorage.setItem(SYNC_KEY, JSON.stringify(value));
-    } catch {
-      /* ignore */
-    }
-  }
+  const SYNC = () => window.SyncCode || null;
 
   function relativeTime(at) {
     if (!at) return "never";
@@ -398,205 +386,135 @@
     return `${Math.round(delta / 86400000)} d ago`;
   }
 
-  function renderSync() {
-    const sync = readSync();
-    if (account) {
-      els.syncForm.hidden = true;
-      els.syncAccount.hidden = false;
-      els.syncEmail.textContent = account.email;
-      els.syncMeta.textContent = sync && sync.at
-        ? `Last synced ${relativeTime(sync.at)}.`
-        : "Not synced yet.";
-      els.syncLede.textContent = "Signed in. This campaign follows you to any device.";
-      els.statSync.textContent = "Synced";
-    } else {
-      els.syncForm.hidden = false;
-      els.syncAccount.hidden = true;
-      els.syncLede.textContent = "Sign in with your email and this campaign follows you. No password.";
-      els.statSync.textContent = "This browser";
-    }
-  }
-
   function say(text, isError = false) {
     els.syncStatus.textContent = text;
     els.syncStatus.classList.toggle("is-error", isError);
   }
 
-  async function api(path, options = {}) {
-    const response = await fetch(path, {
-      credentials: "same-origin",
-      headers: { "content-type": "application/json", ...(options.headers || {}) },
-      ...options,
-    });
-    let body = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
+  function renderSync() {
+    const sync = SYNC() ? SYNC().read() : null;
+    const connected = Boolean(sync);
+    els.syncOffer.hidden = connected;
+    els.syncConnected.hidden = !connected;
+    if (!connected) els.syncJoin.hidden = true;
+    if (connected) {
+      els.syncCode.textContent = sync.code;
+      els.syncMeta.textContent = sync.at ? `Last synced ${relativeTime(sync.at)}.` : "Not synced yet.";
+      els.syncLede.textContent = "Connected. The campaign follows this code.";
+      els.statSync.textContent = "Synced";
+    } else {
+      els.syncLede.textContent =
+        "Generate a code and the campaign travels with it. The code is the key; only an encrypted copy is stored.";
+      els.statSync.textContent = "This browser";
     }
-    return { response, body };
   }
 
-  async function loadAccount() {
+  async function syncCreate() {
+    if (!campaign || !SYNC()) return;
+    els.syncCreate.disabled = true;
+    say("Encrypting and uploading…");
     try {
-      const { response, body } = await api("/api/me");
-      if (response.ok && body && body.user) {
-        account = body.user;
-      } else {
-        account = null;
-      }
-    } catch {
-      account = null;
-    }
-    renderSync();
-  }
-
-  async function requestLink(email) {
-    els.syncSubmit.disabled = true;
-    say("Sending the link…");
-    try {
-      const { response, body } = await api("/api/auth/request", {
-        method: "POST",
-        body: JSON.stringify({ email, next: "/campaign.html" }),
-      });
-      if (!response.ok) {
-        say((body && body.error) || "That did not go through.", true);
-        return;
-      }
-      if (body && body.delivered === false) {
-        say("The mail service refused that one. Try again in a minute.", true);
-        return;
-      }
-      if (body && body.link) {
-        say("Local mode: use the link below.");
-        els.syncStatus.append(document.createTextNode(" "));
-        const link = document.createElement("a");
-        link.href = body.link;
-        link.textContent = "Open the sign-in link →";
-        link.className = "text-link";
-        els.syncStatus.append(link);
-      } else {
-        say("Check your email — the link works once and expires in 15 minutes.");
-        els.syncForm.reset();
-      }
-    } catch {
-      say("The network refused that. Try again.", true);
+      const state = await SYNC().create(campaign);
+      renderSync();
+      say("Code created. Store it somewhere safe.");
+      toast(`Sync code: ${state.code}`, { duration: 10000 });
+    } catch (error) {
+      say(error.message || "Could not create a code.", true);
     } finally {
-      els.syncSubmit.disabled = false;
+      els.syncCreate.disabled = false;
     }
   }
 
-  async function signOut() {
+  async function syncJoin(code) {
+    if (!SYNC()) return;
     try {
-      await api("/api/auth/logout", { method: "POST", body: "{}" });
-    } catch {
-      /* the cookie may already be gone */
+      const { campaign: remote } = await SYNC().join(code);
+      if (campaign && !window.confirm("Replace this browser's campaign with the one under that code?")) {
+        SYNC().disconnect();
+        renderSync();
+        say("Kept this copy.");
+        return;
+      }
+      campaign = window.CampaignState.save(remote);
+      editingId = campaign.activeSessionId;
+      render();
+      renderSync();
+      say("Joined. This campaign now follows the code.");
+      toast("Joined the campaign.");
+    } catch (error) {
+      say(error.message || "Could not join that code.", true);
     }
-    account = null;
-    say("Signed out. The campaign stays in this browser.");
-    renderSync();
   }
 
-  async function pushCampaign({ quiet = false } = {}) {
-    if (!account || !campaign || pushing) return false;
+  async function syncPush({ quiet = false } = {}) {
+    if (!campaign || !SYNC() || !SYNC().read() || pushing) return false;
     pushing = true;
     try {
-      const { response, body } = await api(`/api/campaigns/${encodeURIComponent(campaign.id)}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          id: campaign.id,
-          name: campaign.name,
-          updatedAt: campaign.updatedAt,
-          data: campaign,
-        }),
-      });
-      if (response.ok) {
-        if (!quiet) say("Synced.");
-        writeSync({ email: account.email, at: Date.now() });
-        renderSync();
-        return true;
-      }
-      if (response.status === 409) {
+      await SYNC().push(campaign);
+      if (!quiet) say("Synced.");
+      renderSync();
+      return true;
+    } catch (error) {
+      if (error && error.code === "conflict") {
         if (window.confirm("A newer copy of this campaign is on another device. Load it here?")) {
-          await pullCampaign();
+          await syncPull();
         } else {
-          say("Kept this copy. It will overwrite the other device on the next change.");
+          say("Kept this copy. The next change will overwrite the other device.");
         }
         return false;
       }
-      if (response.status === 401) {
-        account = null;
-        renderSync();
-        say("The session expired. Sign in again.", true);
-        return false;
-      }
-      say((body && body.error) || "Sync failed.", true);
-      return false;
-    } catch {
-      say("The network refused that. Try again.", true);
+      say(error.message || "Sync failed.", true);
       return false;
     } finally {
       pushing = false;
     }
   }
 
-  async function pullCampaign() {
-    if (!account || !campaign) return false;
-    const { response, body } = await api(`/api/campaigns/${encodeURIComponent(campaign.id)}`);
-    if (response.status === 404) {
-      say("Nothing on the server yet. Sync now to upload this campaign.");
+  async function syncPull() {
+    if (!SYNC() || !SYNC().read()) return false;
+    try {
+      const { campaign: remote } = await SYNC().pull();
+      campaign = window.CampaignState.save(remote);
+      editingId = campaign.activeSessionId;
+      render();
+      renderSync();
+      say("Loaded the cloud copy.");
+      return true;
+    } catch (error) {
+      say(error.message || "Could not load the cloud copy.", true);
       return false;
     }
-    if (!response.ok || !body || !body.campaign) {
-      say((body && body.error) || "Could not load the server copy.", true);
-      return false;
-    }
-    const saved = window.CampaignState.save(body.campaign);
-    campaign = saved;
-    editingId = campaign.activeSessionId;
-    render();
-    writeSync({ email: account.email, at: Date.now() });
-    renderSync();
-    say("Loaded the server copy.");
-    return true;
-  }
-
-  async function syncNow() {
-    if (!account) return;
-    if (!campaign) {
-      say("Add a session first — then sync.");
-      return;
-    }
-    if (!readSync()) {
-      await pushCampaign();
-      return;
-    }
-    const { response } = await api(`/api/campaigns/${encodeURIComponent(campaign.id)}`);
-    if (response.status === 404) {
-      await pushCampaign();
-      return;
-    }
-    await pushCampaign();
   }
 
   function maybeSync() {
-    if (!account) return;
+    if (!SYNC() || !SYNC().read()) return;
     window.clearTimeout(syncTimer);
-    syncTimer = window.setTimeout(() => pushCampaign({ quiet: true }), 2500);
+    syncTimer = window.setTimeout(() => syncPush({ quiet: true }), 2500);
   }
 
-  async function adoptServerCampaign() {
-    if (!account || campaign) return;
-    const { response, body } = await api("/api/me");
-    if (!response.ok || !body || !body.campaigns || !body.campaigns.length) return;
-    const first = body.campaigns[0];
-    const loaded = await api(`/api/campaigns/${encodeURIComponent(first.id)}`);
-    if (!loaded.response.ok || !loaded.body || !loaded.body.campaign) return;
-    campaign = window.CampaignState.save(loaded.body.campaign);
-    editingId = campaign.activeSessionId;
-    render();
-    writeSync({ email: account.email, at: Date.now() });
-    say("Loaded your campaign from the account.");
+  function disconnectSync() {
+    if (!SYNC()) return;
+    SYNC().disconnect();
+    renderSync();
+    say("Disconnected. The encrypted copy stays on the server.");
+  }
+
+  async function initialSync() {
+    if (!SYNC() || !SYNC().read()) return;
+    if (!campaign) {
+      await syncPull();
+      return;
+    }
+    const remoteAt = await SYNC().remoteUpdatedAt().catch(() => 0);
+    if (remoteAt > Number(campaign.updatedAt)) {
+      if (window.confirm("A newer copy of this campaign is on the server. Load it here?")) {
+        await syncPull();
+      } else {
+        await syncPush({ quiet: true });
+      }
+    } else {
+      await syncPush({ quiet: true });
+    }
   }
 
   /* ------------------------------------------------------------------- init */
@@ -613,6 +531,18 @@
     });
 
     if (els.createExample) els.createExample.addEventListener("click", seedExample);
+    els.joinEmpty.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const code = els.joinCodeEmpty.value;
+      if (!SYNC() || !SYNC().validCode(code)) {
+        toast("That code is not complete. It has four groups of four characters.", { duration: 5000 });
+        return;
+      }
+      syncJoin(code);
+    });
+    els.joinCodeEmpty.addEventListener("input", () => {
+      if (SYNC()) els.joinCodeEmpty.value = SYNC().formatCode(els.joinCodeEmpty.value);
+    });
     els.add.addEventListener("click", addSession);
 
     els.start.addEventListener("click", () => {
@@ -684,13 +614,37 @@
       maybeSync();
     });
 
-    els.syncForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const email = new FormData(els.syncForm).get("email");
-      requestLink(String(email || "").trim());
+    els.syncCreate.addEventListener("click", syncCreate);
+    els.syncJoinToggle.addEventListener("click", () => {
+      els.syncJoin.hidden = !els.syncJoin.hidden;
+      if (!els.syncJoin.hidden) els.syncCodeInput.focus();
     });
-    els.syncNow.addEventListener("click", syncNow);
-    els.syncOut.addEventListener("click", signOut);
+    els.syncJoin.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const code = els.syncCodeInput.value;
+      if (!SYNC() || !SYNC().validCode(code)) {
+        say("That code is not complete. It has four groups of four characters.", true);
+        return;
+      }
+      syncJoin(code);
+    });
+    els.syncCodeInput.addEventListener("input", () => {
+      const caretEnd = els.syncCodeInput.selectionStart === els.syncCodeInput.value.length;
+      els.syncCodeInput.value = SYNC() ? SYNC().formatCode(els.syncCodeInput.value) : els.syncCodeInput.value;
+      if (caretEnd) els.syncCodeInput.setSelectionRange(els.syncCodeInput.value.length, els.syncCodeInput.value.length);
+    });
+    els.syncNow.addEventListener("click", () => syncPush());
+    els.syncOut.addEventListener("click", disconnectSync);
+    els.syncCopy.addEventListener("click", async () => {
+      const sync = SYNC() && SYNC().read();
+      if (!sync) return;
+      try {
+        await navigator.clipboard.writeText(sync.code);
+        say("Code copied.");
+      } catch {
+        say("Copy failed. Select the code and copy it by hand.", true);
+      }
+    });
 
     window.CampaignState.subscribe(() => {
       if (!els.workspace.hidden) renderTable();
@@ -704,44 +658,7 @@
     editingId = campaign ? campaign.activeSessionId : null;
     render();
 
-    await loadAccount();
-    if (account) {
-      await adoptServerCampaign();
-      if (campaign && !readSync()) {
-        // First sign-in on a device that already has a campaign: upload it.
-        await pushCampaign({ quiet: true });
-      }
-      if (campaign) {
-        const sync = readSync();
-        if (sync && sync.at) {
-          const server = await api(`/api/campaigns/${encodeURIComponent(campaign.id)}`);
-          if (server.response.ok && server.body && server.body.campaign
-              && Number(server.body.campaign.updatedAt) > Number(campaign.updatedAt)) {
-            const choice = window.confirm("A newer copy is on the server. Load it here?");
-            if (choice) {
-              campaign = window.CampaignState.save(server.body.campaign);
-              editingId = campaign.activeSessionId;
-              render();
-            }
-          }
-        }
-      }
-    }
-
-    const params = new URLSearchParams(location.search);
-    if (params.get("welcome") === "1") {
-      toast("Signed in. This campaign can follow you now.");
-      history.replaceState({}, "", location.pathname);
-    } else if (params.has("auth")) {
-      const reason = params.get("auth");
-      toast(
-        reason === "expired"
-          ? "That link expired. Ask for a new one."
-          : "That sign-in link has already been used.",
-        { duration: 6000 }
-      );
-      history.replaceState({}, "", location.pathname);
-    }
+    await initialSync();
   }
 
   if (document.readyState === "loading") {

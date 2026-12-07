@@ -7,9 +7,8 @@
 - **Latest feature commit:** the campaign hub and accounts (see the 2026-12-06
   entry); the landing rebuild is `dc561e5`.
 - **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; campaign hub with
-  optional email accounts; D1 database `deathsaves` and Email Sending are live
-  on the Cloudflare account. Generated `site/data/open5e/` is gitignored and
-  rebuilt with `make toolkit-data`
+  encrypted sync codes; D1 database `deathsaves`. Generated
+  `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -828,25 +827,27 @@ one `next`. The empty state can seed a five-session example. Starting a session
 sets the table scene and offers the encounter. The landing swaps its example
 strip for the real campaign when one exists.
 
-**Accounts and sync.** Optional email magic-link accounts:
-`POST /api/auth/request` (rate limited, 3 per address per 15 minutes),
-`GET /api/auth/verify` (single use, 15-minute token, 30-day HttpOnly session),
-`POST /api/auth/logout`, `GET /api/me`, and `PUT/GET/DELETE /api/campaigns/:id`.
-Sessions and login tokens are stored as SHA-256 hashes. Campaigns sync as one
-JSON record per campaign with last-write-wins and a 409 conflict check.
+**Sync codes.** The campaign sync is a code, not an account. `sync.js`
+generates a 16-character code, derives an AES-GCM key with PBKDF2 (250k,
+SHA-256), and encrypts the campaign in the browser. D1 `sync_blobs` stores only
+salt, iv, and ciphertext under SHA-256(code); `PUT/GET/DELETE /api/sync/:id`
+upsert, load, and remove it, with a 409 when the server copy is newer. The code
+never reaches the server; losing it loses the cloud copy.
 
-- D1: database `deathsaves` (`b4fe056e-9628-45ec-92e1-d22c6930c66a`) with
-  `schema.sql` applied. Binding `DB` in `wrangler.toml`.
-- Email: Cloudflare Email Sending enabled for `deathsaves.rip`; the sending
-  DNS records (cf-bounce MX/SPF, DKIM, DMARC) were added by
-  `wrangler email sending enable`. Pages cannot declare `send_email`, so
-  `mail/worker.js` (worker `deathsaves-mail`, no public route) owns the binding
-  and Pages reaches it through the `MAIL` service binding. From
-  `signin@deathsaves.rip`.
-- Local: `.dev.vars` sets `DEV_LINKS=1`, so `/api/auth/request` returns the
-  magic link instead of waiting on a mailbox. Apply the schema locally with
-  `wrangler d1 execute deathsaves --local --file schema.sql` and run
-  `wrangler pages dev dist --port 8788`.
+Email accounts were built first and abandoned: Cloudflare's Workers Free plan
+only delivers Email Sending to verified destination addresses
+(`E_RECIPIENT_PLAN_RESTRICTED`). The mail worker, auth endpoints, email
+templates, and `[[services]]` binding were removed. Email Sending was disabled
+and its DNS records removed.
+
+- D1: database `deathsaves` (`b4fe056e-9628-45ec-92e1-d22c6930c66a`);
+  `schema.sql` is the current schema, `migrations/0002-sync-codes.sql` dropped
+  the account tables. Binding `DB` in `wrangler.toml` (a Pages deployment
+  replaces the project binding set, so it must stay in the file).
+- Local: `wrangler d1 execute deathsaves --local --file schema.sql` and
+  `wrangler pages dev dist --port 8788 --d1 DB=<id>`.
+- CI: the GitHub token needs Pages + D1. The workflow deploys Pages only; there
+  is no mail worker step.
 
 **lastTool.** The compendium, encounter builder, runner, sound hub, and campaign
 hub each record themselves in the table state. The landing's campaign card

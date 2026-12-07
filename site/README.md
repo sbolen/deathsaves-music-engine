@@ -152,46 +152,40 @@ with the real campaign when one exists.
 The campaign is local-only until the person signs in. There is no second
 campaign UI yet, though the API supports several rows per account.
 
-## Accounts and sync
+## Sync codes
 
-Optional email magic-link accounts live in `functions/` as Pages Functions and
-D1. Nothing requires an account.
+The campaign is local-first. To carry it between devices, `sync.js` generates a
+16-character code (four groups of four), derives an AES-GCM key with PBKDF2
+(250,000 iterations, SHA-256), and encrypts the campaign JSON in the browser.
+The server stores only `{salt, iv, ciphertext}` under `SHA-256(code)` in the D1
+table `sync_blobs`. The code itself never leaves the device.
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/api/auth/request` | POST | Send a sign-in link; 3 per address per 15 minutes |
-| `/api/auth/verify` | GET | Single-use token, 30-day HttpOnly session, redirect |
-| `/api/auth/logout` | POST | Drop the session |
-| `/api/me` | GET | `{ user, campaigns[] }`; `user: null` when signed out |
-| `/api/campaigns/:id` | PUT/GET/DELETE | Upsert, load, delete one campaign |
+| `/api/sync/:id` | PUT | Upsert the encrypted blob; 409 when the server copy is newer |
+| `/api/sync/:id` | GET | Return the encrypted blob |
+| `/api/sync/:id` | DELETE | Remove the blob |
 
-Sessions and login tokens are stored as SHA-256 hashes only. Campaigns sync as
-one JSON record with last-write-wins and a 409 conflict check when the server is
-newer. Mutations check the Origin header.
+Losing the code means the cloud copy cannot be read. Anyone with the code can
+read and change the campaign. There is no account, no email, and no recovery.
 
 Setup (once per account):
 
 ```
 npx wrangler d1 create deathsaves
 npx wrangler d1 execute deathsaves --remote --file schema.sql
-npx wrangler email sending enable deathsaves.rip
-npx wrangler deploy --config wrangler.mail.toml
 ```
 
-`wrangler.toml` binds `DB` and a `MAIL` service binding. Pages cannot declare a
-`send_email` binding in its configuration, so `mail/worker.js` owns the binding
-and is reachable only through that service. The sending subdomain, SPF, DKIM,
-and DMARC records are added by the `email sending enable` command. Local
-development:
+`wrangler.toml` binds `DB`. The Pages deploy token needs **Pages: Edit** and
+**D1: Edit**. Local development:
 
 ```
 npx wrangler d1 execute deathsaves --local --file schema.sql
-printf 'DEV_LINKS=1\n' > .dev.vars     # return the link in the response
-npx wrangler pages dev dist --port 8788
+npx wrangler pages dev dist --port 8788 --d1 DB=<database-id>
 ```
 
-`DEV_LINKS` is never set in production, so the link only travels by email there.
-The sign-in email comes from `signin@deathsaves.rip`.
+The campaign object is one per browser; multiple campaigns per sync code are
+not surfaced in the UI.
 
 ## Mini player
 

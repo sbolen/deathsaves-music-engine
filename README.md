@@ -389,7 +389,7 @@ and reads `site/audio/manifest.json`. It has:
   campaign thread, and the licensing receipts, with the audio hub moved to
   `sound.html`;
 - a campaign hub (`campaign.html`) that keeps sessions, scenes, and encounter
-  links in one thread, with optional email magic-link accounts that sync a
+  links in one thread, with an optional encrypted sync code that carries the
   campaign through Pages Functions and D1;
 - a header with Sound · Toolkit · Campaign · About, a persistent Play control,
   a second-row nav for each hub, a mobile disclosure, and a sound scroll-spy;
