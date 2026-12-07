@@ -108,7 +108,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
   // chrome stand on their own.
   for (const [path, label] of [
     ["/blog/", "/blog/"],
-    ["/blog/a-new-room/", "blog post"],
+    ["/blog/how-we-built-the-blog/", "blog post"],
     ["/blog/category/devlog/", "blog category"],
   ]) {
     try {
@@ -123,7 +123,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
 
   // ---- the end-of-post scene chip starts the post's scene in the mini player
   try {
-    await adapter.navigate(`${baseUrl}/blog/a-new-room/`);
+    await adapter.navigate(`${baseUrl}/blog/how-we-built-the-blog/`);
     await sleep(900);
     await adapter.instrument();
     await adapter.click("[data-scene-chip]");
@@ -163,7 +163,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
     await sleep(1800);
     const post = await adapter.probe();
     check("blog post soft-navigates",
-      post.docId === start.docId && post.url === "/blog/a-new-room/",
+      post.docId === start.docId && post.url === "/blog/how-we-built-the-blog/",
       `${post.docId} (${post.url})`);
 
     await adapter.click("[data-scene-chip]");

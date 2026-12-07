@@ -345,14 +345,14 @@ Complete on branch `feat/blog`.
 - `blog/` builds `blog/dist` in under a second for one post; production output is two HTML pages, one hashed CSS file, and `rss.xml`.
 - `scripts/build_site.py` copies `blog/dist/*` into `dist/blog/` after page assembly, so its HTML never passes through the partial inliner. `make html` stays the single assembler.
 - With `base: '/blog'`, Astro rewrites its own asset URLs correctly: the page links `/blog/_astro/Base.<hash>.css`, and canonical, RSS, and post links are all `/blog/...`.
-- `wrangler pages dev dist` serves `/blog/` and `/blog/a-new-room/` with 301 trailing-slash redirects; unknown paths return 404.
+- `wrangler pages dev dist` serves `/blog/` and `/blog/<slug>/` with 301 trailing-slash redirects; unknown paths return 404.
 - Content dates are formatted in UTC. Astro parses `pubDate` as UTC midnight, and local-time formatting rendered a 7 December post as 6 December.
 - `astro check` is clean. `@astrojs/check` 0.9.12 and TypeScript 5.9.3 are dev-only; `z` now comes from `astro/zod`, since the `astro:content` re-export is deprecated in Astro 7.
 - `make dist` does **not** depend on `make blog` yet at this phase (Phase 5 wires it in); CI has no Node step until then. Run `make blog` before `make html`.
 
 Deferred to Phase 1: the real chrome (the spike header/footer are placeholders using site classes), `_headers`, the `SECTIONS` entry, and root-absolute partials.
 
-Open cleanup: `blog/src/content/blog/a-new-room.md` is a scaffolding post and must be replaced before merge.
+Cleanup: the Phase 0 scaffolding post (`a-new-room.md`) was replaced by the launch post, `how-we-built-the-blog.md`.
 
 ## Phase 1 result (2026-12-07)
 
@@ -376,7 +376,7 @@ Complete on `feat/blog`.
 - `blog/src/lib/posts.ts` owns the draft filter (drafts included in dev, excluded in production), UTC date formatting, reading time, category order, and slugs. Index, post, category, and RSS all use it.
 - Category routes at `/blog/category/<slug>/` are generated only for categories with a published post. The section row is built from the same list, so nothing is hard-coded in the layout.
 - The ledger was extracted to `components/Ledger.astro` and is shared by the index and category pages; category labels are links.
-- Three posts exist: `a-new-room` (Devlog, published), `why-the-loop-has-no-seam` (Craft, published), and `draft-release-note` (Releases, draft). Production builds two posts and two category pages; the draft route, its category, and its RSS entry are absent. Dev shows all three and the Releases category.
+- Three posts existed for the pass: `a-new-room` (Devlog, published; later replaced by the launch post), `why-the-loop-has-no-seam` (Craft, published), and `draft-release-note` (Releases, draft). Production builds two posts and two category pages; the draft route, its category, and its RSS entry are absent. Dev shows all three and the Releases category.
 - `npm run new -- "Title" --category Craft [--scene] [--date] [--publish]` scaffolds a draft with schema-valid frontmatter and refuses to overwrite an existing slug.
 - Dev parity: `predev` copies the shared chrome, fonts, and images into gitignored `.dev-public/`, and `publicDir` switches on the CLI command. Astro serves public files under `base` in dev, so the layout prefixes them with `/blog` in development only. Audio is not copied; use the merged `dist/` for player checks.
 - Verified: production asset URLs stay root-absolute, `/blog/rss.xml` parses with two items, `astro check` is clean, and 56/56 browser checks pass on WebKit and Firefox.
