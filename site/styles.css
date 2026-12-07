@@ -2135,17 +2135,6 @@ h1 em {
   text-underline-offset: 3px;
 }
 .footer-group a:hover { color: var(--text); text-decoration: underline; }
-.footer-youtube {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.footer-youtube svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--accent);
-}
 .footer-support { margin-top: 18px; }
 /* Ko-fi injects a button with a fixed 160 px min-width and nowrap. Let it
    shrink and wrap so it never pushes the footer past the viewport. */
@@ -2171,6 +2160,34 @@ h1 em {
 .footer-support .kofi-fallback:hover {
   background: var(--accent-strong);
   color: var(--accent-contrast);
+}
+.footer-social { margin-top: 18px; }
+.footer-social ul {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 0 -9px;
+  padding: 0;
+  list-style: none;
+}
+.footer-social li { margin: 0; }
+.footer-social a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--faint);
+  text-decoration: none;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+.footer-social a:hover,
+.footer-social a:focus-visible {
+  color: var(--accent);
+  background: var(--soft-2);
+}
+.footer-social svg {
+  width: 18px;
+  height: 18px;
 }
 .footer-baseline {
   grid-column: 1 / -1;

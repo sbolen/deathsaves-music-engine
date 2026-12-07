@@ -451,8 +451,8 @@ OpenColor hue:
   the bare file from a four-hour edge cache despite `_headers`, so bump the
   version on every page whenever either stylesheet changes.
 - The page works without JavaScript for reading, but not for playback.
-- The footer YouTube link uses the Simple Icons YouTube mark (CC0) and tints it
-  with the active alignment color.
+- The footer social row (GitHub, Bluesky, YouTube) uses Simple Icons marks
+  (CC0) and tints them with the active alignment color on hover.
 - Sorts Mill Goudy is the serif face (`fonts/sortsmillgoudy-*.woff2`, converted
   from the upstream TTFs). Uncut Sans is the body/UI face
   (`fonts/uncut-sans-variable.woff2` for weights 300–700 plus the regular
