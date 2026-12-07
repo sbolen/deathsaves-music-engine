@@ -180,3 +180,21 @@ npx wrangler pages dev dist --port 8788 --d1 DB=b4fe056e-9628-45ec-92e1-d22c6930
 There is no email service, no Workers Scripts deploy, and no account system.
 The Pages deployment replaces the project's binding set, so the D1 binding must
 stay in `wrangler.toml`.
+
+
+## Deploy speed
+
+The 14-minute audio render only depends on the engine, and the SRD snapshot
+only changes upstream. The workflow caches both:
+
+- `site/audio` keyed by the hash of `deathsaves/**`, `dungeon_ambience.py`,
+  `scripts/build_site_audio.sh`, and `requirements.txt`;
+- `site/data/open5e` keyed by `scripts/sync_open5e.py` plus the ISO week, so
+  the snapshot refreshes weekly.
+
+A push that touches only static files restores both caches, skips the engine
+tests (the engine did not change), and finishes in about one to two minutes.
+A push that changes the engine or audio script rebuilds the audio and runs the
+tests, at roughly fifteen to twenty minutes. To force a fresh audio cache,
+change the cache key's `audio-v1` prefix; to force a data refresh, change the
+`open5e-v1` prefix or wait for the next week.

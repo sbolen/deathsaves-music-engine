@@ -21,6 +21,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect engine changes
+        id: changes
+        run: |
+          base="${{ github.event.before }}"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="HEAD^"
+          fi
+          if git diff --quiet "$base" HEAD -- \
+            deathsaves dungeon_ambience.py scripts/build_site_audio.sh \
+            requirements.txt tests; then
+            echo "engine=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -38,13 +55,37 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Audio rendering is the long pole (14 min). It only depends on the
+      # engine, so cache it by those inputs; a static-only push restores it
+      # and skips the render. Toolkit data is refreshed weekly.
+      - name: Restore rendered audio
+        id: audio-cache
+        uses: actions/cache@v4
+        with:
+          path: site/audio
+          key: audio-v1-${{ runner.os }}-${{ hashFiles('deathsaves/**/*.py', 'dungeon_ambience.py', 'scripts/build_site_audio.sh', 'requirements.txt') }}
+
+      - name: Week stamp
+        id: week
+        run: echo "week=$(date -u +%Y-%U)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore toolkit data
+        id: data-cache
+        uses: actions/cache@v4
+        with:
+          path: site/data/open5e
+          key: open5e-v1-${{ hashFiles('scripts/sync_open5e.py') }}-${{ steps.week.outputs.week }}
+
       - name: Run engine tests
+        if: steps.changes.outputs.engine == 'true'
         run: make test PY=python3
 
       - name: Build site audio
+        if: steps.audio-cache.outputs.cache-hit != 'true'
         run: make site PY=python3
 
       - name: Build toolkit data
+        if: steps.data-cache.outputs.cache-hit != 'true'
         run: make toolkit-data
 
       - name: Assemble static site
