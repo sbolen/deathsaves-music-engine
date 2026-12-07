@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -40,17 +40,17 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
 
-      # Astro requires Node >= 22.23.4. Pin it rather than relying on the
-      # runner default.
+      # Astro requires Node >= 22.23.4. Pin the current LTS so CI, local
+      # builds, and the blog toolchain all run the same major.
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "22.23.4"
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: blog/package-lock.json
 
@@ -75,7 +75,7 @@ jobs:
       # and skips the render. Toolkit data is refreshed weekly.
       - name: Restore rendered audio
         id: audio-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: site/audio
           key: audio-v1-${{ runner.os }}-${{ hashFiles('deathsaves/**/*.py', 'dungeon_ambience.py', 'scripts/build_site_audio.sh', 'requirements.txt') }}
@@ -86,7 +86,7 @@ jobs:
 
       - name: Restore toolkit data
         id: data-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: site/data/open5e
           key: open5e-v1-${{ hashFiles('scripts/sync_open5e.py') }}-${{ steps.week.outputs.week }}
@@ -165,7 +165,7 @@ jobs:
           PY
 
       - name: Upload built site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deathsaves-site
           path: dist
@@ -186,9 +186,9 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         if: steps.cloudflare.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.170.0"
+          wranglerVersion: "4.171.1"
           command: pages deploy dist --branch=main

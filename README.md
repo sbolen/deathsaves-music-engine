@@ -419,7 +419,8 @@ python3 -m http.server -d dist 8000
 # open http://localhost:8000/
 ```
 
-The blog at `/blog/` is an Astro project in `blog/` (Node >= 22.23.4):
+The blog at `/blog/` is an Astro project in `blog/` (Node 26.14.0 LTS;
+Astro's floor is 22.23.4):
 
 ```
 make blog-install  # once, and after package-lock.json changes

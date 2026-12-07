@@ -13,7 +13,7 @@ The work is not in Astro. It is in four integration seams:
 1. **Chrome reuse.** The header and footer are Python-inlined partials with relative links; `/blog/` pages need the same chrome with root-absolute links.
 2. **The persistent player.** `mini-player.js` and stored table state use relative `audio/...` and `sound.html` paths that 404 from a nested route.
 3. **Same-document navigation.** `page-nav.js` only knows the existing page set. Entering or leaving `/blog/` is a real document load today, which stops audio.
-4. **A second build toolchain.** Node 22.23.4+ and npm become build prerequisites for the Pages job, next to Python and ffmpeg.
+4. **A second build toolchain.** Node 26.14.0 LTS and npm become build prerequisites for the Pages job, next to Python and ffmpeg.
 
 None of these is a blocker. The first three are small, testable changes; the fourth is routine CI work.
 
@@ -191,7 +191,7 @@ Current versions verified against the npm registry on 2026-12-07.
 
 | Package | Version | Role | Notes |
 |---|---|---|---|
-| `astro` | 7.4.14 | Build, routing, content collections, Markdown | Requires **Node >= 22.23.4**, npm >= 9.6.5. Local Node is 24.16.0. |
+| `astro` | 7.4.14 | Build, routing, content collections, Markdown | Requires **Node >= 22.23.4**, npm >= 9.6.5. Pinned to Node 26.14.0 (current LTS). |
 | `@astrojs/rss` | 4.0.20 | `/blog/rss.xml` | Three transitive deps; no peer requirement. |
 | `@astrojs/sitemap` | 3.7.7 | Optional blog sitemap | The rest of the site has no sitemap today; a blog-only sitemap is fine as a start. |
 | `sharp` | 0.35.6 | Optional responsive post images | Native binary, works on current CI. Use `passthroughImageService()` and skip sharp if posts are text-only. |
@@ -417,7 +417,7 @@ Verified: 82/82 checks on WebKit and Firefox. Site → blog → post keeps one d
 Complete on `feat/blog`.
 
 - `make dist` now depends on `site`, `toolkit-data`, `blog`, and `html`. `make blog-install` wraps `npm ci`, and a missing `blog/node_modules` fails with a clear message instead of a confusing Astro error.
-- CI pins Node 22.23.4 (Astro's floor), caches npm by `blog/package-lock.json`, runs `npm ci --prefix blog`, and runs `astro check` before any build.
+- CI pins Node 26.14.0 (current LTS), caches npm by `blog/package-lock.json`, runs `npm ci --prefix blog`, and runs `astro check` before any build.
 - The deploy job builds the blog with `make blog` after the cached audio and toolkit steps, then runs `make html`. The 14-minute audio render is not repeated.
 - The verification step now fails closed on: missing blog index, feed, post, or category output; relative nav hrefs in the blog; leftover `{{` tokens; missing blog rules in `_headers`; unresolved `@include`; and an RSS feed whose item links leave `/blog/`.
 - Deploy inputs are unchanged: same `dist/`, Pages project, bindings, and secrets. There is no Worker, adapter, or new runtime.
