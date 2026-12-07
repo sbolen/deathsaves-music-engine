@@ -12,7 +12,6 @@ const posts = await getPosts();
 >
   <div class="blog-shell">
     <header class="blog-masthead">
-      <p class="blog-kicker">Field notes</p>
       <h1>Blog</h1>
       <p class="blog-dek">
         Build notes from the audio engine, craft notes on the toolkit and this site, and release
@@ -22,7 +21,7 @@ const posts = await getPosts();
 
     {
       posts.length === 0 ? (
-        <p class="blog-empty">No posts yet.</p>
+        <p class="blog-empty">The first field note is still being written.</p>
       ) : (
         <div class="blog-ledger">
           <Ledger posts={posts} />

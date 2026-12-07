@@ -10,6 +10,9 @@ interface Props {
   isIndex?: boolean;
   /** Marks the current category in the blog section row. */
   currentCategory?: string;
+  /** Open Graph type; posts pass article. */
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
 }
 
 const {
@@ -17,13 +20,15 @@ const {
   description = 'Notes from the DeathSaves.rip engine: devlog, craft, releases, and table reports.',
   isIndex = false,
   currentCategory,
+  ogType = 'website',
+  publishedTime,
 } = Astro.props;
 
 // BASE_URL is '/blog' (or '/blog/' with some Astro versions); normalise once.
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const site = Astro.site ?? new URL('https://deathsaves.rip');
 const canonical = new URL(Astro.url.pathname, site);
-const pageTitle = title === 'Blog' ? 'Blog · DeathSaves.rip' : `${title} · DeathSaves.rip`;
+const pageTitle = `${title} — DeathSaves.rip`;
 
 // The row is generated from published posts, in editorial order, so a category
 // appears only once something is filed under it.
@@ -68,6 +73,11 @@ const SUPPORT_JS = `${ASSET_BASE}/support.js?v=2026-12-08a`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={FAVICON} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="DeathSaves.rip blog" href={`${BASE}/rss.xml`} />

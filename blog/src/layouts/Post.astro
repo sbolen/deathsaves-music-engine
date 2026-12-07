@@ -1,39 +1,56 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import Base from './Base.astro';
+import type { Post } from '../lib/posts';
 import { categorySlug, formatDate, readingMinutes } from '../lib/posts';
 
 interface Props {
-  post: CollectionEntry<'blog'>;
+  post: Post;
+  newer?: Post | null;
+  older?: Post | null;
 }
 
-const { post } = Astro.props;
+const { post, newer = null, older = null } = Astro.props;
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 const categoryHref = `${BASE}/category/${categorySlug(post.data.category)}/`;
+
+const scene = post.data.scene;
+const sceneTitle =
+  post.data.sceneTitle ??
+  (scene
+    ? scene.replace(/-/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    : '');
+const sceneSrc = scene ? `/audio/${scene}/mix.mp3` : '';
 ---
-<Base title={post.data.title} description={post.data.description} currentCategory={post.data.category}>
+<Base
+  title={post.data.title}
+  description={post.data.description}
+  currentCategory={post.data.category}
+  ogType="article"
+  publishedTime={post.data.pubDate.toISOString()}
+>
   <article class="blog-post">
     <p class="blog-breadcrumb">
       <a href={`${BASE}/`}>Blog</a>
       <span aria-hidden="true"> / </span>
       <a href={categoryHref}>{post.data.category}</a>
     </p>
-    <p class="blog-kicker">
-      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-      <span aria-hidden="true">·</span>
-      <a class="blog-cat-link" href={categoryHref}>{post.data.category}</a>
-      <span aria-hidden="true">·</span>
-      <span>{readingMinutes(post.body)} min read</span>
-    </p>
     <h1>{post.data.title}</h1>
     <p class="blog-dek">{post.data.description}</p>
     <p class="blog-post-meta">
-      Stephen Bolen
+      <span>Written by Stephen Bolen</span>
+      <span aria-hidden="true">·</span>
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, true)}</time>
+      <span aria-hidden="true">·</span>
+      <a class="blog-meta-cat" href={categoryHref}>{post.data.category}</a>
+      <span aria-hidden="true">·</span>
+      <span>{readingMinutes(post.body)} min read</span>
       {
         post.data.updated && (
           <>
-            <span aria-hidden="true"> · </span>
-            Updated <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated, true)}</time>
+            <span aria-hidden="true">·</span>
+            <span>
+              Updated <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated, true)}</time>
+            </span>
           </>
         )
       }
@@ -41,5 +58,56 @@ const categoryHref = `${BASE}/category/${categorySlug(post.data.category)}/`;
     <div class="blog-prose">
       <slot />
     </div>
+
+    <footer class="blog-end">
+      {
+        scene && (
+          <div class="blog-scene">
+            <a
+              class="blog-scene-chip"
+              href={`/sound.html?scene=${encodeURIComponent(scene)}`}
+              data-scene-chip
+              data-scene-key={scene}
+              data-scene-title={sceneTitle}
+              data-scene-src={sceneSrc}
+              aria-label={`Play the ${sceneTitle} scene`}
+            >
+              <svg class="blog-scene-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                <path d="M3.2 1.4 10 6l-6.8 4.6z" fill="currentColor" />
+              </svg>
+              <span>Play the <strong>{sceneTitle}</strong> scene</span>
+            </a>
+            <p class="blog-scene-note">The scene this piece was written to.</p>
+          </div>
+        )
+      }
+
+      {
+        (older || newer) && (
+          <nav class="blog-postnav" aria-label="More posts">
+            {older && (
+              <a class="blog-postnav-link" href={`${BASE}/${older.id}/`}>
+                <span class="blog-postnav-label">Older</span>
+                <span class="blog-postnav-title">{older.data.title}</span>
+              </a>
+            )}
+            {newer && (
+              <a class="blog-postnav-link blog-postnav-next" href={`${BASE}/${newer.id}/`}>
+                <span class="blog-postnav-label">Newer</span>
+                <span class="blog-postnav-title">{newer.data.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+
+      <p class="blog-colophon">
+        Written by <a href="/about.html">Stephen Bolen</a>.
+        Prose under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </p>
+    </footer>
   </article>
+  <script>
+    import '../scripts/scene-chip';
+  </script>
 </Base>

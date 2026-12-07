@@ -383,5 +383,22 @@ Complete on `feat/blog`.
 
 Editorial note: the three posts are scaffolding. Review or replace them before merge.
 
+## Phase 3 result (2026-12-07)
+
+Complete on `feat/blog` (Read mode, refinement of the incumbent world).
+
+- Removed the kicker/eyebrow labels above headings on the index, category pages, and posts. Metadata now sits below the heading, with dates and reading time in mono (measurement) and categories in the site's tracked sans (label).
+- End matter: a scene chip that starts the post's scene in the shared mini player (anchor upgraded by `src/scripts/scene-chip.ts`, so it works without JS), older/newer navigation, and a byline plus CC BY 4.0 line.
+- Type: 68ch reading measure, serif body at 1.19rem/1.65, balanced headings, pretty deks, styled tables and code inherited from the site's tokens.
+- Browser surfaces themed: selection uses the accent, the caret is accent-colored, and blog links get a visible accent focus ring. The one transition respects `prefers-reduced-motion`.
+- Theming verified by computing contrast for every text role across all ten palettes in both modes; every sampled role stays above 4.5:1 (lowest 9.47 for muted text). Lighthouse on the index and a post: 100 accessibility, 100 best practices, 100 SEO. The Impeccable detector returns no findings.
+- Responsive checked at 1440, 768, and 390. The ledger date takes its own row and the older/newer pair stacks below 720.
+- Titles now follow the site's em-dash convention, with `og:title`, `og:description`, `og:type`, `og:url`, and `article:published_time` on posts.
+
+Tests: 62/62 across WebKit and Firefox, including a trusted click on the scene chip that advances the audio clock to 2.13 s with the Dungeon scene.
+
+Not done here: per-category OG art, reading-progress affordance, search, and audio continuity across the boundary (Phase 4).
+
+
 
 

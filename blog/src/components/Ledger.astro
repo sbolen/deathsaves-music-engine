@@ -13,21 +13,19 @@ const [lead, ...rest] = posts;
 {
   lead && (
     <article class="blog-lead">
-      <p class="blog-kicker">
-        <time datetime={lead.data.pubDate.toISOString()}>
-          {formatDate(lead.data.pubDate)}
-        </time>
-        <span aria-hidden="true">·</span>
-        <a class="blog-cat-link" href={`${BASE}/category/${categorySlug(lead.data.category)}/`}>
-          {lead.data.category}
-        </a>
-        <span aria-hidden="true">·</span>
-        <span>{readingMinutes(lead.body)} min</span>
-      </p>
       <h2 class="blog-lead-title">
         <a class="blog-title-link" href={`${BASE}/${lead.id}/`}>{lead.data.title}</a>
       </h2>
       <p class="blog-dek">{lead.data.description}</p>
+      <p class="blog-meta">
+        <time datetime={lead.data.pubDate.toISOString()}>{formatDate(lead.data.pubDate)}</time>
+        <span aria-hidden="true">·</span>
+        <a class="blog-meta-cat" href={`${BASE}/category/${categorySlug(lead.data.category)}/`}>
+          {lead.data.category}
+        </a>
+        <span aria-hidden="true">·</span>
+        <span>{readingMinutes(lead.body)} min read</span>
+      </p>
     </article>
   )
 }
@@ -45,7 +43,7 @@ const [lead, ...rest] = posts;
             <p class="blog-row-dek">{post.data.description}</p>
           </div>
           <span class="blog-row-cat">
-            <a class="blog-cat-link" href={`${BASE}/category/${categorySlug(post.data.category)}/`}>
+            <a class="blog-meta-cat" href={`${BASE}/category/${categorySlug(post.data.category)}/`}>
               {post.data.category}
             </a>
           </span>

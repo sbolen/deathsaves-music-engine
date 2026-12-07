@@ -26,13 +26,11 @@ const { category } = Astro.props;
 const posts = (await getPosts()).filter((post) => post.data.category === category);
 ---
 <Base
-  title={`${category} — Blog`}
+  title={category}
   description={`${CATEGORY_BLURBS[category]} Posts filed under ${category} on the DeathSaves.rip blog.`}
   currentCategory={category}
->
-  <div class="blog-shell">
+>  <div class="blog-shell">
     <header class="blog-masthead">
-      <p class="blog-kicker">Category</p>
       <h1>{category}</h1>
       <p class="blog-dek">{CATEGORY_BLURBS[category]}</p>
     </header>

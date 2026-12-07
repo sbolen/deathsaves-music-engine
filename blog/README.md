@@ -53,6 +53,10 @@ control, and mini player behave as they do elsewhere. Audio paths are
 root-absolute; leaving the blog still stops playback until Phase 4 teaches
 `page-nav.js` the blog family.
 
+Posts with a `scene` get an end-of-post chip that starts that scene in the mini
+player. It is an anchor to `/sound.html?scene=…` upgraded by
+`src/scripts/scene-chip.ts`, so it still works without JavaScript.
+
 ## Content
 
 One Markdown file per post in `src/content/blog/`. Frontmatter is validated by
@@ -66,7 +70,8 @@ the Zod schema in `src/content.config.ts`:
 | `updated` | no | ISO date |
 | `category` | yes | `Devlog` · `Craft` · `Releases` · `Table` |
 | `draft` | no | hidden from production builds and RSS |
-| `scene` | no | reserved for the end-of-post scene chip |
+| `scene` | no | key of the scene the post was written to; powers the end-of-post chip |
+| `sceneTitle` | no | display name for the chip (defaults to the titleized key) |
 
 The file name becomes the URL: `a-new-room.md` → `/blog/a-new-room/`.
 

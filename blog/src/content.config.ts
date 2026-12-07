@@ -14,6 +14,7 @@ const blog = defineCollection({
     category: z.enum(['Devlog', 'Craft', 'Releases', 'Table']),
     draft: z.boolean().default(false),
     scene: z.string().optional(),
+    sceneTitle: z.string().max(80).optional(),
   }),
 });
 

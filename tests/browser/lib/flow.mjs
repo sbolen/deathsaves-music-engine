@@ -120,4 +120,21 @@ export async function runFlow({ adapter, baseUrl, report }) {
       check(`standalone ${label}`, false, error.message.split("\n")[0]);
     }
   }
+
+  // ---- the end-of-post scene chip starts the post's scene in the mini player
+  try {
+    await adapter.navigate(`${baseUrl}/blog/a-new-room/`);
+    await sleep(900);
+    await adapter.instrument();
+    await adapter.click("[data-scene-chip]");
+    await sleep(2200);
+    const state = await adapter.probe();
+    check("blog scene chip starts audio",
+      state.audioTime !== null && state.audioTime > 0.2,
+      `t=${state.audioTime?.toFixed(2)}`);
+    check("blog scene chip builds the graph", state.sources > 0, `sources=${state.sources}`);
+    check("blog scene chip names the scene", state.miniTitle === "Dungeon", state.miniTitle);
+  } catch (error) {
+    check("blog scene chip", false, error.message.split("\n")[0]);
+  }
 }
