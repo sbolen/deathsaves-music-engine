@@ -12,7 +12,9 @@ binding = "DB"
 database_name = "deathsaves"
 database_id = "b4fe056e-9628-45ec-92e1-d22c6930c66a"
 
-# Magic-link sign-in. The domain is onboarded to Cloudflare Email Sending:
-#   npx wrangler email sending enable deathsaves.rip
-[[send_email]]
-name = "EMAIL"
+# Magic-link sign-in. Pages cannot declare a send_email binding in its config,
+# so the internal mail worker owns it and Pages reaches it as a service.
+#   npx wrangler deploy --config wrangler.mail.toml
+[[services]]
+binding = "MAIL"
+service = "deathsaves-mail"

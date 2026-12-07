@@ -48,23 +48,33 @@ export async function onRequestPost(context) {
     const link = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`;
     const message = signInEmail({ link, minutes: MINUTES });
 
+    // Local development can print the link instead of waiting on a mailbox.
+    const devMode = env.DEV_LINKS === "1";
     let delivered = true;
-    try {
-      await env.EMAIL.send({
-        to: email,
-        from: { email: "signin@deathsaves.rip", name: "DeathSaves.rip" },
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
-      });
-    } catch (error) {
-      delivered = false;
-      console.error("sign-in email failed", error && error.code, error && error.message);
+    if (!devMode) {
+      try {
+        const response = await env.MAIL.fetch("https://mail/send", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            to: email,
+            subject: message.subject,
+            text: message.text,
+            html: message.html,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+          delivered = false;
+          console.error("sign-in email failed", response.status, result && result.code);
+        }
+      } catch (error) {
+        delivered = false;
+        console.error("sign-in email failed", error && error.message);
+      }
     }
 
-    // Local development can print the link instead of waiting on a mailbox.
-    const devLink = env.DEV_LINKS === "1" ? link : undefined;
-    return json({ ok: true, delivered, ...(devLink ? { link: devLink } : {}) });
+    return json({ ok: true, delivered, ...(devMode ? { link } : {}) });
   } catch (error) {
     return failure(error);
   }

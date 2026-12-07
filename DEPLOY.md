@@ -158,9 +158,14 @@ binding = "DB"
 database_name = "deathsaves"
 database_id = "..."
 
-[[send_email]]
-name = "EMAIL"
+[[services]]
+binding = "MAIL"
+service = "deathsaves-mail"
 ```
+
+Pages rejects a `send_email` binding in its configuration, so the internal
+worker in `mail/worker.js` owns that binding and exposes only `POST /send` to
+the Pages project. It has no public route or workers.dev hostname.
 
 One-time setup (already done for the live project):
 
@@ -168,12 +173,13 @@ One-time setup (already done for the live project):
 npx wrangler d1 create deathsaves
 npx wrangler d1 execute deathsaves --remote --file schema.sql
 npx wrangler email sending enable deathsaves.rip
+npx wrangler deploy --config wrangler.mail.toml
 ```
 
 `email sending enable` adds the `cf-bounce` MX/SPF, DKIM, and DMARC records.
-The sign-in email is sent from `signin@deathsaves.rip`. The GitHub Action needs
-no new secrets: it deploys `functions/` and reads the bindings from
-`wrangler.toml`. If the D1 id changes, update `wrangler.toml` and re-run the
+The sign-in email is sent from `signin@deathsaves.rip`. The GitHub Action deploys
+the mail worker first, then the Pages project, both with Wrangler 4. No new
+secrets are needed. If the D1 id changes, update `wrangler.toml` and re-run the
 schema before deploying.
 
 For local work, apply the schema with `--local` and run

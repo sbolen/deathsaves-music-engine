@@ -175,10 +175,13 @@ Setup (once per account):
 npx wrangler d1 create deathsaves
 npx wrangler d1 execute deathsaves --remote --file schema.sql
 npx wrangler email sending enable deathsaves.rip
+npx wrangler deploy --config wrangler.mail.toml
 ```
 
-`wrangler.toml` binds `DB` and `EMAIL`. The sending subdomain, SPF, DKIM, and
-DMARC records are added by the `email sending enable` command. Local
+`wrangler.toml` binds `DB` and a `MAIL` service binding. Pages cannot declare a
+`send_email` binding in its configuration, so `mail/worker.js` owns the binding
+and is reachable only through that service. The sending subdomain, SPF, DKIM,
+and DMARC records are added by the `email sending enable` command. Local
 development:
 
 ```

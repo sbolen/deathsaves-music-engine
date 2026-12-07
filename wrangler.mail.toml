@@ -1,0 +1,11 @@
+# Internal mail worker. Deploy with:
+#   npx wrangler deploy --config wrangler.mail.toml
+# It has no public route; the Pages project reaches it through the MAIL
+# service binding in wrangler.toml.
+name = "deathsaves-mail"
+main = "mail/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[send_email]]
+name = "EMAIL"

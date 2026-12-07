@@ -839,7 +839,10 @@ JSON record per campaign with last-write-wins and a 409 conflict check.
   `schema.sql` applied. Binding `DB` in `wrangler.toml`.
 - Email: Cloudflare Email Sending enabled for `deathsaves.rip`; the sending
   DNS records (cf-bounce MX/SPF, DKIM, DMARC) were added by
-  `wrangler email sending enable`. Binding `EMAIL`. From `signin@deathsaves.rip`.
+  `wrangler email sending enable`. Pages cannot declare `send_email`, so
+  `mail/worker.js` (worker `deathsaves-mail`, no public route) owns the binding
+  and Pages reaches it through the `MAIL` service binding. From
+  `signin@deathsaves.rip`.
 - Local: `.dev.vars` sets `DEV_LINKS=1`, so `/api/auth/request` returns the
   magic link instead of waiting on a mailbox. Apply the schema locally with
   `wrangler d1 execute deathsaves --local --file schema.sql` and run
