@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-06e">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-06a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-07a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-07b">
 </head>
 <body>
   <!-- @include header section="campaign" -->
@@ -53,6 +53,7 @@
             </label>
             <button class="button ghost" type="submit">Join</button>
           </form>
+          <p class="camp-join-note">Joining uses the code as the only key. There is no recovery.</p>
         </div>
       </div>
 
@@ -196,9 +197,18 @@
             </div>
 
             <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
-            <p class="sync-fineprint">
-              The code is the only key. Lose it and the cloud copy cannot be read. Anyone with the code can read and change the campaign.
-            </p>
+
+            <aside class="sync-caution" role="note" aria-label="About your sync code">
+              <svg class="sync-caution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="8" cy="8" r="4"/>
+                <path d="M11 11l9 9M17 17l2-2M14 14l2-2"/>
+              </svg>
+              <div>
+                <strong>The code is the key</strong>
+                <p>There is no account and no recovery. Lose the code and the cloud copy cannot be read.</p>
+                <p>Anyone with the code can open and change this campaign.</p>
+              </div>
+            </aside>
           </section>
 
           <section class="table-card" aria-labelledby="table-title">

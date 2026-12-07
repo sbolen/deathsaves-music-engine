@@ -369,13 +369,46 @@
   font-size: var(--type-label);
 }
 .sync-status.is-error { color: var(--difficulty-deadly); }
-.sync-fineprint {
-  margin: 10px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--faint);
+/* The sync notice is deliberately louder than fineprint: losing the code
+   loses the cloud copy, and the code is a shared secret. */
+.sync-caution {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 11px;
+  margin-top: 18px;
+  padding: 14px 14px 13px;
+  border: 1px solid color-mix(in srgb, var(--difficulty-moderate) 38%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--difficulty-moderate) 7%, transparent);
+}
+.sync-caution-icon {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--difficulty-moderate);
+}
+.sync-caution strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--difficulty-moderate);
   font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sync-caution p {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: var(--type-small);
   line-height: 1.5;
+}
+.sync-caution p:last-child { margin-bottom: 0; color: var(--text); }
+.camp-join-note {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: var(--type-small);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .table-card { padding: 22px; }
