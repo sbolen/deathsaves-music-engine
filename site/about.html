@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About — DeathSaves.rip</title>
-  <meta name="description" content="How DeathSaves.rip works: what a scene is, how to use the four stems, how to fire stingers, how the site was built, and how to follow development on GitHub.">
+  <meta name="description" content="How DeathSaves.rip fits together: loop-safe sound, an SRD compendium, an encounter builder, a table runner, and a campaign hub — with no accounts, no analytics, and open licenses.">
   <meta property="og:title" content="About — DeathSaves.rip">
-  <meta property="og:description" content="Scenes, stems, stingers, and the engine behind the table. Plus the build story and a running changelog.">
+  <meta property="og:description" content="Sound, rules, and the campaign between them. The full suite, the privacy model, and the licenses.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
@@ -14,7 +14,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-08a">
+  <link rel="stylesheet" href="styles.css?v=2026-12-09a">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-08a">
 </head>
 <body>
@@ -23,13 +23,17 @@
   <main id="main">
     <section class="about-hero" id="top">
       <div class="about-hero-copy">
-        <h1>A score,<br><em>not a playlist.</em></h1>
+        <h1>Sound for the scene.<br><em>Tools for the game.</em></h1>
         <p class="lede">
-          DeathSaves.rip is a small generative music engine for the tabletop:
-          loop-safe scenes, four stems you can crossfade, and stingers that land
-          on the dice. This page is the long version — what each part is for, how
-          it was built, and where it is going.
+          DeathSaves.rip is a free tabletop suite in one place: loop-safe
+          ambience with stems and stingers, a searchable SRD compendium, an
+          encounter builder, a table runner, and a campaign hub. No account,
+          no samples, no lock-in.
         </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#sound">Find your table</a>
+          <a class="button ghost" href="sound.html">Play a scene</a>
+        </div>
       </div>
 
       <aside class="hero-card about-hero-card" aria-label="At a glance">
@@ -39,30 +43,49 @@
         <h2>At a glance</h2>
         <dl class="mini-stats">
           <div><dt>Scenes</dt><dd>46 parameter sets</dd></div>
-          <div><dt>Stems</dt><dd>4 per scene</dd></div>
           <div><dt>Stingers</dt><dd>49 one-shots</dd></div>
-          <div><dt>Samples</dt><dd>0</dd></div>
-          <div><dt>Licenses</dt><dd>MIT code · CC0 audio</dd></div>
+          <div><dt>SRD entries</dt><dd>3,419 · 2 rulesets</dd></div>
+          <div><dt>Table tools</dt><dd>4, all local-first</dd></div>
+          <div><dt>Accounts</dt><dd>0</dd></div>
+          <div><dt>Licenses</dt><dd>MIT · CC0 · CC-BY</dd></div>
         </dl>
       </aside>
     </section>
 
-    <nav class="about-jump" aria-label="On this page">
-      <a href="#scene">What is a scene</a>
-      <a href="#using-stems">Using stems</a>
-      <a href="#using-stingers">Using stingers</a>
-      <a href="#how-it-was-made">How it was made</a>
-      <a href="#development">Development &amp; changelog</a>
+    <nav class="about-index" aria-label="On this page">
+      <a href="#sound">
+        <span class="about-index-label">Sound</span>
+        <span class="about-index-copy">Scenes, four stems, 49 stingers, and a player that follows you between pages.</span>
+      </a>
+      <a href="#toolkit">
+        <span class="about-index-label">Toolkit</span>
+        <span class="about-index-copy">An SRD compendium, an encounter builder, and a table runner that pass the fight between them.</span>
+      </a>
+      <a href="#campaign">
+        <span class="about-index-label">Campaign</span>
+        <span class="about-index-copy">Build the arc, keep its scenes and encounters, and carry it with an optional code.</span>
+      </a>
+      <a href="#privacy">
+        <span class="about-index-label">Privacy</span>
+        <span class="about-index-copy">No accounts, no analytics, and a local-first default for everything you make.</span>
+      </a>
+      <a href="#licensing">
+        <span class="about-index-label">Licensing</span>
+        <span class="about-index-copy">Open rules in; permissive audio and code out. What you can use, and what to credit.</span>
+      </a>
+      <a href="#build">
+        <span class="about-index-label">The build</span>
+        <span class="about-index-copy">How it is synthesized, written, tested, and shipped — plus the changelog.</span>
+      </a>
     </nav>
 
-    <section class="section" id="scene">
+    <section class="section" id="sound">
       <div class="section-head">
-        <h2>What is a scene?</h2>
+        <h2>A scene is a place, not a track.</h2>
         <p class="section-lede">
-          A scene is one continuous, loop-safe piece of ambience, plus the rules
-          for how it behaves. It is not a track that ends and restarts: the engine
+          Each scene is one continuous, loop-safe piece of ambience. The engine
           folds the tail over the head, so an hour of the dungeon is the same
-          file playing round and round without a click, a dip, or a fade.
+          file playing without a click, a dip, or a fade.
         </p>
       </div>
 
@@ -70,94 +93,72 @@
         <div class="about-prose">
           <p>
             Every scene is a parameter set on the same engine: root and scale,
-            drone intervals, breath and wind periods, bell or figure density,
-            pulse pattern, spectral tilt, reverb, and the four-stem balance.
-            Adding a scene means adding parameters, not a new script.
+            drone intervals, breath and wind periods, figure density, pulse
+            pattern, spectral tilt, reverb, and the four-stem balance. Adding a
+            scene means adding parameters, not a new script.
           </p>
           <p>
-            There are forty-six right now — dungeon, tavern, night travel,
-            camp, marketplace, temple, forest, open sea, ruins, mountain pass,
-            village, forge hall, elven grove, manor, monastery, mine, sewers,
-            battlefield aftermath, astral sea, wildspace, feywild, Shadowfell,
-            Eberron, the four Elemental Planes, the seventeen Outer Planes of the
-            Great Wheel, boss lair, and combat.
-            Each has its own key and character. The dungeon is cold stone and a
-            slow heartbeat; the tavern is warm room and plucked strings; the
-            marketplace is carts and footsteps; the temple is choir and ritual
-            bell; the forest is birds and insects; the open sea is swells and
-            gulls; the ruins are wind through broken stone; the mountain pass is
-            thin wind and rockfall; the settlements range from village bustle to
-            forge chants, elven harps, manor clocks, cloistered chant, mine picks,
-            and sewer water; the astral sea trades bells for interlocking organ
-            arpeggios; Eberron is detuned synthwave over hammered anvils and
-            steam; each Elemental Plane has its own weather; and the Outer Planes
-            follow their alignments — lawful planes march and tick, chaotic
-            planes shift and howl, and the upper planes sing. The player groups
-            the list into Material Plane, Settlements, Inner Planes, Astral &amp;
-            Echoes, Outer Planes, and Encounters, with a filter chip for each.
+            There are 46, from the dungeon, tavern, and open sea to the four
+            Elemental Planes and the seventeen Outer Planes. The browser groups
+            them into six families, and each scene has its own key and character.
+            Scenes also carry a game state and an intensity value, which the
+            player uses to choose the crossfade length and whether to sweep a
+            lowpass filter. That metadata does not change the rendered audio; it
+            just makes the handoff musical.
           </p>
           <p>
-            Scenes also carry a game state and an intensity value. The site uses
-            those to choose the crossfade length and whether to sweep a lowpass
-            filter when you switch. That metadata does not change the rendered
-            audio; it just makes the handoff musical.
+            Every scene except combat rolls off hard above roughly 1.6–2.5 kHz —
+            the band where speech lives — so a DM can talk over the music.
+            Combat is the deliberate bright exception at 7 kHz.
           </p>
+          <ul class="stinger-chips" aria-label="Scene families">
+            <li>Material Plane</li>
+            <li>Settlements</li>
+            <li>Inner Planes</li>
+            <li>Astral &amp; Echoes</li>
+            <li>Outer Planes</li>
+            <li>Encounters</li>
+          </ul>
         </div>
 
-        <div class="about-card">
-          <h3>Anatomy of a scene</h3>
-          <dl class="anatomy">
-            <div>
-              <dt>Key &amp; scale</dt>
-              <dd>Root note and scale. Every pitched figure stays inside it.</dd>
-            </div>
-            <div>
-              <dt>Drone</dt>
-              <dd>Additive root, fifth, and octave bed, slowly breathing.</dd>
-            </div>
-            <div>
-              <dt>Air</dt>
-              <dd>Wind, room tone, or fire, filtered to a scene-specific band.</dd>
-            </div>
-            <div>
-              <dt>Figures</dt>
-              <dd>Bells, plucks, chimes, gongs, organs, or string swells.</dd>
-            </div>
-            <div>
-              <dt>Pulse</dt>
-              <dd>Heartbeat, stomp, hoof, crackle, or war drums.</dd>
-            </div>
-            <div>
-              <dt>Space &amp; mix</dt>
-              <dd>Reverb, spectral tilt, loop length, and per-stem loudness.</dd>
-            </div>
-          </dl>
-        </div>
+        <aside class="about-card">
+          <h3>The player, in four moves</h3>
+          <ol class="steps">
+            <li>
+              <strong>Press Play.</strong> The header control starts the last
+              scene, or the dungeon on a first visit.
+            </li>
+            <li>
+              <strong>Keep moving.</strong> Change pages and the corner player
+              keeps the scene going. It remembers the scene and volume in this
+              browser, and restores them paused on the next visit.
+            </li>
+            <li>
+              <strong>Change the room.</strong> Pick a new scene in the Sound
+              hub. Two decks crossfade, and the scene's metadata chooses the
+              fade.
+            </li>
+            <li>
+              <strong>Open the full player.</strong> For the scene browser, the
+              four-stem mixer, and the stinger library, go to Sound.
+            </li>
+          </ol>
+          <a class="about-link" href="sound.html">Open the sound hub →</a>
+        </aside>
       </div>
 
-      <div class="about-callout">
-        <p>
-          <strong>Why the rolloff?</strong> Every scene except combat rolls off
-          hard above roughly 2–2.5 kHz, the band where speech lives, so a DM can
-          talk over the music without fighting it. Combat is the deliberate bright
-          exception at 7 kHz.
-        </p>
-      </div>
-    </section>
+      <h3 class="about-subhead">Four stems, one scene.</h3>
+      <p class="about-prose-wide">
+        Stems are the same scene split into four independent tracks. They are
+        individually loop-safe, reverb-matched, and loudness-normalized, which
+        is what lets you crossfade danger in and out without a seam or a level
+        jump.
+      </p>
 
-    <section class="section" id="using-stems">
-      <div class="section-head">
-        <h2>How to use stems.</h2>
-        <p class="section-lede">
-          Stems are the same scene split into four independent tracks. They are
-          individually loop-safe, reverb-matched, and loudness-normalized, which
-          is what lets you crossfade danger in and out without a seam or a level
-          jump.
-        </p>
-      </div>
-
-      <div class="table-wrap">
+      <p class="table-hint">Scroll sideways for all three columns →</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Stem roles">
         <table class="about-table">
+          <caption class="sr-only">The four stems in every scene</caption>
           <thead>
             <tr>
               <th scope="col">Stem</th>
@@ -167,22 +168,22 @@
           </thead>
           <tbody>
             <tr>
-              <td>Drone</td>
+              <th scope="row">Drone</th>
               <td>The root, fifth, and octave bed, with a slow breathing LFO.</td>
               <td>The foundation. Bring it up for scale, down when the room needs space.</td>
             </tr>
             <tr>
-              <td>Air</td>
+              <th scope="row">Air</th>
               <td>Wind, room tone, or fire, filtered to the scene's band.</td>
               <td>Raise it for travel and weather; pull it down for a quiet conversation.</td>
             </tr>
             <tr>
-              <td>Bells</td>
+              <th scope="row">Bells</th>
               <td>Scale-locked figures: bells, plucks, chimes, gongs, organs, or strings.</td>
               <td>Sparkle, wonder, or dread. Mute it for a sparser dungeon.</td>
             </tr>
             <tr>
-              <td>Pulse</td>
+              <th scope="row">Pulse</th>
               <td>Heartbeat, stomp, hoof, crackle, gong drum, or war drums.</td>
               <td>The tempo of danger. Bring it in when the party is under pressure.</td>
             </tr>
@@ -196,41 +197,27 @@
           site are previews; the engine's WAV stems are the ones to use in a VTT.
         </li>
         <li>
-          <strong>Load all four onto separate tracks.</strong> Foundry, Roll20,
-          and any DAW can take them. Each stem is a complete, loop-safe file.
+          <strong>Load all four onto separate tracks and start them on the same
+          clock.</strong> Foundry, Roll20, and any DAW can take them. They share
+          a loop length and reverb, so they stay aligned.
         </li>
         <li>
-          <strong>Start them on the same clock and loop them.</strong> They are
-          reverb-matched and share the same loop length, so they stay aligned.
-        </li>
-        <li>
-          <strong>Ride the faders, not the master.</strong> Pull the pulse out for
-          a safe room; push the bells up when the party is not. The sum stays the
-          scene's intended mix.
+          <strong>Ride the faders, not the master.</strong> Pull the pulse out
+          for a safe room; push the bells up when the party is not. The sum stays
+          the scene's intended mix.
         </li>
       </ol>
 
       <div class="about-callout">
         <p>
           <strong>Why it works:</strong> per-stem loudness is measured before
-          summing, so <code>sum(stems) == mix</code> within 16-bit rounding. Every
-          stem gets the same reverb and tilt processing on its own, which is why a
-          mute never leaves a hole in the tail.
-        </p>
-      </div>
-    </section>
-
-    <section class="section" id="using-stingers">
-      <div class="section-head">
-        <h2>How to use stingers.</h2>
-        <p class="section-lede">
-          A stinger is a short one-shot for a table event: 1–4 seconds of
-          musical body with a smooth fade-out tail, peak normalized so it cuts
-          through the bed, and tuned to the same scale as the scene. Bind them to
-          hotkeys and hit them after the roll resolves.
+          summing, so <code>sum(stems) == mix</code> within 16-bit rounding.
+          Every stem gets the same reverb and tilt processing on its own, which
+          is why a mute never leaves a hole in the tail.
         </p>
       </div>
 
+      <h3 class="about-subhead">Stingers land on the dice.</h3>
       <div class="about-columns">
         <ol class="steps">
           <li>
@@ -241,12 +228,14 @@
           <li>
             <strong>Bind it to a hotkey or soundboard.</strong> Each stinger is a
             separate file, so it can overlap or retrigger without cutting off the
-            previous hit.
+            previous hit. The table runner maps <kbd class="about-key">1</kbd>–<kbd class="about-key">0</kbd>,
+            <kbd class="about-key">L</kbd>, and <kbd class="about-key">B</kbd> out
+            of the box.
           </li>
           <li>
             <strong>Fire after the result.</strong> The stinger confirms the
-            moment; it should not play over the dice math. Give it a little headroom
-            above the bed and let it ring.
+            moment; it should not play over the dice math. Give it a little
+            headroom above the bed and let it ring.
           </li>
           <li>
             <strong>Re-key the whole library if you want.</strong> The default is
@@ -255,80 +244,422 @@
           </li>
         </ol>
 
-        <div class="about-card">
-          <h3>In the library</h3>
-          <p class="about-card-lede">Forty-nine one-shots cover the common beats, grouped into eight categories:</p>
+        <aside class="about-card">
+          <h3>49 one-shots, eight families</h3>
+          <p class="about-card-lede">
+            Dice &amp; Checks, Combat, Exploration, Social, Magic, Villain &amp;
+            Boss, Death &amp; Recovery, and Inspiration &amp; Table.
+          </p>
           <ul class="stinger-chips">
             <li>Natural 20</li>
             <li>Critical failure</li>
-            <li>Hit</li>
-            <li>Miss</li>
-            <li>Saving throw</li>
-            <li>Finishing blow</li>
             <li>Failed death save</li>
-            <li>Succeeded death save</li>
-            <li>Perception check</li>
-            <li>Roll for initiative</li>
             <li>Boss reveal</li>
             <li>Lair action</li>
             <li>TPK</li>
-            <li>Level up</li>
-            <li>Legendary recharge</li>
-            <li>Casting a spell</li>
-            <li>Counterspell</li>
-            <li>Area of effect</li>
-            <li>Heroic inspiration</li>
-            <li>Divine inspiration</li>
-            <li>Stealth</li>
-            <li>Trap triggered</li>
-            <li>Treasure</li>
-            <li>Healing</li>
-            <li>Stabilized</li>
-            <li>Condition applied</li>
-            <li>Insight</li>
-            <li>Legendary resistance</li>
-            <li>Secret door</li>
-            <li>Lock picked</li>
-            <li>Puzzle solved</li>
-            <li>Ambush</li>
-            <li>Persuasion</li>
-            <li>Intimidation</li>
-            <li>Deception</li>
-            <li>Dispel magic</li>
-            <li>Summon</li>
-            <li>Teleport</li>
-            <li>Banish</li>
-            <li>Ritual complete</li>
-            <li>Villain phase</li>
-            <li>Escape</li>
-            <li>Capture</li>
-            <li>Summon minions</li>
-            <li>Revived</li>
-            <li>Last words</li>
-            <li>Session start</li>
-            <li>Session recap</li>
-            <li>Long rest</li>
           </ul>
-        </div>
+          <p class="about-card-lede">
+            The full library is on the Sound hub, with a preview for every file.
+          </p>
+          <a class="about-link" href="sound.html#stingers">Browse every stinger →</a>
+        </aside>
       </div>
 
       <div class="about-callout">
         <p>
           <strong>They share the scene's tuning.</strong> All pitched material is
-          generated through the scene's scale, so a stinger never clashes with the
-          bed. Every file is deterministic, peak-normalized to −0.9 dBFS, and
-          free of samples or third-party recordings.
+          generated through the scene's scale, so a stinger never clashes with
+          the bed. Every file is deterministic, peak-normalized to −0.9 dBFS,
+          and free of samples or third-party recordings. Each one ends with a
+          0.6 s fade, so it stops ringing gently instead of being trimmed.
         </p>
       </div>
     </section>
 
-    <section class="section" id="how-it-was-made">
+    <section class="section" id="toolkit">
       <div class="section-head">
-        <h2>How the site was made.</h2>
+        <h2>From a rule to a running fight.</h2>
         <p class="section-lede">
-          The audio is generated, not recorded. The site is hand-written, not
+          The toolkit is a static snapshot of the 5.2 (2024) and 5.1 (2014)
+          System Reference Documents: 3,419 entries, one search index, and three
+          tools that pass the same fight between them.
+        </p>
+      </div>
+
+      <div class="tool-list">
+        <article class="tool-row">
+          <div>
+            <h3>Compendium</h3>
+            <p class="tool-row-note">3,419 entries · 2024 &amp; 2014</p>
+          </div>
+          <div class="tool-row-body">
+            <p>
+              Monsters, spells, magic items, equipment, rules, conditions,
+              classes, species, backgrounds, and feats. Every entry names its
+              source; monsters, spells, and conditions suggest a scene or stinger.
+            </p>
+            <ol class="steps">
+              <li>
+                <strong>Search, or press <kbd class="about-key">/</kbd>.</strong>
+                Results filter as you type, across both rulesets.
+              </li>
+              <li>
+                <strong>Narrow by type or source.</strong> Type chips cover
+                monsters, spells, items, rules, and the rest; the source menu
+                switches between 2024 and 2014.
+              </li>
+              <li>
+                <strong>Open the entry.</strong> Every entry has a shareable
+                link, and the audio suggestions preview in place without leaving
+                the page.
+              </li>
+            </ol>
+            <a class="about-link" href="toolkit.html">Open the compendium →</a>
+          </div>
+        </article>
+
+        <article class="tool-row">
+          <div>
+            <h3>Encounter Builder</h3>
+            <p class="tool-row-note">XP budget · share links</p>
+          </div>
+          <div class="tool-row-body">
+            <p>
+              Set the party, add monsters from the same snapshot, and check the
+              fight against the 2024 XP budget or the 2014 thresholds. The
+              builder suggests a scene and stinger for the mix.
+            </p>
+            <ol class="steps">
+              <li>
+                <strong>Set the party.</strong> Characters and level; the budget
+                and difficulty meter update as you change them.
+              </li>
+              <li>
+                <strong>Add monsters.</strong> Search the selected ruleset, add
+                quantities, and read the difficulty. Printable statblocks are
+                included.
+              </li>
+              <li>
+                <strong>Choose the rules.</strong> 2024 uses Low / Moderate /
+                High; 2014 uses Easy / Medium / Hard / Deadly with the
+                monster-count multiplier.
+              </li>
+              <li>
+                <strong>Share or run it.</strong> The URL keeps the whole fight,
+                and <strong>Run this encounter</strong> hands the roster to the
+                table runner.
+              </li>
+            </ol>
+            <a class="about-link" href="encounter.html">Open the encounter builder →</a>
+          </div>
+        </article>
+
+        <article class="tool-row">
+          <div>
+            <h3>Table Runner</h3>
+            <p class="tool-row-note">Initiative · HP · conditions</p>
+          </div>
+          <div class="tool-row-body">
+            <p>
+              The runner opens from the builder with the same URL state, or
+              standalone for a party-only session. It keeps the fight on screen
+              where the GM needs it.
+            </p>
+            <ol class="steps">
+              <li>
+                <strong>Roll initiative.</strong> D20 plus Dexterity, with
+                Dexterity and name tiebreaks, or type the numbers in and sort.
+              </li>
+              <li>
+                <strong>Track the fight.</strong> Current and temporary HP,
+                damage and heal buttons, Bloodied and Down states, and the 15
+                standard conditions with creature immunities respected.
+              </li>
+              <li>
+                <strong>Follow the round.</strong> Current turn, previous and
+                next, and a round counter. Legendary creatures get a 3/round
+                action tracker and a lair reminder.
+              </li>
+              <li>
+                <strong>Hit the moment.</strong> Stinger hotkeys layer over the
+                scene, and the tracker saves per encounter and prints as a clean
+                sheet.
+              </li>
+            </ol>
+            <a class="about-link" href="runner.html">Open the table runner →</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="about-callout">
+        <p>
+          <strong>The handoff:</strong> a compendium entry suggests the sound;
+          the encounter builder uses the same roster; the runner opens with the
+          fight already loaded; the campaign keeps the link. Nothing is retyped.
+        </p>
+        <p>
+          <strong>The snapshot is local.</strong> The SRD ships with the site,
+          so browsing the compendium sends no search terms to Open5e or anyone
+          else. The browser loads one local file at a time, and the pages work
+          from the same static build.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="campaign">
+      <div class="section-head">
+        <h2>Keep the arc in one place.</h2>
+        <p class="section-lede">
+          The campaign builder keeps every session in order — the scene, the
+          encounter, and the note that matters next. It is local by default; a
+          sync code is optional.
+        </p>
+      </div>
+
+      <div class="about-columns">
+        <div class="about-prose">
+          <p>
+            Each session gets a title, a status, a scene, an optional encounter
+            link, and notes. One session is marked next, so the run has a shape.
+            The empty state seeds a five-session example if you want to see the
+            shape before you commit.
+          </p>
+          <ol class="steps">
+            <li>
+              <strong>Name the campaign.</strong> Everything stays in this
+              browser until you ask for a code.
+            </li>
+            <li>
+              <strong>Add sessions.</strong> Give each one a title, a scene, an
+              encounter link, and the note that matters.
+            </li>
+            <li>
+              <strong>Mark what is next.</strong> Planned, next, or played. The
+              landing page shows your campaign once one exists.
+            </li>
+            <li>
+              <strong>Start the session.</strong> The button sets the table scene
+              and offers the encounter, or the runner if there is no fight.
+            </li>
+          </ol>
+          <a class="about-link" href="campaign.html">Open the campaign hub →</a>
+        </div>
+
+        <aside class="about-card">
+          <h3>Local first, sync if you want</h3>
+          <dl class="anatomy">
+            <div>
+              <dt>On this device</dt>
+              <dd>By default, the campaign lives in this browser's localStorage. It needs no account and never leaves the browser.</dd>
+            </div>
+            <div>
+              <dt>Across devices</dt>
+              <dd>Create a 16-character code. The browser encrypts the campaign with AES-GCM and stores only the encrypted blob.</dd>
+            </div>
+            <div>
+              <dt>The key</dt>
+              <dd>The code is the key and never leaves the browser. The server gets a hash of the code, not the code.</dd>
+            </div>
+            <div>
+              <dt>The catch</dt>
+              <dd>There is no recovery. Lose the code and the cloud copy cannot be read; anyone with the code can open and change the campaign.</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="section-head">
+        <h2>No account. No profile. No analytics.</h2>
+        <p class="section-lede">
+          Every tool works without signing in, giving an email, or creating a
+          profile. Your work stays local; syncing is opt-in.
+        </p>
+      </div>
+
+      <div class="about-columns">
+        <div class="about-prose">
+          <p>
+            <strong>No accounts policy.</strong> There is no account system, no
+            email collection, and no password to lose. A campaign, a party, and
+            a running fight are yours because they live in your browser, not
+            because you signed in.
+          </p>
+          <p>
+            <strong>Local by default.</strong> The campaign, party, encounters,
+            runner state, active scene, stem levels, volume, theme, and color
+            mode are stored in this browser's localStorage or sessionStorage.
+            Clear site data and they are gone.
+          </p>
+          <p>
+            <strong>Sync is opt-in and encrypted.</strong> If you create a code,
+            the browser derives an AES-GCM key with PBKDF2 and uploads only an
+            encrypted blob under a hash of the code. We never receive the code
+            or the plaintext. Lose the code and the copy cannot be read.
+            Disconnecting a code forgets it on this device; the encrypted copy
+            stays on the server.
+          </p>
+          <p>
+            <strong>No analytics, no ad scripts, no tracking pixels.</strong> We
+            do not measure what you read, search, or play. The compendium is a
+            local snapshot; searching it never calls an API.
+          </p>
+        </div>
+
+        <aside class="about-card">
+          <h3>What stays where</h3>
+          <dl class="anatomy">
+            <div>
+              <dt>Campaign &amp; sessions</dt>
+              <dd>localStorage in this browser; an encrypted blob only if you add a sync code.</dd>
+            </div>
+            <div>
+              <dt>Party &amp; encounters</dt>
+              <dd>localStorage, keyed to the encounter signature.</dd>
+            </div>
+            <div>
+              <dt>Scene &amp; mixer</dt>
+              <dd>localStorage and sessionStorage, so playback follows you between pages.</dd>
+            </div>
+            <div>
+              <dt>Searches</dt>
+              <dd>In the page. Nothing is sent to a server.</dd>
+            </div>
+            <div>
+              <dt>Theme &amp; volume</dt>
+              <dd>localStorage on this device.</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+
+      <div class="about-callout">
+        <p>
+          <strong>The honest footnote:</strong> the site is served by Cloudflare,
+          which processes the request needed to deliver the page and keeps the
+          standard logs any host keeps. The footer's Ko-fi support button loads
+          a script from Ko-fi's CDN. Neither is used by us to profile what you
+          read, search, or play.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="licensing">
+      <div class="section-head">
+        <h2>Open in both directions.</h2>
+        <p class="section-lede">
+          The rules come from the open SRD. The sound and the site go back out
+          under licenses that let creators use them without asking.
+        </p>
+      </div>
+
+      <p class="table-hint">Scroll sideways for all three columns →</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Licenses by material">
+        <table class="about-table license-table">
+          <caption class="sr-only">Licenses by material</caption>
+          <thead>
+            <tr>
+              <th scope="col">Material</th>
+              <th scope="col">License</th>
+              <th scope="col">What you can do</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Rendered audio</th>
+              <td>CC0 1.0</td>
+              <td>Stream it, monetize it, remix it, cut it into videos. No permission or attribution is required.</td>
+            </tr>
+            <tr>
+              <th scope="row">Code, site, docs</th>
+              <td>MIT</td>
+              <td>Use, modify, and sell it. Keep the copyright and permission notice.</td>
+            </tr>
+            <tr>
+              <th scope="row">SRD 5.2 / 5.1</th>
+              <td>CC-BY-4.0</td>
+              <td>Reuse with attribution to Wizards of the Coast. Not ours to relicense.</td>
+            </tr>
+            <tr>
+              <th scope="row">Typefaces</th>
+              <td>SIL OFL 1.1</td>
+              <td>Bundle and embed them; derivative fonts must not use the reserved names.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="license-split">
+        <div>
+          <h3>Use our work without asking</h3>
+          <p>
+            Rendered audio is dedicated to the public domain under CC0 1.0.
+            There is no permission, attribution, or royalty to arrange: put a
+            scene under a stream, monetize a video, or cut a stinger into a
+            podcast. The code, site, and docs are MIT; use, modify, and sell
+            them, keeping the copyright and permission notice.
+          </p>
+          <ul class="license-list">
+            <li>Every scene mix, stem, and stinger is CC0.</li>
+            <li>No Content ID claim comes from this project; every sound is synthesized.</li>
+            <li>The DeathSaves.rip name and wordmark are not licensed as trademarks.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Build on open rules</h3>
+          <p>
+            The compendium is a static snapshot of SRD 5.2 (2024) and 5.1
+            (2014), aggregated by
+            <a href="https://open5e.com" target="_blank" rel="noopener noreferrer">Open5e</a>.
+            Both documents are CC-BY-4.0, not MIT or CC0. Reuse requires
+            attribution to Wizards of the Coast; the full notice is rendered on
+            every toolkit page and stored in the data manifest.
+          </p>
+          <p>
+            DeathSaves.rip is not affiliated with or endorsed by Wizards of the
+            Coast.
+          </p>
+          <a class="about-link" href="https://github.com/sbolen/deathsaves-music-engine/blob/main/LICENSING.md">Read the full licensing notes →</a>
+        </div>
+      </div>
+
+      <div class="about-callout">
+        <p>
+          <strong>The short version:</strong> take the audio, keep the code's
+          notice, credit the SRD. The name and wordmark stay reserved.
+        </p>
+      </div>
+
+      <details class="about-details">
+        <summary>The exact SRD attribution</summary>
+        <p>
+          This work includes material from the System Reference Document 5.2
+          (“SRD 5.2”) by Wizards of the Coast LLC, available at
+          <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener noreferrer">https://www.dndbeyond.com/srd</a>.
+          The SRD 5.2 is licensed under the Creative Commons Attribution 4.0
+          International License, available at
+          <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/legalcode</a>.
+        </p>
+        <p>
+          This work includes material taken from the System Reference Document
+          5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at
+          <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener noreferrer">https://dnd.wizards.com/resources/systems-reference-document</a>.
+          The SRD 5.1 is licensed under the Creative Commons Attribution 4.0
+          International License available at
+          <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">https://creativecommons.org/licenses/by/4.0/legalcode</a>.
+        </p>
+      </details>
+    </section>
+
+    <section class="section" id="build">
+      <div class="section-head">
+        <h2>Made by hand, in the open.</h2>
+        <p class="section-lede">
+          The sound is generated, not recorded. The site is hand-written, not
           generated by a framework. Both choices exist for the same reason: the
-          project should be small enough to understand and clean enough to license.
+          project should be small enough to understand and clean enough to
+          license.
         </p>
       </div>
 
@@ -342,59 +673,51 @@
           Long renders work block by block, so memory stays flat.
         </p>
         <p>
-          The page itself is plain HTML, CSS, and JavaScript with no framework and
-          no build step. It reads a JSON manifest written by the renderer, plays
-          scene mixes through two streaming decks with an equal-power crossfade,
-          and runs the four-stem mixer through the Web Audio API. A single
-          <code>AnalyserNode</code> on the master output feeds the EQ meter in the
-          player bar, so it follows the bed, the stems, and the stingers.
+          The site is plain HTML, CSS, and JavaScript with no framework and no
+          client-side build step. Shared header and footer partials are inlined
+          at build time. The sound hub runs two streaming decks with an
+          equal-power crossfade; the corner player uses the Web Audio API, a live
+          EQ, and localStorage to keep a scene and its levels between pages. The
+          toolkit is a static SRD snapshot, so there is no API to call while you
+          browse.
         </p>
         <p>
-          A build script renders the 60-second scene previews, the 30-second stem
-          demo, and the stinger library, then trims the manifest and removes the
-          WAV intermediates. GitHub Actions runs the test suite, builds the audio,
-          and deploys the static folder to Cloudflare Pages. The typeface is Sorts
-          Mill Goudy, self-hosted under the SIL Open Font License.
+          Build scripts render the previews, stems, and stinger library, snapshot
+          the SRD, and assemble the static site. GitHub Actions runs the tests,
+          builds the audio, and deploys to Cloudflare Pages; the optional sync
+          endpoint runs on Pages Functions with D1. The typefaces are Sorts Mill
+          Goudy and Uncut Sans, self-hosted under the SIL Open Font License. The
+          test suite covers the five audio constraints, byte-identical
+          re-renders, and a 10-minute render under 400 MB RSS.
         </p>
       </div>
 
-      <div class="build-notes about-stack">
-        <article>
-          <h3>The engine</h3>
-          <p>Python, numpy, and scipy. Forty-six parameter sets, one renderer, deterministic seeds, and a CLI that can render a preview or a two-hour bed.</p>
-        </article>
-        <article>
-          <h3>The render path</h3>
-          <p>Equal-power tail fold, per-stem RMS targets, speech-band tilt, non-integer LFO periods, and convolution reverb before the loop fold.</p>
-        </article>
-        <article>
-          <h3>The player</h3>
-          <p>Vanilla JavaScript and the Web Audio API. Two decks for scene crossfades, four buffer sources for stems, and one-shot Audio elements for stingers.</p>
-        </article>
-        <article>
-          <h3>The pipeline</h3>
-          <p>Tests, audio build, and deploy run in GitHub Actions. Cloudflare Pages serves the static site and caches the generated audio at the edge.</p>
-        </article>
-        <article>
-          <h3>The license</h3>
-          <p>Code is MIT. Rendered audio is CC0. The typeface is OFL. Nothing in the signal path can trigger a Content ID claim.</p>
-        </article>
-        <article>
-          <h3>The source</h3>
-          <p>The full engine, tests, build scripts, and site live in one public repository, so a published track can be rebuilt from its scene, seed, and length.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section" id="development">
-      <div class="section-head">
-        <h2>Follow along. Break things.</h2>
-        <p class="section-lede">
-          DeathSaves.rip is developed in the open. The commit history is the real
-          changelog; the issue tracker is where scenes, stingers, stem workflows,
-          and bugs get requested. If something is missing from your table, say so.
-        </p>
-      </div>
+      <dl class="build-facts">
+        <div>
+          <dt>The engine</dt>
+          <dd>Python, numpy, and scipy. Forty-six parameter sets, one renderer, deterministic seeds, and a CLI that can render a preview or a two-hour bed.</dd>
+        </div>
+        <div>
+          <dt>The render path</dt>
+          <dd>Equal-power tail fold, per-stem RMS targets, speech-band tilt, non-integer LFO periods, and convolution reverb before the loop fold.</dd>
+        </div>
+        <div>
+          <dt>The player</dt>
+          <dd>Vanilla JavaScript and the Web Audio API. Two decks for scene crossfades, four buffer sources for stems, one-shot audio for stingers, and a persistent corner player.</dd>
+        </div>
+        <div>
+          <dt>The toolkit</dt>
+          <dd>A static SRD snapshot from Open5e. No runtime API, no search terms sent anywhere, and one local file loaded at a time.</dd>
+        </div>
+        <div>
+          <dt>The pipeline</dt>
+          <dd>Tests, audio build, SRD snapshot, and site assembly run in GitHub Actions. Cloudflare Pages serves the static site; D1 stores only encrypted sync blobs.</dd>
+        </div>
+        <div>
+          <dt>The source</dt>
+          <dd>The full engine, tests, build scripts, and site live in one public repository, so a published track can be rebuilt from its scene, seed, and length.</dd>
+        </div>
+      </dl>
 
       <div class="follow-grid">
         <a class="follow-card" href="https://github.com/sbolen/deathsaves-music-engine">
@@ -430,286 +753,303 @@
       <ol class="changelog">
         <li>
           <time datetime="2026-12-06">2026-12-06</time>
-          <h3>Campaign hub</h3>
-          <p>A fourth page keeps the arc in one place: sessions in order, one
-          marked next, each with a scene, an optional encounter link, and notes.
-          The empty state seeds a five-session example. <strong>Start this
-          session</strong> sets the table scene and offers the encounter, and
-          the landing shows your campaign instead of the sample once one exists.
-          It lives in the browser and needs no account.</p>
+          <h3>About the whole suite</h3>
+          <p>The About page now covers the full site, not just the audio: the SRD
+          compendium, encounter builder, table runner, and campaign hub, plus the
+          no-accounts privacy model and the licenses. A one-screen index leads into
+          each part, the stem table gains proper row headers and keyboard scrolling,
+          and the changelog collapses after the newest entries. The shared footer now
+          stacks sooner, so the support button no longer pushes the page sideways at
+          mid widths.</p>
         </li>
         <li>
-          <time datetime="2026-12-06">2026-12-06</time>
-          <h3>Sync codes</h3>
-          <p>Carry a campaign to another device with a sixteen-character code.
-          The browser derives an AES-GCM key with PBKDF2, encrypts the campaign,
-          and stores only ciphertext under a hash of the code — no account, no
-          email, no plaintext on the server. The code is the only key: lose it
-          and the cloud copy cannot be read, and anyone with the code can open
-          and change the campaign. The sync panel says both plainly.</p>
-        </li>
+                  <time datetime="2026-12-06">2026-12-06</time>
+                  <h3>Campaign hub</h3>
+                  <p>A fourth page keeps the arc in one place: sessions in order, one
+                  marked next, each with a scene, an optional encounter link, and notes.
+                  The empty state seeds a five-session example. <strong>Start this
+                  session</strong> sets the table scene and offers the encounter, and
+                  the landing shows your campaign instead of the sample once one exists.
+                  It lives in the browser and needs no account.</p>
+                </li>
         <li>
-          <time datetime="2026-12-06">2026-12-06</time>
-          <h3>A live workbench on the home page</h3>
-          <p>The hero is now a working demo. Search fifteen SRD monsters, add
-          them to the roster, and watch the 2014 XP budget move as the fight
-          changes. Pick one of four scenes and hear it, then hand the roster to
-          the Encounter Builder with <strong>Run this encounter</strong>. The
-          demo uses its own audio so the persistent player does not sit on top
-          of it, and the panels still read as a static summary without
-          JavaScript.</p>
-        </li>
+                  <time datetime="2026-12-06">2026-12-06</time>
+                  <h3>Sync codes</h3>
+                  <p>Carry a campaign to another device with a sixteen-character code.
+                  The browser derives an AES-GCM key with PBKDF2, encrypts the campaign,
+                  and stores only ciphertext under a hash of the code — no account, no
+                  email, no plaintext on the server. The code is the only key: lose it
+                  and the cloud copy cannot be read, and anyone with the code can open
+                  and change the campaign. The sync panel says both plainly.</p>
+                </li>
         <li>
-          <time datetime="2026-12-06">2026-12-06</time>
-          <h3>New home page, sound hub, and a player that follows you</h3>
-          <p>The root is now a landing page: the workbench, the handoff between
-          tools, the campaign thread, the sound, and the receipts. The audio hub
-          moved to <code>/sound</code>. The header is Sound, Toolkit, Campaign,
-          About with a persistent Play control. The mini player now runs on
-          every page except the sound hub and keeps the active scene, stem
-          levels, volume, and last tool in this browser, restoring the scene
-          paused on a new visit. A colophon documents the type, palette, and
-          licensing.</p>
-        </li>
+                  <time datetime="2026-12-06">2026-12-06</time>
+                  <h3>A live workbench on the home page</h3>
+                  <p>The hero is now a working demo. Search fifteen SRD monsters, add
+                  them to the roster, and watch the 2014 XP budget move as the fight
+                  changes. Pick one of four scenes and hear it, then hand the roster to
+                  the Encounter Builder with <strong>Run this encounter</strong>. The
+                  demo uses its own audio so the persistent player does not sit on top
+                  of it, and the panels still read as a static summary without
+                  JavaScript.</p>
+                </li>
         <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>Table Runner</h3>
-          <p>A third Toolkit page runs the encounter you built. It rolls
-          initiative with a Dexterity tiebreak, tracks current and temporary HP
-          with quick damage/heal controls, toggles the 15 standard conditions
-          (respecting condition immunities), and follows the round and current
-          turn. Legendary creatures get a 3/round action tracker and a
-          lair-action reminder that reset on a new round. The stinger library is
-          wired to hotkeys <kbd>1</kbd>–<kbd>0</kbd>, <kbd>L</kbd>, and
-          <kbd>B</kbd>, and layers over the scene in the corner player. The
-          tracker persists per encounter in the browser and prints as a clean
-          initiative/HP sheet. The Encounter Builder now has a
-          <strong>Run this encounter</strong> link.</p>
-        </li>
+                  <time datetime="2026-12-06">2026-12-06</time>
+                  <h3>New home page, sound hub, and a player that follows you</h3>
+                  <p>The root is now a landing page: the workbench, the handoff between
+                  tools, the campaign thread, the sound, and the receipts. The audio hub
+                  moved to <code>/sound</code>. The header is Sound, Toolkit, Campaign,
+                  About with a persistent Play control. The mini player now runs on
+                  every page except the sound hub and keeps the active scene, stem
+                  levels, volume, and last tool in this browser, restoring the scene
+                  paused on a new visit. A colophon documents the type, palette, and
+                  licensing.</p>
+                </li>
         <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>Two-hub navigation &amp; persistent mini player</h3>
-          <p>The header now has two hubs — Audio and Toolkit — with a second row
-          for each hub's pages: Scenes, Stems, and Stingers under Audio;
-          Compendium and Encounter Builder under Toolkit. The header, footer, and
-          theme bar are shared partials inlined at build time, so the four pages
-          cannot drift apart. A mini player on the Compendium and Encounter
-          Builder keeps a scene playing as you move between them, remembers its
-          place in the tab, and previews suggested scenes and stingers in place.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>OpenColor palette pass</h3>
-          <p>Moved the whole site onto the OpenColor palette. The default theme
-          is now orange-6 with a yellow-5 highlight; the encounter difficulty
-          scale uses teal for low/easy, yellow for moderate/medium, orange for
-          high/hard, red for deadly, and gray for trivial. Dark mode uses the
-          lighter shades and light mode uses contrast-checked shade-9 variants.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>Sources &amp; Licenses block</h3>
-          <p>Every page that uses SRD content now ends with the same Sources
-          &amp; Licenses block: the full CC-BY-4.0 attribution cards, license
-          links, and publisher for each source. A shared script renders the
-          cards from the data manifest, so the toolkit and encounter builder
-          stay in sync.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>Encounter builder</h3>
-          <p>A second table tool turns the compendium into a fight. Set the
-          party size and level, add monsters, and check the 2024 XP budget
-          (Low / Moderate / High) or the 2014 thresholds (Easy / Medium / Hard /
-          Deadly) with the monster-count multiplier. It includes a quantity
-          roster, printable statblocks, shareable URLs, and a scene/stinger
-          suggestion weighted by the encounter's monster XP.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>SRD toolkit from Open5e</h3>
-          <p>A new static compendium covers the 5.2 (2024) and 5.1 (2014)
-          System Reference Documents: monsters, spells, magic items, equipment,
-          rules, conditions, classes, species, backgrounds, and feats. It has
-          type and source filters, deep links, statblocks, and a scene/stinger
-          suggestion on every monster, spell, and condition. The snapshot is
-          built from Open5e at deploy time; the browser never calls the API.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-05">2026-12-05</time>
-          <h3>Uncut Sans body type</h3>
-          <p>Switched body and UI copy to the self-hosted Uncut Sans variable
-          face, backed by a regular italic. Serif headings and the wordmark
-          still use Sorts Mill Goudy. Section ledes are now 1.2× the standard
-          paragraph, giving each section introduction a little more presence.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Twenty-nine new stingers</h3>
-          <p>Added ambush, trap, stealth, treasure, lock, puzzle, social, magic,
-          villain, death, and table-moment stingers, bringing the library to
-          forty-nine. The site now groups them into eight filterable categories:
-          Dice &amp; Checks, Combat, Exploration, Social, Magic, Villain &amp;
-          Boss, Death &amp; Recovery, and Inspiration &amp; Table.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Settlements scene batch</h3>
-          <p>Added eight settlement scenes — village, forge hall, elven grove,
-          manor, monastery, mine, sewers, and battlefield aftermath — each with
-          its own pulse voice, from forge hammers and cloistered chant to water
-          drips and crows. A Settlements filter joins the browser, raising the
-          library to forty-six scenes.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Material Plane expansion</h3>
-          <p>Added the first Material Plane batch — marketplace, temple, forest,
-          open sea, ruins, and mountain pass — with new bustle, ritual, woodland,
-          sea, and mountain rhythm voices. A Material Plane roadmap now tracks
-          the remaining locations and their sonic palettes.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Shadowfell &amp; scene categories</h3>
-          <p>Added a Shadowfell scene of hollow bells, whispers, and distant
-          ravens, with its own shadow figure voice. The player now groups scenes
-          into filterable categories — Material Plane, Inner Planes, Astral
-          &amp; Echoes, Outer Planes, and Encounters.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Seventeen Outer Planes</h3>
-          <p>Added the Great Wheel: the Abyss, Acheron, Arborea, Arcadia, the
-          Beastlands, Bytopia, Carceri, Elysium, Gehenna, Hades, Limbo, Mechanus,
-          Mount Celestia, the Nine Hells, the Outlands, Pandemonium, and Ysgard.
-          Each scene carries an alignment and follows it musically — lawful
-          planes march and tick, chaotic planes shift and howl, and the upper
-          planes sing.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Eberron &amp; the Elemental Planes</h3>
-          <p>Added Eberron's detuned synthwave, hammered anvils, and venting
-          steam, plus the four Elemental Planes — Air, Earth, Fire, and Water —
-          each with its own weather. New stone, ember, drop, iron, and bone
-          figure voices joined the stem library.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>8-hour 4K video pipeline</h3>
-          <p>Added a reproducible Astral Sea 4K pipeline: long-form FLAC render,
-          seamless visual loop, watermark, mux and finalize scripts, and
-          verification, with YouTube upload notes in <code>8-HOUR-VIDEO.md</code>.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Wildspace 4K variant</h3>
-          <p>Extended the 8-hour pipeline with a Wildspace palette and scene
-          option. The new palette swaps the Astral Sea's color ramp for greens,
-          blue-greens, and gold while keeping the same geometry and motion, and
-          the audio renderer can now target any scene.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Ko-fi support button</h3>
-          <p>Added a themed Ko-fi button to the footer that follows the active
-          alignment color and color mode, with a plain link fallback if the
-          widget cannot load.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>YouTube link</h3>
-          <p>The footer now links @DeathSavesRIP, where the 8-hour ambient mixes
-          live, using the Simple Icons YouTube mark tinted with the active
-          alignment color.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>d20 favicon</h3>
-          <p>The browser icon now uses the same d20 mark as the wordmark, in the
-          default accent color.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Party wipe is now TPK</h3>
-          <p>Renamed the party-wipe stinger to TPK, the preferred acronym for a
-          total party kill. The manifest key and file follow the label.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Spell &amp; inspiration stingers</h3>
-          <p>Added casting spell, counterspell, area of effect, heroic inspiration,
-          and divine inspiration, bringing the library to twenty. The spell pair
-          uses a new band-swept whoosh voice, forward for casting and reversed
-          for counterspell.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-03">2026-12-03</time>
-          <h3>Fade-out tails</h3>
-          <p>Every stinger now ends with a 0.6 s raised-cosine fade after the
-          reverb, so one-shots stop ringing gently instead of being trimmed
-          mid-tail when layered over a scene. The fade is applied centrally, so
-          future stingers inherit it.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-02">2026-12-02</time>
-          <h3>Light mode &amp; d20 mark</h3>
-          <p>Added a sun/moon color-mode toggle that follows the active alignment
-          palette. Light mode uses an OpenColor gray background with darker
-          accessible accents; the new d20 logo takes the alignment color and now
-          leads the wordmark.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-02">2026-12-02</time>
-          <h3>Alignment themes</h3>
-          <p>Added a theme selector under the navigation with ten OpenColor
-          palettes: Default plus the nine alignments. The choice
-          recolors type, buttons, graph lines, and the EQ meter, and is
-          remembered on the device. Every palette clears WCAG 2.2 AA contrast
-          on the dark background.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-02">2026-12-02</time>
-          <h3>About page &amp; development notes</h3>
-          <p>Added a permanent About page with the scene, stem, and stinger guides, the build story, and this changelog. The header now separates About from the player sections.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-02">2026-12-02</time>
-          <h3>Type and stinger polish</h3>
-          <p>Switched the serif to a self-hosted Sorts Mill Goudy. Added hit, miss, and saving throw stingers, bringing the library to fifteen.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-02">2026-12-02</time>
-          <h3>EQ meter in the player bar</h3>
-          <p>A canvas spectrum meter now taps the master output, so it follows scenes, stems, and stingers. It idles to a dim rest state and respects reduced motion.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-01">2026-12-01</time>
-          <h3>Feywild scene</h3>
-          <p>Added a whole-tone crystal-chime scene with a slow breath pulse and a filter-sweep transition for crossing the veil.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-01">2026-12-01</time>
-          <h3>Scene crossfades</h3>
-          <p>Two streaming decks now crossfade with equal-power curves. Scene metadata chooses a short filtered fade for danger or a longer, softer one for calmer shifts.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-01">2026-12-01</time>
-          <h3>Wildspace &amp; Astral Sea</h3>
-          <p>Added slow string swells and interlocking organ arpeggios. Both are still four-stem scenes; the historical <code>bells</code> stem holds the figures.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-01">2026-12-01</time>
-          <h3>More table mechanics</h3>
-          <p>Added perception check and roll-for-initiative stingers, then reworked combat into a darker, drum-driven scene with two fixed chimes.</p>
-        </li>
-        <li>
-          <time datetime="2026-12-01">2026-12-01</time>
-          <h3>Launch</h3>
-          <p>Initial procedural engine, four-stem export, stinger library, split MIT/CC0 licensing, and the static player on Cloudflare Pages.</p>
-        </li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>Table Runner</h3>
+                  <p>A third Toolkit page runs the encounter you built. It rolls
+                  initiative with a Dexterity tiebreak, tracks current and temporary HP
+                  with quick damage/heal controls, toggles the 15 standard conditions
+                  (respecting condition immunities), and follows the round and current
+                  turn. Legendary creatures get a 3/round action tracker and a
+                  lair-action reminder that reset on a new round. The stinger library is
+                  wired to hotkeys <kbd>1</kbd>–<kbd>0</kbd>, <kbd>L</kbd>, and
+                  <kbd>B</kbd>, and layers over the scene in the corner player. The
+                  tracker persists per encounter in the browser and prints as a clean
+                  initiative/HP sheet. The Encounter Builder now has a
+                  <strong>Run this encounter</strong> link.</p>
+                </li>
       </ol>
+
+      <details class="about-details changelog-more">
+        <summary>Show 30 earlier entries</summary>
+        <ol class="changelog">
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>Two-hub navigation &amp; persistent mini player</h3>
+                  <p>The header now has two hubs — Audio and Toolkit — with a second row
+                  for each hub's pages: Scenes, Stems, and Stingers under Audio;
+                  Compendium and Encounter Builder under Toolkit. The header, footer, and
+                  theme bar are shared partials inlined at build time, so the four pages
+                  cannot drift apart. A mini player on the Compendium and Encounter
+                  Builder keeps a scene playing as you move between them, remembers its
+                  place in the tab, and previews suggested scenes and stingers in place.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>OpenColor palette pass</h3>
+                  <p>Moved the whole site onto the OpenColor palette. The default theme
+                  is now orange-6 with a yellow-5 highlight; the encounter difficulty
+                  scale uses teal for low/easy, yellow for moderate/medium, orange for
+                  high/hard, red for deadly, and gray for trivial. Dark mode uses the
+                  lighter shades and light mode uses contrast-checked shade-9 variants.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>Sources &amp; Licenses block</h3>
+                  <p>Every page that uses SRD content now ends with the same Sources
+                  &amp; Licenses block: the full CC-BY-4.0 attribution cards, license
+                  links, and publisher for each source. A shared script renders the
+                  cards from the data manifest, so the toolkit and encounter builder
+                  stay in sync.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>Encounter builder</h3>
+                  <p>A second table tool turns the compendium into a fight. Set the
+                  party size and level, add monsters, and check the 2024 XP budget
+                  (Low / Moderate / High) or the 2014 thresholds (Easy / Medium / Hard /
+                  Deadly) with the monster-count multiplier. It includes a quantity
+                  roster, printable statblocks, shareable URLs, and a scene/stinger
+                  suggestion weighted by the encounter's monster XP.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>SRD toolkit from Open5e</h3>
+                  <p>A new static compendium covers the 5.2 (2024) and 5.1 (2014)
+                  System Reference Documents: monsters, spells, magic items, equipment,
+                  rules, conditions, classes, species, backgrounds, and feats. It has
+                  type and source filters, deep links, statblocks, and a scene/stinger
+                  suggestion on every monster, spell, and condition. The snapshot is
+                  built from Open5e at deploy time; the browser never calls the API.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-05">2026-12-05</time>
+                  <h3>Uncut Sans body type</h3>
+                  <p>Switched body and UI copy to the self-hosted Uncut Sans variable
+                  face, backed by a regular italic. Serif headings and the wordmark
+                  still use Sorts Mill Goudy. Section ledes are now 1.2× the standard
+                  paragraph, giving each section introduction a little more presence.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Twenty-nine new stingers</h3>
+                  <p>Added ambush, trap, stealth, treasure, lock, puzzle, social, magic,
+                  villain, death, and table-moment stingers, bringing the library to
+                  forty-nine. The site now groups them into eight filterable categories:
+                  Dice &amp; Checks, Combat, Exploration, Social, Magic, Villain &amp;
+                  Boss, Death &amp; Recovery, and Inspiration &amp; Table.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Settlements scene batch</h3>
+                  <p>Added eight settlement scenes — village, forge hall, elven grove,
+                  manor, monastery, mine, sewers, and battlefield aftermath — each with
+                  its own pulse voice, from forge hammers and cloistered chant to water
+                  drips and crows. A Settlements filter joins the browser, raising the
+                  library to forty-six scenes.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Material Plane expansion</h3>
+                  <p>Added the first Material Plane batch — marketplace, temple, forest,
+                  open sea, ruins, and mountain pass — with new bustle, ritual, woodland,
+                  sea, and mountain rhythm voices. A Material Plane roadmap now tracks
+                  the remaining locations and their sonic palettes.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Shadowfell &amp; scene categories</h3>
+                  <p>Added a Shadowfell scene of hollow bells, whispers, and distant
+                  ravens, with its own shadow figure voice. The player now groups scenes
+                  into filterable categories — Material Plane, Inner Planes, Astral
+                  &amp; Echoes, Outer Planes, and Encounters.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Seventeen Outer Planes</h3>
+                  <p>Added the Great Wheel: the Abyss, Acheron, Arborea, Arcadia, the
+                  Beastlands, Bytopia, Carceri, Elysium, Gehenna, Hades, Limbo, Mechanus,
+                  Mount Celestia, the Nine Hells, the Outlands, Pandemonium, and Ysgard.
+                  Each scene carries an alignment and follows it musically — lawful
+                  planes march and tick, chaotic planes shift and howl, and the upper
+                  planes sing.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Eberron &amp; the Elemental Planes</h3>
+                  <p>Added Eberron's detuned synthwave, hammered anvils, and venting
+                  steam, plus the four Elemental Planes — Air, Earth, Fire, and Water —
+                  each with its own weather. New stone, ember, drop, iron, and bone
+                  figure voices joined the stem library.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>8-hour 4K video pipeline</h3>
+                  <p>Added a reproducible Astral Sea 4K pipeline: long-form FLAC render,
+                  seamless visual loop, watermark, mux and finalize scripts, and
+                  verification, with YouTube upload notes in <code>8-HOUR-VIDEO.md</code>.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Wildspace 4K variant</h3>
+                  <p>Extended the 8-hour pipeline with a Wildspace palette and scene
+                  option. The new palette swaps the Astral Sea's color ramp for greens,
+                  blue-greens, and gold while keeping the same geometry and motion, and
+                  the audio renderer can now target any scene.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Ko-fi support button</h3>
+                  <p>Added a themed Ko-fi button to the footer that follows the active
+                  alignment color and color mode, with a plain link fallback if the
+                  widget cannot load.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>YouTube link</h3>
+                  <p>The footer now links @DeathSavesRIP, where the 8-hour ambient mixes
+                  live, using the Simple Icons YouTube mark tinted with the active
+                  alignment color.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>d20 favicon</h3>
+                  <p>The browser icon now uses the same d20 mark as the wordmark, in the
+                  default accent color.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Party wipe is now TPK</h3>
+                  <p>Renamed the party-wipe stinger to TPK, the preferred acronym for a
+                  total party kill. The manifest key and file follow the label.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Spell &amp; inspiration stingers</h3>
+                  <p>Added casting spell, counterspell, area of effect, heroic inspiration,
+                  and divine inspiration, bringing the library to twenty. The spell pair
+                  uses a new band-swept whoosh voice, forward for casting and reversed
+                  for counterspell.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-03">2026-12-03</time>
+                  <h3>Fade-out tails</h3>
+                  <p>Every stinger now ends with a 0.6 s raised-cosine fade after the
+                  reverb, so one-shots stop ringing gently instead of being trimmed
+                  mid-tail when layered over a scene. The fade is applied centrally, so
+                  future stingers inherit it.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-02">2026-12-02</time>
+                  <h3>Light mode &amp; d20 mark</h3>
+                  <p>Added a sun/moon color-mode toggle that follows the active alignment
+                  palette. Light mode uses an OpenColor gray background with darker
+                  accessible accents; the new d20 logo takes the alignment color and now
+                  leads the wordmark.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-02">2026-12-02</time>
+                  <h3>Alignment themes</h3>
+                  <p>Added a theme selector under the navigation with ten OpenColor
+                  palettes: Default plus the nine alignments. The choice
+                  recolors type, buttons, graph lines, and the EQ meter, and is
+                  remembered on the device. Every palette clears WCAG 2.2 AA contrast
+                  on the dark background.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-02">2026-12-02</time>
+                  <h3>About page &amp; development notes</h3>
+                  <p>Added a permanent About page with the scene, stem, and stinger guides, the build story, and this changelog. The header now separates About from the player sections.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-02">2026-12-02</time>
+                  <h3>Type and stinger polish</h3>
+                  <p>Switched the serif to a self-hosted Sorts Mill Goudy. Added hit, miss, and saving throw stingers, bringing the library to fifteen.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-02">2026-12-02</time>
+                  <h3>EQ meter in the player bar</h3>
+                  <p>A canvas spectrum meter now taps the master output, so it follows scenes, stems, and stingers. It idles to a dim rest state and respects reduced motion.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-01">2026-12-01</time>
+                  <h3>Feywild scene</h3>
+                  <p>Added a whole-tone crystal-chime scene with a slow breath pulse and a filter-sweep transition for crossing the veil.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-01">2026-12-01</time>
+                  <h3>Scene crossfades</h3>
+                  <p>Two streaming decks now crossfade with equal-power curves. Scene metadata chooses a short filtered fade for danger or a longer, softer one for calmer shifts.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-01">2026-12-01</time>
+                  <h3>Wildspace &amp; Astral Sea</h3>
+                  <p>Added slow string swells and interlocking organ arpeggios. Both are still four-stem scenes; the historical <code>bells</code> stem holds the figures.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-01">2026-12-01</time>
+                  <h3>More table mechanics</h3>
+                  <p>Added perception check and roll-for-initiative stingers, then reworked combat into a darker, drum-driven scene with two fixed chimes.</p>
+                </li>
+        <li>
+                  <time datetime="2026-12-01">2026-12-01</time>
+                  <h3>Launch</h3>
+                  <p>Initial procedural engine, four-stem export, stinger library, split MIT/CC0 licensing, and the static player on Cloudflare Pages.</p>
+                </li>
+        </ol>
+      </details>
     </section>
   </main>
 

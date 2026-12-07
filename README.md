@@ -400,7 +400,8 @@ and reads `site/audio/manifest.json`. It has:
   (`deathsaves.table.v1` in localStorage);
 - a table runner (`runner.html`) with initiative, HP and temporary HP,
   conditions, round tracking, boss-action reminders, and stinger hotkeys;
-- an About page (`about.html`) with guides to scenes, stems, and stingers, the
+- an About page (`about.html`) with the full suite, a one-screen index, guides
+  to the sound and toolkit, the campaign and privacy model, the licenses, the
   build story, and a running changelog;
 - the constraint and licensing story, because that is the differentiator.
 
