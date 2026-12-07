@@ -219,7 +219,7 @@ The brief says "integration", so the blog should feel like another room in the s
 **Post: built for reading.**
 
 - Header: breadcrumb, mono kicker, serif h1, dek, byline/date, a strong hairline.
-- Body: Sorts Mill Goudy for prose at ~1.18–1.25rem with ~1.65 line-height and a 64–68ch measure; Uncut Sans for captions, labels, and UI; mono for code and data. The site already uses the serif for headings and the sans for body, so a serif reading body is the one intentional register shift, and it is the right one.
+- Body: Uncut Sans for prose at ~1.125rem with ~1.65 line-height and a 64–68ch measure; Sorts Mill Goudy for the headline and subheads; mono for code and data. The site already pairs serif display with sans body, so the post keeps that system instead of introducing a second reading register.
 - Code blocks use the existing `--code-bg` / `--code-text`; tables and callouts reuse the about-page patterns rather than inventing a second component language.
 - End matter: a rule, a short author line, prev/next, and a **scene chip** when the post names a scene in frontmatter. Pressing it starts that scene in the mini player. This is the blog's signature tie to the product: the post's mood is playable, with no signup and no interruption.
 - No reading-progress gimmick unless it earns its keep; Read mode rewards restraint. A thin progress rule in the accent is acceptable; scroll-jacking, parallax, and animated headings are not.
@@ -336,7 +336,7 @@ Still open, with defaults if nothing changes:
 
 ## Recommendation
 
-Build it. Astro is the right tool for a Markdown archive that must stay static, fast, and independent of the Python engine. Start with Tier 1: one Astro project under `blog/`, shared chrome via the existing partials, root-absolute player paths, a ledger-style index, a serif reading surface, RSS, and the same `dist/` deploy. Add audio continuity across the boundary only after the first posts prove the blog is somewhere readers spend time.
+Build it. Astro is the right tool for a Markdown archive that must stay static, fast, and independent of the Python engine. Start with Tier 1: one Astro project under `blog/`, shared chrome via the existing partials, root-absolute player paths, a ledger-style index, a sans reading surface with serif headings, RSS, and the same `dist/` deploy. Add audio continuity across the boundary only after the first posts prove the blog is somewhere readers spend time.
 
 ## Phase 0 result (2026-12-07)
 
@@ -389,7 +389,7 @@ Complete on `feat/blog` (Read mode, refinement of the incumbent world).
 
 - Removed the kicker/eyebrow labels above headings on the index, category pages, and posts. Metadata now sits below the heading, with dates and reading time in mono (measurement) and categories in the site's tracked sans (label).
 - End matter: a scene chip that starts the post's scene in the shared mini player (anchor upgraded by `src/scripts/scene-chip.ts`, so it works without JS) and older/newer navigation. The byline and license reference stay above the prose and in the shared footer.
-- Type: 68ch reading measure, serif body at 1.19rem/1.65, balanced headings, pretty deks, styled tables and code inherited from the site's tokens.
+- Type: 68ch reading measure, sans body at 1.125rem/1.65 with serif subheads, balanced headings, pretty deks, styled tables and code inherited from the site's tokens.
 - Browser surfaces themed: selection uses the accent, the caret is accent-colored, and blog links get a visible accent focus ring. The one transition respects `prefers-reduced-motion`.
 - Theming verified by computing contrast for every text role across all ten palettes in both modes; every sampled role stays above 4.5:1 (lowest 9.47 for muted text). Lighthouse on the index and a post: 100 accessibility, 100 best practices, 100 SEO. The Impeccable detector returns no findings.
 - Responsive checked at 1440, 768, and 390. The ledger date takes its own row and the older/newer pair stacks below 720.

@@ -196,8 +196,8 @@
 
 .blog-prose {
   margin-top: 32px;
-  font-family: var(--serif);
-  font-size: 1.19rem;
+  font-family: var(--sans);
+  font-size: 1.125rem;
   line-height: 1.65;
   caret-color: var(--accent);
 }
@@ -208,6 +208,7 @@
 
 .blog-prose h2 {
   margin-top: 1.9em;
+  font-family: var(--serif);
   font-size: 1.55rem;
   font-weight: 400;
   line-height: 1.2;
@@ -216,6 +217,7 @@
 
 .blog-prose h3 {
   margin-top: 1.6em;
+  font-family: var(--serif);
   font-size: 1.25rem;
   font-weight: 400;
   line-height: 1.3;
