@@ -1189,7 +1189,10 @@ design/hosting notes, and the parent product/proof docs all moved to 66.
 
 **Verified.** `.venv/bin/python -m unittest discover -v`: 36 tests, OK, including
 `test_encounter_batch_is_tight_fast_and_heavy` and all six in the loop-safe
-render list. The site audio render, browser playback, and branch commit follow.
+render list. The full site render produced 66 scenes and 49 stingers; the six
+new mixes were previewed in the browser and the WebKit smoke suite passed 41/41.
 
-**Deploy hold.** Work is on `feat/encounter-scenes`; `main` remains at the last
-published site. Merging the branch is the deploy.
+**Deployed.** `feat/encounter-scenes` merged to `main` in `4bad873`; Pages run
+`47930918662` succeeded. The live manifest reports 66 scenes (22 material, 11
+settlement, 4 inner, 4 astral, 17 outer, 8 encounter) and every new audio file
+returns 200. Production smoke: 41/41.
