@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import Ledger from '../../components/Ledger.astro';
+import {
+  CATEGORY_BLURBS,
+  CATEGORY_ORDER,
+  categorySlug,
+  getPosts,
+  type Category,
+} from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  const present = new Set(posts.map((post) => post.data.category));
+  return CATEGORY_ORDER.filter((category) => present.has(category)).map((category) => ({
+    params: { category: categorySlug(category) },
+    props: { category },
+  }));
+}
+
+interface Props {
+  category: Category;
+}
+
+const { category } = Astro.props;
+const posts = (await getPosts()).filter((post) => post.data.category === category);
+---
+<Base
+  title={`${category} — Blog`}
+  description={`${CATEGORY_BLURBS[category]} Posts filed under ${category} on the DeathSaves.rip blog.`}
+  currentCategory={category}
+>
+  <div class="blog-shell">
+    <header class="blog-masthead">
+      <p class="blog-kicker">Category</p>
+      <h1>{category}</h1>
+      <p class="blog-dek">{CATEGORY_BLURBS[category]}</p>
+    </header>
+
+    <div class="blog-ledger">
+      <Ledger posts={posts} />
+    </div>
+  </div>
+</Base>

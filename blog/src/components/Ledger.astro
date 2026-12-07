@@ -1,0 +1,56 @@
+---
+import type { Post } from '../lib/posts';
+import { categorySlug, formatDate, readingMinutes } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const [lead, ...rest] = posts;
+---
+{
+  lead && (
+    <article class="blog-lead">
+      <p class="blog-kicker">
+        <time datetime={lead.data.pubDate.toISOString()}>
+          {formatDate(lead.data.pubDate)}
+        </time>
+        <span aria-hidden="true">·</span>
+        <a class="blog-cat-link" href={`${BASE}/category/${categorySlug(lead.data.category)}/`}>
+          {lead.data.category}
+        </a>
+        <span aria-hidden="true">·</span>
+        <span>{readingMinutes(lead.body)} min</span>
+      </p>
+      <h2 class="blog-lead-title">
+        <a class="blog-title-link" href={`${BASE}/${lead.id}/`}>{lead.data.title}</a>
+      </h2>
+      <p class="blog-dek">{lead.data.description}</p>
+    </article>
+  )
+}
+
+{
+  rest.length > 0 && (
+    <ul class="blog-rows">
+      {rest.map((post) => (
+        <li class="blog-row">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          <div>
+            <a class="blog-row-title" href={`${BASE}/${post.id}/`}>{post.data.title}</a>
+            <p class="blog-row-dek">{post.data.description}</p>
+          </div>
+          <span class="blog-row-cat">
+            <a class="blog-cat-link" href={`${BASE}/category/${categorySlug(post.data.category)}/`}>
+              {post.data.category}
+            </a>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}

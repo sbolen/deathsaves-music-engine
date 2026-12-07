@@ -21,6 +21,18 @@
   color: var(--muted);
 }
 
+.blog-cat-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.blog-cat-link:hover,
+.blog-cat-link:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
 .blog-masthead {
   padding-bottom: 28px;
 }

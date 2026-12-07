@@ -1,18 +1,22 @@
 ---
 import '../styles/blog.css';
 import { renderFooter, renderHeader } from '../chrome';
+import { categorySlug, getPosts, presentCategories } from '../lib/posts';
 
 interface Props {
   title: string;
   description?: string;
   /** Marks "All posts" in the blog section row. */
   isIndex?: boolean;
+  /** Marks the current category in the blog section row. */
+  currentCategory?: string;
 }
 
 const {
   title,
   description = 'Notes from the DeathSaves.rip engine: devlog, craft, releases, and table reports.',
   isIndex = false,
+  currentCategory,
 } = Astro.props;
 
 // BASE_URL is '/blog' (or '/blog/' with some Astro versions); normalise once.
@@ -21,24 +25,41 @@ const site = Astro.site ?? new URL('https://deathsaves.rip');
 const canonical = new URL(Astro.url.pathname, site);
 const pageTitle = title === 'Blog' ? 'Blog · DeathSaves.rip' : `${title} · DeathSaves.rip`;
 
+// The row is generated from published posts, in editorial order, so a category
+// appears only once something is filed under it.
+const categories = presentCategories(await getPosts());
+const sectionLinks = [
+  `<a class="section-nav-link" href="${BASE}/"${isIndex ? ' aria-current="page"' : ''}>All posts</a>`,
+  ...categories.map(
+    (category) =>
+      `<a class="section-nav-link" href="${BASE}/category/${categorySlug(category)}/"${
+        currentCategory === category ? ' aria-current="page"' : ''
+      }>${category}</a>`,
+  ),
+  `<a class="section-nav-link" href="${BASE}/rss.xml">RSS</a>`,
+];
 const sectionNav = `<nav class="section-nav" aria-label="Blog sections" data-section="blog">
-  <a class="section-nav-link" href="${BASE}/"${isIndex ? ' aria-current="page"' : ''}>All posts</a>
-  <a class="section-nav-link" href="${BASE}/rss.xml">RSS</a>
+  ${sectionLinks.join('\n  ')}
 </nav>`;
 
 const header = renderHeader('blog', sectionNav);
 const footer = renderFooter('blog');
 
+// Astro serves publicDir under `base` during `astro dev`, but the deployed site
+// serves these shared files from the domain root. Prefix them in dev only.
+const ASSET_BASE = import.meta.env.DEV ? BASE : '';
+const FAVICON = `${ASSET_BASE}/favicon.svg`;
+
 // The shared scripts carry cache-busting versions on the site pages. Keep them
 // in step until the blog build owns a single version constant.
-const THEME_JS = '/theme.js?v=2026-12-05a';
-const STYLES_CSS = '/styles.css?v=2026-12-09a';
-const PLAYER_CSS = '/mini-player.css?v=2026-12-08a';
-const NAV_JS = '/nav.js?v=2026-12-06b';
-const TABLE_STATE_JS = '/table-state.js?v=2026-12-07b';
-const PLAYER_JS = '/mini-player.js?v=2026-12-07b';
-const SITE_PLAY_JS = '/site-play.js?v=2026-12-07b';
-const SUPPORT_JS = '/support.js?v=2026-12-08a';
+const THEME_JS = `${ASSET_BASE}/theme.js?v=2026-12-05a`;
+const STYLES_CSS = `${ASSET_BASE}/styles.css?v=2026-12-09a`;
+const PLAYER_CSS = `${ASSET_BASE}/mini-player.css?v=2026-12-08a`;
+const NAV_JS = `${ASSET_BASE}/nav.js?v=2026-12-06b`;
+const TABLE_STATE_JS = `${ASSET_BASE}/table-state.js?v=2026-12-07b`;
+const PLAYER_JS = `${ASSET_BASE}/mini-player.js?v=2026-12-07b`;
+const SITE_PLAY_JS = `${ASSET_BASE}/site-play.js?v=2026-12-07b`;
+const SUPPORT_JS = `${ASSET_BASE}/support.js?v=2026-12-08a`;
 ---
 <!doctype html>
 <html lang="en">
@@ -48,7 +69,7 @@ const SUPPORT_JS = '/support.js?v=2026-12-08a';
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={FAVICON} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="DeathSaves.rip blog" href={`${BASE}/rss.xml`} />
     <!-- Not deferred: a saved theme must apply before first paint. -->
     <script is:inline src={THEME_JS}></script>

@@ -1,12 +1,10 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { getCollection } from 'astro:content';
+import { getPosts } from '../lib/posts';
 
 export async function GET(context: APIContext) {
   const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-  );
+  const posts = await getPosts({ includeDrafts: false });
 
   return rss({
     title: 'DeathSaves.rip — Blog',

@@ -369,4 +369,19 @@ Complete on `feat/blog`.
 
 Still deferred to Phase 4: `page-nav.js` does not know blog routes, so audio stops at the boundary by design.
 
+## Phase 2 result (2026-12-07)
+
+Complete on `feat/blog`.
+
+- `blog/src/lib/posts.ts` owns the draft filter (drafts included in dev, excluded in production), UTC date formatting, reading time, category order, and slugs. Index, post, category, and RSS all use it.
+- Category routes at `/blog/category/<slug>/` are generated only for categories with a published post. The section row is built from the same list, so nothing is hard-coded in the layout.
+- The ledger was extracted to `components/Ledger.astro` and is shared by the index and category pages; category labels are links.
+- Three posts exist: `a-new-room` (Devlog, published), `why-the-loop-has-no-seam` (Craft, published), and `draft-release-note` (Releases, draft). Production builds two posts and two category pages; the draft route, its category, and its RSS entry are absent. Dev shows all three and the Releases category.
+- `npm run new -- "Title" --category Craft [--scene] [--date] [--publish]` scaffolds a draft with schema-valid frontmatter and refuses to overwrite an existing slug.
+- Dev parity: `predev` copies the shared chrome, fonts, and images into gitignored `.dev-public/`, and `publicDir` switches on the CLI command. Astro serves public files under `base` in dev, so the layout prefixes them with `/blog` in development only. Audio is not copied; use the merged `dist/` for player checks.
+- Verified: production asset URLs stay root-absolute, `/blog/rss.xml` parses with two items, `astro check` is clean, and 56/56 browser checks pass on WebKit and Firefox.
+
+Editorial note: the three posts are scaffolding. Review or replace them before merge.
+
+
 

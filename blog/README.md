@@ -17,17 +17,28 @@ make dist               # audio + SRD + assembled pages (does not build the blog
 Inside `blog/`:
 
 ```bash
-npm run dev             # dev server
+npm run dev             # dev server with shared chrome styling
 npm run build           # static output to blog/dist
 npm run check           # astro check (types + content schema)
+npm run new -- "Post title" --category Craft
 ```
 
-### Dev-server caveat
+`npm run new` writes a draft with schema-valid frontmatter. Flags: `--category`
+(Devlog · Craft · Releases · Table, default Devlog), `--scene`, `--date`, and
+`--publish` to set `draft: false`.
 
-`/styles.css`, `/fonts`, and the theme scripts live in the site root, outside the
-Astro project. `npm run dev` therefore renders the blog without the shared
-chrome styling. Use `make blog && make html` and serve `dist/` when judging
-appearance; Phase 2 adds a dev-only `publicDir` populated by a `predev` step.
+### Dev server
+
+`npm run dev` runs `scripts/sync-dev-public.mjs` first, copying the site's
+`styles.css`, `mini-player.css`, theme/player scripts, fonts, and images into
+the gitignored `.dev-public/`, and the config points `publicDir` there only for
+`astro dev`. Astro serves that directory under `/blog`, so the layout prefixes
+shared assets with `/blog` in development and leaves them root-absolute in the
+build.
+
+Drafts render in dev (and their category pages exist), so the dev index can have
+more posts than production. Audio files are not copied; the player 404s in dev.
+Use `make blog && make html` and serve `dist/` for player or production checks.
 
 ## Chrome
 
@@ -59,5 +70,14 @@ the Zod schema in `src/content.config.ts`:
 
 The file name becomes the URL: `a-new-room.md` → `/blog/a-new-room/`.
 
-`src/content/blog/a-new-room.md` is scaffolding written for Phase 0. Replace it
-with a real first post before the branch merges.
+Categories have generated routes: `/blog/category/<slug>/`, where the slug is
+the lowercased category (`Devlog` → `devlog`). A category page exists only when
+at least one published post uses that category, and the section row follows the
+same rule.
+
+Drafts are excluded from the production build, category routes, and RSS. They
+are visible in `astro dev`.
+
+`src/content/blog/` currently holds three scaffolded posts: `a-new-room.md`
+(Devlog), `why-the-loop-has-no-seam.md` (Craft), and `draft-release-note.md`
+(Releases, draft). Review or replace them before the branch merges.

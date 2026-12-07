@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Base from './Base.astro';
+import { categorySlug, formatDate, readingMinutes } from '../lib/posts';
 
 interface Props {
   post: CollectionEntry<'blog'>;
@@ -8,32 +9,35 @@ interface Props {
 
 const { post } = Astro.props;
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-const dateFmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'UTC',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
-const published = dateFmt.format(post.data.pubDate);
-const readingMinutes = Math.max(1, Math.round((post.body ?? '').split(/\s+/).length / 220));
+const categoryHref = `${BASE}/category/${categorySlug(post.data.category)}/`;
 ---
-<Base title={post.data.title} description={post.data.description}>
+<Base title={post.data.title} description={post.data.description} currentCategory={post.data.category}>
   <article class="blog-post">
     <p class="blog-breadcrumb">
       <a href={`${BASE}/`}>Blog</a>
       <span aria-hidden="true"> / </span>
-      <span>{post.data.category}</span>
+      <a href={categoryHref}>{post.data.category}</a>
     </p>
     <p class="blog-kicker">
-      <time datetime={post.data.pubDate.toISOString()}>{published}</time>
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
       <span aria-hidden="true">·</span>
-      <span>{post.data.category}</span>
+      <a class="blog-cat-link" href={categoryHref}>{post.data.category}</a>
       <span aria-hidden="true">·</span>
-      <span>{readingMinutes} min read</span>
+      <span>{readingMinutes(post.body)} min read</span>
     </p>
     <h1>{post.data.title}</h1>
     <p class="blog-dek">{post.data.description}</p>
-    <p class="blog-post-meta">Stephen Bolen</p>
+    <p class="blog-post-meta">
+      Stephen Bolen
+      {
+        post.data.updated && (
+          <>
+            <span aria-hidden="true"> · </span>
+            Updated <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated, true)}</time>
+          </>
+        )
+      }
+    </p>
     <div class="blog-prose">
       <slot />
     </div>

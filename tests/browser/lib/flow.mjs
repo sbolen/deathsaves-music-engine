@@ -106,7 +106,11 @@ export async function runFlow({ adapter, baseUrl, report }) {
   // ---- the Astro blog is a prefix route, not a .html page. Tier 1 treats the
   // boundary as a normal document load; these checks only prove the pages and
   // chrome stand on their own.
-  for (const [path, label] of [["/blog/", "/blog/"], ["/blog/a-new-room/", "blog post"]]) {
+  for (const [path, label] of [
+    ["/blog/", "/blog/"],
+    ["/blog/a-new-room/", "blog post"],
+    ["/blog/category/devlog/", "blog category"],
+  ]) {
     try {
       await adapter.navigate(`${baseUrl}${path}`);
       await sleep(900);

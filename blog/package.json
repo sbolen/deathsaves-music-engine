@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/sync-dev-public.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "new": "node scripts/new.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.20",
