@@ -14,17 +14,28 @@
   grid-template-columns: 42px minmax(0, 1fr) auto;
   grid-template-areas:
     "toggle track close"
+    "eq eq eq"
     "progress progress progress"
     "volume volume open";
-  gap: 10px 12px;
+  gap: 9px 12px;
   align-items: center;
   padding: 12px 14px;
-  background: linear-gradient(180deg, var(--bar-1), var(--bar-2));
+  background:
+    linear-gradient(180deg, var(--bar-1), var(--bar-2)),
+    var(--bg-2);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 24px 70px var(--shadow-bar);
 }
 .mini-player[hidden] { display: none; }
+.mini-player-eq {
+  grid-area: eq;
+  display: block;
+  width: 100%;
+  height: 18px;
+  /* The meter is a reading of the audio, not a control. */
+  pointer-events: none;
+}
 .mini-player-toggle {
   grid-area: toggle;
   width: 42px;
@@ -104,9 +115,11 @@
   white-space: nowrap;
 }
 .mini-player-open:hover { color: var(--accent); }
-.mini-player[data-kind="stinger"] .mini-player-progress { visibility: hidden; }
+/* A one-shot has no position to seek; drop the row instead of leaving a hole
+   between the meter and the volume. */
+.mini-player[data-kind="stinger"] .mini-player-progress { display: none; }
 /* Clear the panel plus its offset so scrolled content never hides under it. */
-body.has-mini-player { padding-bottom: 184px; }
+body.has-mini-player { padding-bottom: 212px; }
 
 @media (max-width: 620px) {
   .mini-player {
@@ -115,5 +128,5 @@ body.has-mini-player { padding-bottom: 184px; }
     bottom: 12px;
     width: auto;
   }
-  body.has-mini-player { padding-bottom: 190px; }
+  body.has-mini-player { padding-bottom: 204px; }
 }

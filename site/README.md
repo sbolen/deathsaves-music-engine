@@ -194,12 +194,23 @@ every page except `sound.html`, which keeps the full player bar. Clicking an
 audio suggestion loads it there and animates the chip's play dot. Scenes loop;
 stingers do not.
 
+The panel carries a 32-band EQ across its own row, between the title and the
+seek bar. It reads real data: the first play (or the first click anywhere on the
+page) builds a small Web Audio graph — element → gain → analyser → speakers — so
+the meter follows the scene, not a decorative animation. Volume moves to the
+gain node when that graph is alive, because a routed media element ignores
+`volume`. Browsers only start an `AudioContext` from a gesture, so a scene the
+page restored and resumed by itself shows the meter at rest until the visitor
+presses something; the meter is honest about silence either way. Colors come
+from the shared `--viz-low` / `--viz-mid` / `--viz-high` tokens, so themes and
+light mode repaint it, and `prefers-reduced-motion` drops it to a few updates a
+second. Stingers hide the seek row, since a one-shot has no place to seek.
+
 Playback state is written to `sessionStorage` under `deathsaves-mini-player`
-(on `timeupdate` every 1.5 s, and on `pagehide`). When you move between pages in
-the same tab, the player restores the track at its previous position. A scene
-auto-resumes only if the saved state is less than two minutes old; if the
-browser blocks a gesture-less `play()`, it lands paused with the play button
-ready. Stingers restore paused at the start.
+(on `timeupdate` every 1.5 s, and on `pagehide`). Moving between the site's pages
+does not reload the document — `page-nav.js` swaps the main region in place, so
+the `<audio>` element and the Web Audio graph above keep running without a gap.
+That state is still written for a real reload, a new tab, and `sound.html`.
 
 The durable copy lives in `localStorage` under `deathsaves.table.v1`
 (`table-state.js`): the active scene and its position, the four stem levels, the
@@ -211,6 +222,35 @@ and faders match wherever you open them.
 
 The player exposes Media Session metadata and play/pause handlers where
 available. Styles now live in `mini-player.css` rather than `toolkit.css`.
+
+## Page navigation
+
+`page-nav.js` turns same-origin links between `index`, `about`, `colophon`,
+`campaign`, `toolkit`, `encounter`, and `runner` into same-document navigation:
+it fetches the destination, swaps `<main>` and the footer, carries over the
+header's current item and section row, swaps the page stylesheet, and runs the
+destination's page scripts again. The point is the player: the document, the
+audio element, and the audio graph survive the trip, so a scene does not stop
+when the table opens the compendium mid-fight.
+
+- Shared modules (`theme.js`, `nav.js`, `table-state.js`, `campaign-state.js`,
+  `sync.js`, `mini-player.js`, `site-play.js`) load once. Everything else is a
+  page behaviour and re-runs on entry.
+- Page scripts wrap themselves in a function so a second run cannot collide
+  with the first, and they register anything bound outside their own markup
+  through `SiteNav.hold()` / `SiteNav.onLeave()` so it can be released.
+- The header is not replaced — only its current item, section row, and wordmark
+  target — so the theme selector, the header Play button, and the nav disclosure
+  keep the elements they bound.
+- Scroll positions are stored on each history entry and restored on Back, and
+  cross-page hash links scroll after the swap.
+- Leaving the landing while its workbench demo is playing hands that scene to
+  the mini player at the same position (`SiteNav.onNavigate` runs inside the
+  click, while the browser still counts it as a gesture).
+- `sound.html` is not in the set: the full player takes over the audio on
+  purpose. Any failure — an unsupported link, a failed fetch, a missing
+  `<main>`, a script that will not load — falls back to a normal navigation.
+
 
 ## Toolkit
 

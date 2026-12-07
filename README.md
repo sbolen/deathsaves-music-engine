@@ -22,7 +22,8 @@ trigger a Content ID claim.
 | `site/runner.html` | Table runner: initiative, HP/temp HP, conditions, rounds, boss reminders, stinger hotkeys. |
 | `site/runner.js` | Runner state, persistence, stinger palette, audio suggestions. |
 | `site/runner.css` | Runner layout, combatant cards, conditions, print sheet. |
-| `site/mini-player.js` | Persistent corner player shared by the compendium, encounter builder, and runner. |
+| `site/mini-player.js` | Persistent corner player with a live 32-band EQ, shared by every page except the sound hub. |
+| `site/page-nav.js` | Same-document navigation between the site's pages, so the player's audio never stops on the way. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
 | `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
@@ -393,8 +394,9 @@ and reads `site/audio/manifest.json`. It has:
   campaign through Pages Functions and D1;
 - a header with Sound · Toolkit · Campaign · About, a persistent Play control,
   a second-row nav for each hub, a mobile disclosure, and a sound scroll-spy;
-- a site-wide mini player that keeps a scene playing while you move between
-  pages and restores the last scene, paused, on the next visit
+- a site-wide mini player with a live EQ meter, which keeps a scene playing
+  while you move between pages (same-document navigation, so the audio never
+  restarts) and restores the last scene, paused, on the next visit
   (`deathsaves.table.v1` in localStorage);
 - a table runner (`runner.html`) with initiative, HP and temporary HP,
   conditions, round tracking, boss-action reminders, and stinger hotkeys;

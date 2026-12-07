@@ -34,6 +34,12 @@
 /mini-player.js
   Cache-Control: no-cache
 
+/mini-player.css
+  Cache-Control: no-cache
+
+/page-nav.js
+  Cache-Control: no-cache
+
 /runner.html
   Cache-Control: no-cache
 

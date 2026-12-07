@@ -23,12 +23,24 @@
   const TABLE_SAVE_EVERY_MS = 15000;
   const RESUME_WINDOW_MS = 2 * 60 * 1000;
 
+  /* The EQ band. Frequency edges match the full player's meter so a scene
+     reads the same wherever it is playing. */
+  const EQ_BARS = 32;
+  const EQ_MIN_HZ = 45;
+  const EQ_MAX_HZ = 7000;
+  const EQ_FLOOR = 2;
+  const FALLBACK_VIZ = { low: "#f76707", mid: "#ff922b", high: "#ffd43b" };
+
   let audio = null;
   let state = null;
   let ui = null;
   let lastSave = 0;
   let lastTableSave = 0;
   let syncQueued = false;
+  let tap = null;
+  let tapBusy = false;
+  let tapBlocked = false;
+  let eq = null;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -95,7 +107,7 @@
         kind: state.kind,
         position,
       },
-      volume: audio && Number.isFinite(audio.volume) ? audio.volume : readVolume(),
+      volume: currentVolume(),
     });
   }
 
@@ -218,6 +230,7 @@
     state.playing = true;
     updateUI();
     syncButtons();
+    startEq();
     saveNow();
     saveTable(true);
   }
@@ -227,6 +240,7 @@
     state.playing = false;
     updateUI();
     syncButtons();
+    startEq();
     saveNow();
     saveTable(true);
   }
@@ -236,6 +250,7 @@
     state.playing = false;
     updateUI();
     syncButtons();
+    startEq();
     saveNow();
     saveTable(true);
   }
@@ -268,6 +283,256 @@
     return audio;
   }
 
+  /* ------------------------------------------------------------------------
+     EQ tap
+
+     The meter needs an AnalyserNode, so the element is routed once through a
+     small Web Audio graph: element → gain → analyser → speakers. Routing
+     moves volume into the gain node, so every volume write goes through
+     applyVolume(). The graph is only built from a real click - a context
+     created without a gesture is suspended, and a media element attached to a
+     suspended graph is silent.
+     --------------------------------------------------------------------- */
+
+  function ensureTap() {
+    if (tap || tapBusy || !audio || tapBlocked) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) {
+      tapBlocked = true;
+      return;
+    }
+
+    let ctx;
+    try {
+      ctx = new Ctx();
+    } catch {
+      tapBlocked = true;
+      return;
+    }
+
+    tapBusy = true;
+    const settle = () => {
+      tapBusy = false;
+      if (!audio || tap) {
+        try { ctx.close(); } catch { /* already closing */ }
+        return;
+      }
+      if (ctx.state !== "running") {
+        // No gesture, or the device refused. Leave the element unrouted so it
+        // keeps playing, and try again on the next click.
+        try { ctx.close(); } catch { /* already closing */ }
+        return;
+      }
+      try {
+        const source = ctx.createMediaElementSource(audio);
+        const gain = ctx.createGain();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.8;
+        analyser.minDecibels = -90;
+        analyser.maxDecibels = -20;
+        source.connect(gain);
+        gain.connect(analyser);
+        analyser.connect(ctx.destination);
+        gain.gain.value = readVolume();
+        audio.volume = 1;
+        tap = { ctx, source, gain, analyser };
+        if (typeof ctx.addEventListener === "function") {
+          ctx.addEventListener("statechange", onTapState);
+        }
+        startEq();
+      } catch {
+        tapBlocked = true;
+      }
+    };
+
+    let resumed;
+    try {
+      resumed = ctx.resume();
+    } catch {
+      resumed = null;
+    }
+    if (resumed && typeof resumed.then === "function") resumed.then(settle, settle);
+    else settle();
+  }
+
+  /* An OS interruption can suspend the context mid-scene. Resume it while the
+     scene is supposed to be playing; a resumed context keeps the meter and the
+     speakers alive together. */
+  function onTapState() {
+    if (!tap || !state || !state.playing) return;
+    if (tap.ctx.state === "suspended" || tap.ctx.state === "interrupted") {
+      try { tap.ctx.resume().catch(() => {}); } catch { /* ignore */ }
+    }
+  }
+
+  function applyVolume(value) {
+    const level = clamp(Number(value) || 0, 0, 1);
+    if (!audio) return;
+    if (tap) {
+      audio.volume = 1;
+      tap.gain.gain.value = level;
+    } else {
+      audio.volume = level;
+    }
+  }
+
+  /* The volume the visitor set. With the EQ tap live the element is pinned at
+     1 and the gain node carries the level, so reading audio.volume there would
+     report full blast; this is what gets written to the table record. */
+  function currentVolume() {
+    if (tap) return clamp(tap.gain.gain.value, 0, 1);
+    if (audio && Number.isFinite(audio.volume)) return clamp(audio.volume, 0, 1);
+    return readVolume();
+  }
+
+  /* ------------------------------------------------------------------------
+     EQ meter
+     --------------------------------------------------------------------- */
+
+  function eqPalette() {
+    if (!eq) return FALLBACK_VIZ;
+    if (!eq.palette) {
+      const styles = window.getComputedStyle(document.documentElement);
+      const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+      eq.palette = {
+        low: read("--viz-low", FALLBACK_VIZ.low),
+        mid: read("--viz-mid", FALLBACK_VIZ.mid),
+        high: read("--viz-high", FALLBACK_VIZ.high),
+      };
+    }
+    return eq.palette;
+  }
+
+  /* theme.js changes palettes and color modes on the document, not the player.
+     Drop the cached canvas colors and repaint once so the resting meter
+     follows the new accent even while paused. */
+  function refreshEqPalette() {
+    if (!eq) return;
+    eq.palette = null;
+    startEq();
+  }
+
+  function measureEq() {
+    if (!eq) return;
+    const width = eq.canvas.clientWidth;
+    const height = eq.canvas.clientHeight;
+    eq.width = width;
+    eq.height = height;
+    eq.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!width || !height) return;
+    const pixelWidth = Math.round(width * eq.dpr);
+    const pixelHeight = Math.round(height * eq.dpr);
+    if (eq.canvas.width !== pixelWidth || eq.canvas.height !== pixelHeight) {
+      eq.canvas.width = pixelWidth;
+      eq.canvas.height = pixelHeight;
+    }
+    startEq();
+  }
+
+  function startEq() {
+    if (!eq || eq.frame) return;
+    eq.frame = window.requestAnimationFrame(drawEq);
+  }
+
+  function drawEq(now) {
+    if (!eq) return;
+    eq.frame = 0;
+    const width = eq.width;
+    const height = eq.height;
+    if (!width || !height) return;
+
+    // Reduced motion keeps the meter honest but calm: a few updates a second
+    // instead of every frame.
+    const reducing = eq.reduce.matches;
+    if (reducing && now - eq.drawnAt < 160) {
+      eq.frame = window.requestAnimationFrame(drawEq);
+      return;
+    }
+    const delta = Math.min(400, Math.max(8, now - eq.drawnAt || 16));
+    eq.drawnAt = now;
+
+    const ctx = eq.ctx;
+    ctx.setTransform(eq.dpr, 0, 0, eq.dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    if (tap) {
+      if (!eq.data || eq.data.length !== tap.analyser.frequencyBinCount) {
+        eq.data = new Uint8Array(tap.analyser.frequencyBinCount);
+      }
+      tap.analyser.getByteFrequencyData(eq.data);
+    }
+
+    // Bands this narrow sit under one bin at the bass end and several at the
+    // top; take the loudest bin in each so a corner of the spectrum is not
+    // averaged away.
+    const nyquist = tap ? tap.ctx.sampleRate / 2 : 24000;
+    const span = EQ_MAX_HZ / EQ_MIN_HZ;
+    const raw = eq.raw;
+    let loudest = 0;
+    for (let index = 0; index < EQ_BARS; index += 1) {
+      let value = 0;
+      if (tap && eq.data) {
+        const from = EQ_MIN_HZ * Math.pow(span, index / EQ_BARS);
+        const to = EQ_MIN_HZ * Math.pow(span, (index + 1) / EQ_BARS);
+        const lastBin = eq.data.length - 1;
+        const lo = Math.max(1, Math.min(lastBin, Math.round((from / nyquist) * lastBin)));
+        const hi = Math.max(lo, Math.min(lastBin, Math.round((to / nyquist) * lastBin)));
+        for (let bin = lo; bin <= hi; bin += 1) value = Math.max(value, eq.data[bin]);
+      }
+      raw[index] = value / 255;
+      if (raw[index] > loudest) loudest = raw[index];
+    }
+
+    // Scenes sit at very different levels, so the meter normalizes against the
+    // loudest band it has seen lately. The 12% headroom keeps the loudest bar
+    // just under the top, so a transient still reads as a peak instead of the
+    // whole left side clipping into one flat block.
+    eq.ceiling = Math.max(loudest * 1.12, eq.ceiling * Math.exp(-delta / 2600));
+    eq.ceiling = Math.min(1.2, Math.max(eq.ceiling, 0.26));
+
+    const palette = eqPalette();
+    const slot = width / EQ_BARS;
+    const barWidth = Math.max(2, slot * 0.36);
+    const radius = Math.min(barWidth / 2, 1.5);
+    const travel = Math.max(0, height - EQ_FLOOR);
+
+    const gradient = ctx.createLinearGradient(0, height, 0, 0);
+    gradient.addColorStop(0, palette.low);
+    gradient.addColorStop(0.62, palette.mid);
+    gradient.addColorStop(1, palette.high);
+    ctx.fillStyle = gradient;
+
+    let peak = 0;
+    for (let index = 0; index < EQ_BARS; index += 1) {
+      // A square-root-ish curve opens the quiet bands up. Ambient beds are
+      // bass-heavy; without it the meter reads as one wall at the left.
+      const target = Math.pow(Math.min(1, raw[index] / eq.ceiling), 0.7);
+      const level = eq.levels[index];
+      eq.levels[index] = level + (target - level) * (target > level ? 0.55 : 0.16);
+      if (eq.levels[index] < 0.001) eq.levels[index] = 0;
+      peak = Math.max(peak, eq.levels[index]);
+
+      const lit = eq.levels[index];
+      const barHeight = EQ_FLOOR + lit * travel;
+      ctx.globalAlpha = lit > 0.001 ? 1 : 0.3;
+      const x = index * slot + (slot - barWidth) / 2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(x, height - barHeight, barWidth, barHeight, radius);
+      } else {
+        ctx.rect(x, height - barHeight, barWidth, barHeight);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const playing = Boolean(state && state.playing);
+    if (playing || peak > 0.002) {
+      eq.frame = window.requestAnimationFrame(drawEq);
+    }
+  }
+
   function attemptPlay() {
     if (!audio || !state) return;
     const result = audio.play();
@@ -283,6 +548,7 @@
 
   function toggle() {
     if (!audio || !state) return;
+    ensureTap();
     if (audio.paused) {
       if (audio.ended || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.05)) {
         try {
@@ -299,26 +565,41 @@
 
   function start(entry) {
     const element = ensureAudio();
+    const at = Math.max(0, Number(entry.position) || 0);
     element.pause();
     state = {
       src: entry.src,
       title: entry.title || "Ambience",
       kind: entry.kind === "stinger" ? "stinger" : "scene",
       key: entry.key || "",
-      currentTime: 0,
+      currentTime: at,
       playing: false,
       updatedAt: Date.now(),
     };
     element.src = entry.src;
     element.loop = state.kind === "scene";
-    element.volume = readVolume();
+    ensureTap();
+    applyVolume(readVolume());
     try {
       element.currentTime = 0;
     } catch {
       // Metadata may not be ready yet.
     }
+    /* A handoff from the landing demo arrives with a place already played. */
+    if (at > 0) {
+      const seek = () => {
+        try {
+          element.currentTime = at;
+        } catch {
+          // Ignore a seek the element cannot take.
+        }
+      };
+      if (element.readyState >= 1) seek();
+      else element.addEventListener("loadedmetadata", seek, { once: true });
+    }
     show();
     updateUI();
+    startEq();
     if (state.kind === "scene") saveTable(true);
     attemptPlay();
   }
@@ -407,11 +688,12 @@
 
     const element = ensureAudio();
     element.loop = state.kind === "scene";
-    element.volume = readVolume();
+    applyVolume(readVolume());
     element.src = state.src;
     element.load();
     show();
     updateUI();
+    startEq();
 
     const applyTime = () => {
       let time = state.currentTime;
@@ -448,6 +730,7 @@
         <strong class="mini-player-title">—</strong>
       </div>
       <button class="mini-player-close" type="button" aria-label="Close player">×</button>
+      <canvas class="mini-player-eq" width="0" height="0" aria-hidden="true"></canvas>
       <div class="mini-player-progress">
         <input class="slider mini-player-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
         <span class="mini-player-time" aria-hidden="true">0:00</span>
@@ -470,10 +753,35 @@
       volume: root.querySelector(".mini-player-volume-range"),
       open: root.querySelector(".mini-player-open"),
       close: root.querySelector(".mini-player-close"),
+      eq: root.querySelector(".mini-player-eq"),
     };
+
+    eq = {
+      canvas: ui.eq,
+      ctx: ui.eq.getContext("2d"),
+      width: 0,
+      height: 0,
+      dpr: 1,
+      levels: new Float32Array(EQ_BARS),
+      raw: new Float32Array(EQ_BARS),
+      ceiling: 0.24,
+      data: null,
+      frame: 0,
+      drawnAt: 0,
+      palette: null,
+      reduce: window.matchMedia("(prefers-reduced-motion: reduce)"),
+    };
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(measureEq).observe(ui.eq);
+    } else {
+      window.addEventListener("resize", measureEq);
+    }
 
     ui.volume.value = String(readVolume());
     ui.toggle.addEventListener("click", toggle);
+    /* Any press on the panel is a chance to build the audio tap for browsers
+       that restore a scene without a gesture. */
+    root.addEventListener("pointerdown", ensureTap);
     ui.close.addEventListener("click", () => {
       clearState();
       if (table()) table().patch({ scene: null });
@@ -485,6 +793,7 @@
       hide();
       syncButtons();
       announce();
+      startEq();
     });
     ui.seek.addEventListener("input", () => {
       if (!audio || !Number.isFinite(audio.duration) || !audio.duration) return;
@@ -493,7 +802,7 @@
     });
     ui.volume.addEventListener("input", () => {
       const value = clamp(Number(ui.volume.value), 0, 1);
-      if (audio) audio.volume = value;
+      applyVolume(value);
       if (table()) table().setVolume(value);
       try {
         window.localStorage.setItem(VOLUME_KEY, String(value));
@@ -515,15 +824,10 @@
       });
     });
 
-    const scopes = [
-      document.getElementById("detail"),
-      document.getElementById("enc-audio"),
-      document.getElementById("runner-audio"),
-    ].filter(Boolean);
-
-    (scopes.length ? scopes : [document.body]).forEach((node) => {
-      observer.observe(node, { childList: true, subtree: true });
-    });
+    /* The whole body, not the page's own results panel: page-nav.js replaces
+       that panel when the visitor moves between pages, and the player outlives
+       the swap. */
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function init() {
@@ -531,6 +835,10 @@
     restore();
     watchButtons();
     syncButtons();
+    /* A restored scene can start playing before the visitor touches the page.
+       The audio graph needs a gesture to start, so the first press anywhere
+       finishes the wiring. */
+    document.addEventListener("pointerdown", ensureTap, { capture: true, passive: true });
   }
 
   window.addEventListener("pagehide", () => {
@@ -553,8 +861,15 @@
     if (document.hidden) {
       saveNow();
       saveTable(true);
+    } else {
+      if (tap && tap.ctx.state === "suspended" && state && state.playing) {
+        try { tap.ctx.resume().catch(() => {}); } catch { /* ignore */ }
+      }
+      startEq();
     }
   });
+  document.addEventListener("themechange", refreshEqPalette);
+  document.addEventListener("modechange", refreshEqPalette);
 
   window.MiniPlayer = {
     toggleFromButton,

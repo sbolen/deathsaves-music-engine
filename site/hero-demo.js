@@ -241,9 +241,31 @@
     });
     $("demo-play").addEventListener("click", toggleDemo);
     // The site player yields to the demo too.
-    window.addEventListener("deathsaves:playerchange", (event) => {
+    const onPlayerChange = (event) => {
       if (event.detail && event.detail.playing) stopDemo();
-    });
+    };
+    if (window.SiteNav) window.SiteNav.hold(window, "deathsaves:playerchange", onPlayerChange);
+    else window.addEventListener("deathsaves:playerchange", onPlayerChange);
+
+    /* Leaving the landing with the demo running should not cut the scene off:
+       the mini player takes it over at the demo's own place. The handoff runs
+       inside the click so the new play() still counts as a gesture. */
+    if (window.SiteNav) {
+      window.SiteNav.onNavigate(() => {
+        if (!demoAudio || demoAudio.paused) return;
+        const at = Number(demoAudio.currentTime) || 0;
+        if (window.MiniPlayer && window.MiniPlayer.play) {
+          window.MiniPlayer.play({
+            src: `audio/${scene.key}/mix.mp3`,
+            title: scene.title,
+            key: scene.key,
+            kind: "scene",
+            position: at,
+          });
+        }
+        stopDemo();
+      });
+    }
   }
 
   function init() {

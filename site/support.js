@@ -12,6 +12,13 @@
   const slot = document.getElementById("kofi-support");
   if (!slot) return;
 
+  /* page-nav.js swaps the footer in place; this script runs again for the new
+     one, and its document listeners are released on the way out. */
+  const hold = (type, handler) => {
+    if (window.SiteNav) window.SiteNav.hold(document, type, handler);
+    else document.addEventListener(type, handler);
+  };
+
   const root = document.documentElement;
   let rendered = false;
 
@@ -96,8 +103,7 @@
     document.head.append(script);
   }
 
-  document.addEventListener("themechange", paint);
-  document.addEventListener("modechange", paint);
-
+  hold("themechange", paint);
+  hold("modechange", paint);
   loadWidget();
 })();
