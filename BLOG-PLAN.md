@@ -257,7 +257,7 @@ A Zod schema in `content.config.ts` validates required fields and rejects unknow
 
 **CI.** Add to `.github/workflows/deploy-pages.yml`:
 
-1. `actions/setup-node@v4` with Node 22 and `cache: npm`, `cache-dependency-path: blog/package-lock.json`.
+1. `actions/setup-node` with Node 26.14.0 and `cache: npm`, `cache-dependency-path: blog/package-lock.json`.
 2. `npm ci --prefix blog`.
 3. `make dist` (now depends on the blog build) or an explicit `npm run build --prefix blog` before `make html`.
 4. Verify `dist/blog/index.html`, `dist/blog/rss.xml`, and at least one post.

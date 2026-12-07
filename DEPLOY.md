@@ -18,7 +18,7 @@ its static output is copied into `dist/blog/` during assembly.
 The repository includes `.github/workflows/deploy-pages.yml`. On a push to
 `main` (or a manual run) it:
 
-1. installs Python, ffmpeg, and Node 22.23.4;
+1. installs Python, ffmpeg, and Node 26.14.0;
 2. installs the blog dependencies and runs `astro check`;
 3. runs the engine tests;
 4. builds `site/audio` with `make site`;
@@ -153,9 +153,9 @@ binding, or deploy target to revert.
   account ID must match the account that owns the project.
 - **`ffmpeg: command not found`**: the GitHub workflow installs it; local
   builds need `brew install ffmpeg` (macOS) or `apt-get install ffmpeg` (Linux).
-- **Blog build fails with a Node error**: the blog needs Node >= 22.23.4 and
-  `make blog-install` (or `npm ci --prefix blog`) before `make blog`. CI pins
-  Node and installs dependencies for you.
+- **Blog build fails with a Node error**: the blog needs Node >= 22.23.4
+  (CI uses 26.14.0) and `make blog-install` (or `npm ci --prefix blog`) before
+  `make blog`. CI pins Node and installs dependencies for you.
 - **`site/audio/manifest.json` missing**: run `make site`; `site/audio/` is
   generated and intentionally gitignored.
 - **Custom domain stuck**: confirm the zone is active on Cloudflare and the

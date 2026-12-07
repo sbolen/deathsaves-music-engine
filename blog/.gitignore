@@ -2,3 +2,14 @@ node_modules/
 dist/
 .astro/
 .dev-public/
+
+# Obsidian: the vault config (app.json, templates.json) is committed, but the
+# per-machine workspace and UI state are not.
+src/content/blog/.obsidian/workspace*.json
+src/content/blog/.obsidian/appearance.json
+src/content/blog/.obsidian/core-plugins.json
+src/content/blog/.obsidian/community-plugins.json
+src/content/blog/.obsidian/hotkeys.json
+src/content/blog/.obsidian/graph.json
+src/content/blog/.obsidian/cache
+src/content/blog/.obsidian/plugins/

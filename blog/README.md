@@ -75,7 +75,14 @@ the Zod schema in `src/content.config.ts`:
 | `scene` | no | key of the scene the post was written to; powers the end-of-post chip |
 | `sceneTitle` | no | display name for the chip (defaults to the titleized key) |
 
-The file name becomes the URL: `how-we-built-the-blog.md` → `/blog/how-we-built-the-blog/`.
+The file name becomes the URL after slugification:
+`Bring Your Own Monsters.md` → `/blog/bring-your-own-monsters/`. Renaming a
+published file changes its URL.
+
+`_templates/` and `.obsidian/` are vault furniture, not content; the loader
+excludes both. The vault is this folder, and its Obsidian config is committed.
+See [PUBLISHING.md](PUBLISHING.md) for the writing-in-Obsidian workflow:
+templates, attachments, drafts, preview, and publishing.
 
 Categories have generated routes: `/blog/category/<slug>/`, where the slug is
 the lowercased category (`Devlog` → `devlog`). A category page exists only when
@@ -85,7 +92,6 @@ same rule.
 Drafts are excluded from the production build, category routes, and RSS. They
 are visible in `astro dev`.
 
-`src/content/blog/` holds the launch post `how-we-built-the-blog.md` (Devlog),
-a craft note `why-the-loop-has-no-seam.md`, and a draft `draft-release-note.md`
-used to verify draft filtering. The craft note and draft are build-time
-scaffolding; review or replace them before the branch merges.
+`src/content/blog/` holds the published posts plus `draft-release-note.md`, a
+draft used to verify draft filtering. Images live in `attachments/` and are
+committed with the post; Astro optimizes them at build time.

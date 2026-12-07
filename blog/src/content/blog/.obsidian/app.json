@@ -1,0 +1,7 @@
+{
+  "attachmentFolderPath": "attachments",
+  "newFileLocation": "current",
+  "alwaysUpdateLinks": true,
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative"
+}

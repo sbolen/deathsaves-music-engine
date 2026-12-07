@@ -5,7 +5,22 @@ import { glob } from 'astro/loaders';
 // Fixed sections for the launch archive; see BLOG-PLAN.md. Category drives the
 // section row, so adding one is a deliberate editorial decision, not a typo.
 const blog = defineCollection({
-  loader: glob({ base: './src/content/blog', pattern: '**/*.md' }),
+  loader: glob({
+    base: './src/content/blog',
+    // _templates is the Obsidian template folder; .obsidian is vault config.
+    // Neither is content, and neither may ever become a route.
+    pattern: ['**/*.md', '!**/_templates/**', '!**/.obsidian/**'],
+    // The file name is the URL. Slugify it so an Obsidian note called
+    // "Bring Your Own Monsters" still becomes /blog/bring-your-own-monsters/.
+    generateId: ({ entry }) =>
+      entry
+        .replace(/\.md$/i, '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, ''),
+  }),
   schema: z.object({
     title: z.string().min(1).max(120),
     description: z.string().min(1).max(300),
