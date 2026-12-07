@@ -726,6 +726,591 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             index += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "ice":
+        # Wide wind over a frozen plain, punctuated by cracking ice.
+        events = []
+        period = max(scene.pulse_period_s, 8.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(_event("gust", t, min(period * 0.8, 10.0), 0.55, rng))
+            t += period
+        crack_density = max(scene.pulse_density_per_min, 0.5) / 60.0
+        t = float(rng.exponential(1.0 / crack_density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(3, 5))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="ice",
+                    amp=float(rng.uniform(0.22, 0.55)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="crystal",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / crack_density))
+        return sorted(events, key=lambda e: e.start)
+
+
+    if kind == "rain":
+        # Jungle: overlapping rain sheets, insects, birds, and one distant animal.
+        events = []
+        period = max(scene.pulse_period_s, 2.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(rng.uniform(2.5, 4.5) * SR)),
+                    kind="steam",
+                    amp=float(rng.uniform(0.10, 0.22)),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(period * 0.55, period * 1.15))
+        density = max(scene.pulse_density_per_min, 1.0) / 90.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.08, float(rng.uniform(0.04, 0.12)), rng))
+            t += float(rng.exponential(1.0 / density))
+        density = max(scene.pulse_density_per_min, 1.0) / 180.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(3, 6))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(0.50 * SR)),
+                    kind="chirp",
+                    amp=float(rng.uniform(0.10, 0.22)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="pluck",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / density))
+        t = float(rng.uniform(10.0, 22.0))
+        while t < total_s:
+            events.append(_event("growl", t, 2.0, 0.22, rng))
+            t += float(rng.uniform(24.0, 40.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "underdark":
+        # Drips, alien crystal chimes, and something breathing further in.
+        events = []
+        period = max(scene.pulse_period_s, 6.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.2 * SR)),
+                    kind="drip",
+                    amp=float(rng.uniform(0.12, 0.22)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, 3)),
+                    timbre="drop",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            if index % 2 == 1:
+                degree = 0 if rng.random() < 0.7 else 3
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.3) * SR)),
+                        dur=int(round(3.5 * SR)),
+                        kind="bell",
+                        amp=0.16,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="crystal",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 3 == 2:
+                events.append(_event("growl", t + period * 0.55, 2.4, 0.22, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "harbor":
+        # Surf, hull, gulls, dock work, and a bell across the water.
+        events = []
+        period = max(scene.pulse_period_s, 4.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("wave", t, min(period * 0.8, 7.0), 0.55, rng))
+            events.append(_event("hull", t + period * 0.45, 1.8, 0.22, rng))
+            if index % 2 == 0:
+                degree = int(rng.integers(0, len(scene.scale)))
+                octave = int(rng.integers(4, 6))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.6) * SR)),
+                        dur=int(round(0.55 * SR)),
+                        kind="chirp",
+                        amp=float(rng.uniform(0.10, 0.18)),
+                        freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                        timbre="pluck",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 3 == 2:
+                events.append(_event("cart", t + period * 0.25, 1.2, 0.20, rng))
+            if index % 4 == 3:
+                events.append(_event("wood", t + period * 0.7, 0.16, 0.16, rng))
+            if index % 2 == 1:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.2) * SR)),
+                        dur=int(round(4.0 * SR)),
+                        kind="bell",
+                        amp=0.10,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 2)),
+                        timbre="bell",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "coast":
+        # Surf, wind, gulls, and the occasional stone shifting on the cliff.
+        events = []
+        period = max(scene.pulse_period_s, 8.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("wave", t, min(period * 0.85, 9.0), 0.65, rng))
+            events.append(_event("gust", t + period * 0.4, min(period * 0.5, 6.0), 0.45, rng))
+            if index % 2 == 0:
+                degree = int(rng.integers(0, len(scene.scale)))
+                octave = int(rng.integers(4, 6))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.7) * SR)),
+                        dur=int(round(0.55 * SR)),
+                        kind="chirp",
+                        amp=float(rng.uniform(0.10, 0.18)),
+                        freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                        timbre="pluck",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 3 == 2:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.55) * SR)),
+                        dur=int(round(1.4 * SR)),
+                        kind="rock",
+                        amp=0.18,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                        timbre="stone",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "river":
+        # A moving current, bubbles, birds in the reeds, and a settling branch.
+        events = []
+        period = max(scene.pulse_period_s, 3.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(rng.uniform(2.5, 4.0) * SR)),
+                    kind="steam",
+                    amp=float(rng.uniform(0.08, 0.16)),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            if index % 2 == 0:
+                degree = int(rng.integers(0, len(scene.scale)))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.5) * SR)),
+                        dur=int(round(1.0 * SR)),
+                        kind="drip",
+                        amp=0.10,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 3)),
+                        timbre="drop",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += float(rng.uniform(period * 0.7, period * 1.2))
+            index += 1
+        density = max(scene.pulse_density_per_min, 1.0) / 180.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            octave = int(rng.integers(3, 6))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(0.50 * SR)),
+                    kind="chirp",
+                    amp=float(rng.uniform(0.10, 0.20)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, octave)),
+                    timbre="pluck",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.exponential(1.0 / density))
+        t = float(rng.uniform(20.0, 35.0))
+        while t < total_s:
+            events.append(_event("wood", t, 0.16, 0.12, rng))
+            t += float(rng.uniform(20.0, 35.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "plains":
+        # Wide wind, insects, and thunder that stays on the horizon.
+        events = []
+        period = max(scene.pulse_period_s, 8.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(_event("gust", t, min(period * 0.9, 11.0), 0.60, rng))
+            t += period
+        density = max(scene.pulse_density_per_min, 1.0) / 150.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.08, float(rng.uniform(0.04, 0.10)), rng))
+            t += float(rng.exponential(1.0 / density))
+        t = float(rng.uniform(24.0, 40.0))
+        while t < total_s:
+            events.append(_event("thunder", t, 4.5, 0.45, rng))
+            t += float(rng.uniform(28.0, 50.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "crossroads":
+        # Wind, a cart, hooves, and a village bell you cannot see.
+        events = []
+        period = max(scene.pulse_period_s, 10.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("gust", t, min(period * 0.8, 9.0), 0.45, rng))
+            if index % 2 == 0:
+                events.append(_event("cart", t + period * 0.3, 1.4, 0.22, rng))
+            if index % 3 == 1:
+                events.append(_event("wood", t + period * 0.6, 0.16, 0.16, rng))
+            if index % 3 == 2:
+                events.append(_event("hoof", t + period * 0.75, 0.42, 0.16, rng))
+            if index % 4 == 3:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.15) * SR)),
+                        dur=int(round(5.0 * SR)),
+                        kind="bell",
+                        amp=0.13,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 2)),
+                        timbre="bell",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "prison":
+        # Cell drips, a chain, a distant door, and low voices.
+        events = []
+        period = max(scene.pulse_period_s, 6.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.2 * SR)),
+                    kind="drip",
+                    amp=float(rng.uniform(0.10, 0.18)),
+                    freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                    timbre="drop",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            if index % 2 == 0:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.4) * SR)),
+                        dur=int(round(1.5 * SR)),
+                        kind="chain",
+                        amp=0.16,
+                        freq=hz(note_midi(scene.root, scene.scale, 4, 1)),
+                        timbre="iron",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 3 == 1:
+                events.append(_event("stomp", t + period * 0.6, 0.7, 0.22, rng))
+            if index % 4 == 3:
+                events.append(_event("whisper", t + period * 0.2, 4.0, 0.18, rng))
+            if index % 5 == 4:
+                events.append(_event("wood", t + period * 0.8, 0.16, 0.14, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "asylum":
+        # A clock that never quite agrees with itself, then doors and voices.
+        events = []
+        period = max(scene.pulse_period_s, 0.8)
+        t = 0.0
+        index = 0
+        while t < total_s:
+            events.append(
+                _event("valve", t, 0.10, 0.13 if index % 2 == 0 else 0.08, rng)
+            )
+            t += period
+            index += 1
+        t = float(rng.uniform(6.0, 10.0))
+        while t < total_s:
+            events.append(_event("whisper", t, 4.0, 0.22, rng))
+            t += float(rng.uniform(9.0, 16.0))
+        t = float(rng.uniform(12.0, 20.0))
+        while t < total_s:
+            events.append(_event("stomp", t, 0.7, 0.26, rng))
+            t += float(rng.uniform(18.0, 30.0))
+        t = float(rng.uniform(10.0, 18.0))
+        while t < total_s:
+            degree = int(rng.integers(0, len(scene.scale)))
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(3.0 * SR)),
+                    kind="bell",
+                    amp=0.12,
+                    freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                    timbre="shadow",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(18.0, 30.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "canyon":
+        # Long wind, a whistle that comes back changed, and loose rock.
+        events = []
+        period = max(scene.pulse_period_s, 12.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("gust", t, min(period * 0.95, 13.0), 0.65, rng))
+            events.append(
+                Event(
+                    start=int(round((t + period * 0.35) * SR)),
+                    dur=int(round(3.0 * SR)),
+                    kind="whistle",
+                    amp=0.30,
+                    freq=hz(note_midi(scene.root, scene.scale, 4, 2)),
+                    timbre="chime",
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            if index % 2 == 1:
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.7) * SR)),
+                        dur=int(round(1.4 * SR)),
+                        kind="rock",
+                        amp=0.18,
+                        freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                        timbre="stone",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "volcano":
+        # Rumble, ash wind, a distant eruption, and embers on the slope.
+        events = []
+        period = max(scene.pulse_period_s, 8.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("quake", t, min(period * 0.7, 7.0), 0.75, rng))
+            events.append(_event("gust", t + period * 0.25, min(period * 0.5, 6.0), 0.30, rng))
+            if index % 2 == 0:
+                events.append(_event("roar", t + period * 0.55, 5.0, 0.30, rng))
+            t += period
+            index += 1
+        density = max(scene.pulse_density_per_min, 1.0) / 60.0
+        t = float(rng.exponential(1.0 / density))
+        while t < total_s:
+            events.append(_event("crackle", t, 0.10, float(rng.uniform(0.05, 0.14)), rng))
+            t += float(rng.exponential(1.0 / density))
+        return sorted(events, key=lambda e: e.start)
+
+
+    if kind == "ambush":
+        # A held breath, irregular impacts, and one piece of steel.
+        events = []
+        period = max(scene.pulse_period_s, 1.2)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.0, 0.55, rng))
+            if index % 2 == 1:
+                events.append(
+                    _event("stomp", t + period * 0.35, 0.5, float(rng.uniform(0.20, 0.40)), rng)
+                )
+            if index % 3 == 2:
+                events.append(_event("wood", t + period * 0.6, 0.12, 0.25, rng))
+            if index % 4 == 3:
+                degree = int(rng.integers(0, len(scene.scale)))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.75) * SR)),
+                        dur=int(round(0.8 * SR)),
+                        kind="shriek",
+                        amp=0.22,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "chase":
+        # A hard gallop with wind tearing past and the odd loose board.
+        events = []
+        period = max(scene.pulse_period_s, 0.32)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("hoof", t, 0.30, 0.55 if index % 4 == 0 else 0.40, rng))
+            events.append(_event("hoof", t + period * 0.33, 0.26, 0.30, rng))
+            if index % 4 == 2:
+                events.append(_event("hoof", t + period * 0.66, 0.24, 0.26, rng))
+            if index % 8 == 7:
+                events.append(_event("gust", t + period * 0.5, 2.0, 0.35, rng))
+            if index % 16 == 11:
+                events.append(_event("wood", t, 0.14, 0.20, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "duel":
+        # Heartbeat, a step, steel, and the space between exchanges.
+        events = []
+        period = max(scene.pulse_period_s, 1.4)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.0, 0.60, rng))
+            if index % 2 == 1:
+                events.append(_event("stomp", t + period * 0.45, 0.4, 0.22, rng))
+            if index % 3 == 0:
+                degree = int(rng.integers(0, len(scene.scale)))
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.1) * SR)),
+                        dur=int(round(0.9 * SR)),
+                        kind="shriek",
+                        amp=0.18,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            if index % 5 == 3:
+                events.append(_event("whisper", t + period * 0.2, 2.5, 0.12, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "boss_phase":
+        # The lair drum doubles and the war kit answers it.
+        events = []
+        period = max(scene.pulse_period_s, 1.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            events.append(_event("gong_drum", t, 3.2, 0.85, rng))
+            if index % 2 == 1:
+                events.append(_event("war_kick", t + period * 0.5, 0.42, 0.70, rng))
+                events.append(_event("war_tom", t + period * 0.75, 0.28, 0.45, rng))
+            if index % 4 == 3:
+                degree = 0 if rng.random() < 0.7 else 4
+                events.append(
+                    Event(
+                        start=int(round((t + period * 0.3) * SR)),
+                        dur=int(round(1.4 * SR)),
+                        kind="shriek",
+                        amp=0.20,
+                        freq=hz(note_midi(scene.root, scene.scale, degree, 2)),
+                        timbre="clang",
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "siege":
+        # Distant drums, a ram on the wall, and horns that never quite stop.
+        events = []
+        period = max(scene.pulse_period_s, 1.0)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            if index % 4 in (0, 2):
+                events.append(_event("war_kick", t, 0.42, 0.45, rng))
+            else:
+                events.append(_event("war_tom", t, 0.30, 0.35, rng))
+            if index % 8 == 7:
+                events.append(_event("quake", t + period * 0.5, 3.0, 0.50, rng))
+            t += period
+            index += 1
+        t = float(rng.uniform(12.0, 20.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(6.0 * SR)),
+                    kind="wail",
+                    amp=0.26,
+                    freq=hz(note_midi(scene.root, scene.scale, 0, 1)),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(18.0, 30.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "skirmish":
+        # A dense but light kit; the heartbeat keeps the low end filled.
+        events = []
+        period = max(scene.pulse_period_s, 0.45)
+        t = float(rng.uniform(0.0, period))
+        index = 0
+        while t < total_s:
+            if index % 4 == 0:
+                events.append(_event("war_kick", t, 0.42, 0.50, rng))
+            elif index % 2 == 0:
+                events.append(_event("war_tom", t, 0.30, 0.40, rng))
+            else:
+                events.append(_event("war_snare", t, 0.24, 0.40, rng))
+            events.append(_event("war_hat", t + period * 0.5, 0.06, 0.18, rng))
+            events.append(_event("heartbeat", t, 1.0, 0.35, rng))
+            t += period
+            index += 1
+        return sorted(events, key=lambda e: e.start)
+
     period = max(scene.pulse_period_s, 0.05)
     t = float(rng.uniform(0.0, period))
     index = 0
@@ -842,6 +1427,10 @@ def _pulse_signal(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return 0.6 * bell(t, event.freq, "stone", min(1.4, event.dur / SR)) + 0.2 * noise_hit(
             t, decay=22.0, seed=event.seed, offset=abs_offset, bright=False
         )
+    if kind == "ice":
+        return 0.55 * noise_hit(
+            t, decay=30.0, seed=event.seed, offset=abs_offset
+        ) + 0.40 * bell(t, event.freq, "crystal", min(1.6, event.dur / SR))
     if kind == "roar":
         return noise_swell(
             t, event.dur / SR, seed=event.seed, offset=abs_offset,

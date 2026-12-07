@@ -7,7 +7,7 @@
 - **Latest feature commit:** the campaign library and sync-code deletion (see the
   2026-12-10 entry); before it, the mini-player EQ and page navigation
   (2026-12-08).
-- **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; a campaign library with
+- **State:** 8 pages; 66 scenes, 49 stingers, 36 tests; a campaign library with
   encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
   smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
   `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
@@ -1068,3 +1068,128 @@ table runner (DEX +1, 68/68 HP) with no console errors.
 the toolkit does not list homebrew entries. iOS Safari and Chromium remain out
 of the automated smoke suite. Live deploy still needs `main` to push; the D1
 schema did not change.
+
+## 2026-12-07 — Wilderness scene batch
+
+**Why this slice.** The Material Plane roadmap queues the wilds next. Desert,
+swamp, and arctic are the three that share one travel idiom, so they ship
+together and sit beside each other under the **Material Plane** filter.
+
+**Engine.** `deathsaves/scenes.py` gains three parameter sets:
+
+- `desert` — F2 Phrygian dominant, dune wind (`gust`), sand hiss in a high air
+  band, sparse chimes as camel bells, low reverb (3.6 s).
+- `swamp` — A1 Aeolian, water swells and drips (`tide`), `drop` bells, low
+  lowpass, and the wettest reverb in the set (5.8 s, still under the 6 s fold).
+- `arctic` — G2 Aeolian, wide `gust` swells, sub-bass drone, very low air band,
+  and a new `ice` pulse.
+
+`deathsaves/stems.py` adds `ice`: sparse crystalline cracks (bright noise plus a
+crystal bell) over long wind swells. It is the only new pulse; desert and swamp
+reuse `gust` and `tide`.
+
+**Editorial wiring.** `site/data/audio-map.json` now leads desert, arctic or
+tundra, and swamp or marsh with the new scenes. Site counts and prose moved
+from 46 to 49 in `index`, `sound`, `about`, `README`, the social-card source,
+and the Discord design/hosting docs. `assets/social/og-landing.html` and the
+rendered `site/images/og/landing-1200x630.jpg` carry the new proof line.
+
+**Verified.** `.venv/bin/python -m unittest discover -v`: 34 tests, OK, including
+`test_wilderness_batch_is_dry_damp_and_cold` and the three scenes in the
+loop-safe 12 s render list. `make site` rendered 49 scenes and 49 stingers; the
+manifest reports 14 Material scenes. In the in-app browser the Sound page shows
+49 cards, the Material filter reads 14, and Desert plays in the full player (the
+visualizer and clock advance). The WebKit smoke suite passes 41/41.
+
+**Open.** Jungle, Underdark, and Harbor remain in the roadmap, with the
+candidate list behind them. Nothing is committed or deployed yet; the scene
+batch is waiting on owner review.
+
+## 2026-12-07 — The full location set
+
+**Why this slice.** The user asked for every remaining queued location, not
+another partial batch. That is the eight wilds and roads left on the Material
+Plane roadmap plus the three civic spaces that fit the Settlements filter.
+
+**Scenes.** `deathsaves/scenes.py` gains eleven parameter sets:
+
+| Key | Category | Root / scale | Pulse |
+|---|---|---|---|
+| `jungle` | material | E2 Mixolydian | `rain` — rain sheets, insects, birds, a distant growl |
+| `underdark` | material | G1 Locrian | `underdark` — drips, crystal chimes, a distant growl |
+| `coast` | material | G2 Dorian | `coast` — surf, gusting wind, gulls, loose stone |
+| `riverlands` | material | F2 Dorian | `river` — current, bubbles, reed birds, wood |
+| `plains` | material | A2 Mixolydian | `plains` — wide wind, insects, distant thunder |
+| `crossroads` | material | C2 Mixolydian | `crossroads` — wind, cart, hooves, a village bell |
+| `canyon` | material | C3 Dorian | `canyon` — long wind, returning whistle, rockfall |
+| `volcano` | material | D1 Harmonic minor | `volcano` — rumble, ash wind, eruption, embers |
+| `harbor` | settlement | D3 Mixolydian | `harbor` — surf, hull, gulls, carts, dock wood, bell |
+| `prison` | settlement | B1 Aeolian | `prison` — cell drips, chains, doors, whispers |
+| `asylum` | settlement | D2 Locrian | `asylum` — clock ticks, doors, whispers, unstable bell |
+
+**Pulses.** `deathsaves/stems.py` gets eleven schedulers built from the existing
+event vocabulary — `steam`, `crackle`, `chirp`, `growl`, `drip`, `bell`,
+`wave`, `hull`, `cart`, `wood`, `gust`, `rock`, `thunder`, `hoof`, `chain`,
+`stomp`, `whisper`, `valve`, `whistle`, `quake`, `roar`. No new synth primitives
+and no new timbres were needed; identity comes from the schedule, root, air
+band, reverb, and bell voicing.
+
+**Counts.** 60 scenes: 22 Material, 11 Settlements, 4 Inner, 4 Astral, 17 Outer,
+2 Encounters. The README table, About counts/prose/changelog, Sound and Index
+proof numbers, social-card source and rendered OG image, Discord design/hosting
+notes, and the parent `PRODUCT.md` / `LANDING-PROOFS.md` all moved to 60.
+
+**Audio map.** Desert, arctic, swamp, caves, coast, forest/jungle,
+grassland/plains, lake, mountain, and urban now point at the new scenes first
+where the mapping is a better fit.
+
+**Verified.** `.venv/bin/python -m unittest discover -v`: 35 tests, OK, including
+`test_remaining_locations_each_have_a_pulse` and all eleven scenes in the
+loop-safe render list. `make site` rendered 60 scenes and 49 stingers; new mixes
+land at −19.5 to −21.9 dBFS RMS with peaks ≤ 0.872, and the manifest groups
+22 / 11 / 4 / 4 / 17 / 2. In the in-app browser the Sound page shows 60 cards,
+every new card selects and plays with a live clock and meter, and there are no
+console errors. WebKit smoke: 41/41.
+
+**Open.** Nothing is committed or deployed. The complete location set is waiting
+on owner review. All queued Material Plane roadmap items are now built; only the
+deliberately deferred ideas remain.
+
+## 2026-12-07 — Encounter states
+
+**Why this slice.** The deploy for the location set is held on
+`feat/encounter-scenes` until the fight has more than one state. The Encounter
+category had only `boss_lair` and `combat`; both are excellent at one thing and
+leave a gap between a lair and a full battle.
+
+**Scenes.** Six new `category="encounter"` sets:
+
+| Key | Root / scale | Character | Pulse |
+|---|---|---|---|
+| `ambush` | D♯2 Phrygian | Tight, sudden, steel from the dark | `ambush` — held breath, irregular impacts, a shriek |
+| `chase` | G2 Mixolydian | Pursuit with no room to stop | `chase` — hard gallop, wind, a loose board |
+| `duel` | D2 Harmonic minor | Two fighters and the space between | `duel` — heartbeat, step, steel, whispers |
+| `boss_phase` | C2 Phrygian dominant | The second stage, no longer holding back | `boss_phase` — doubled gong drum and war kit |
+| `siege` | A1 Aeolian | Inside the walls while the ram works | `siege` — distant drums, quake impacts, horns |
+| `skirmish` | E2 Phrygian | Small, fast, dry | `skirmish` — snare/tom kit with a kick |
+
+**Pulses.** `deathsaves/stems.py` adds six schedulers from the existing event
+vocabulary (`heartbeat`, `stomp`, `wood`, `shriek`, `hoof`, `gust`,
+`gong_drum`, `war_kick`, `war_tom`, `war_snare`, `war_hat`, `quake`, `wail`,
+`whisper`). No new synth primitives or timbres.
+
+**Loudness fix.** `skirmish` first rendered 1.9 dB under its stem target because
+the war-kit crest factor hit the 0.9 peak ceiling. Lowering its stem targets
+(not squashing the transients) puts it at −19.48 dBFS against a −19.42 target,
+peak 0.900.
+
+**Counts.** 66 scenes: 22 Material, 11 Settlements, 4 Inner, 4 Astral, 17 Outer,
+8 Encounter. README, About, Index, Sound, social card and OG image, Discord
+design/hosting notes, and the parent product/proof docs all moved to 66.
+
+**Verified.** `.venv/bin/python -m unittest discover -v`: 36 tests, OK, including
+`test_encounter_batch_is_tight_fast_and_heavy` and all six in the loop-safe
+render list. The site audio render, browser playback, and branch commit follow.
+
+**Deploy hold.** Work is on `feat/encounter-scenes`; `main` remains at the last
+published site. Merging the branch is the deploy.

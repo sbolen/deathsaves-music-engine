@@ -75,7 +75,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, forty-six parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, sixty-six parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -101,6 +101,17 @@ with a filter chip for each section.
 | `open_sea` | E2 Mixolydian | 2.5 kHz, 4th order | swells + gull cries | Open sea: long swells, straining rigging, gulls, and no land in any direction. |
 | `ruins` | C2 Aeolian | 2.0 kHz, 4th order | wind through broken stone | A ruined city: dust, distant bells, and the sense that someone was here. |
 | `mountain_pass` | F♯2 Aeolian | 2.1 kHz, 4th order | thin wind + rockfall | A high pass: wind, loose rock, and weather deciding what to do with you. |
+| `jungle` | E2 Mixolydian | 2.4 kHz, 4th order | rain sheets + insects + birds | Dense rainforest: rain, insects, bird calls, and a distant drum. |
+| `underdark` | G1 Locrian | 1.7 kHz, 4th order | drips + alien chimes | Deep dark: water, crystal chimes, and something breathing. |
+| `coast` | G2 Dorian | 2.2 kHz, 4th order | surf + wind + gulls | Wind-scoured coast: surf on stone, gulls, and salt air. |
+| `riverlands` | F2 Dorian | 2.3 kHz, 4th order | current + birds | River country: moving water, reeds, and a soft green hush. |
+| `plains` | A2 Mixolydian | 2.1 kHz, 4th order | wide wind + insects + thunder | Open grassland: wind, insects, and distant thunder. |
+| `crossroads` | C2 Mixolydian | 2.1 kHz, 4th order | wind + cart + distant bell | A lonely crossroads and a bell you cannot see. |
+| `canyon` | C3 Dorian | 1.9 kHz, 4th order | wind + whistle + rock | Deep canyon: wind, a returning whistle, and long echoes. |
+| `volcano` | D1 Harmonic minor | 1.8 kHz, 4th order | rumble + eruption + embers | Volcanic slope: rumble, ash wind, and embers. |
+| `desert` | F2 Phrygian dominant | 2.4 kHz, 4th order | dune wind + sparse bells | A dry sea of sand: wind, hiss, and camel bells far off the route. |
+| `swamp` | A1 Aeolian | 1.8 kHz, 4th order | water swells + drips | A drowned lowland: water, insects, and a bell that might be a boat. |
+| `arctic` | G2 Aeolian | 1.9 kHz, 4th order | wide wind + ice cracks | A white plain: wind, cracking ice, and a low drone below the horizon. |
 | `village` | C3 Ionian | 2.4 kHz, 4th order | sparse bustle + plucks | A working village: carts, animals, a windmill, and the hour bell. |
 | `forge_hall` | A1 Dorian | 2.1 kHz, 4th order | forge hammers + deep chant | A dwarven forge hall: iron, heat, and choral work songs. |
 | `elven_grove` | D3 Lydian | 2.5 kHz, 4th order | woodland + plucked harps | An elven grove: harps, wind chimes, birdsong, and tended calm. |
@@ -109,12 +120,21 @@ with a filter chip for each section.
 | `mine` | A♯1 Phrygian | 1.8 kHz, 4th order | pick strikes + deep echoes | A working mine: timber, stone, water below, and tunnels that answer. |
 | `sewers` | F2 Aeolian | 1.7 kHz, 4th order | water drips + distant street | City sewers: dark water, filtered streets, and something moving. |
 | `battlefield` | E2 Phrygian | 1.9 kHz, 4th order | wind + crows + distant thunder | The quiet after a battle: broken ground, crows, and nothing standing. |
+| `harbor` | D3 Mixolydian | 2.3 kHz, 4th order | surf + gulls + dock work | A working harbor: docks, gulls, carts, and a bell across the water. |
+| `prison` | B1 Aeolian | 1.8 kHz, 4th order | drips + chains + doors | A stone prison: dripping cells, iron, and whispers. |
+| `asylum` | D2 Locrian | 1.9 kHz, 4th order | clock + whispers + doors | An asylum: clock ticks, doors, and a bell tuned wrong. |
 | `elemental_air` | B2 Lydian | 2.5 kHz, 4th order | gusting wind + high chimes | The Elemental Plane of Air: endless open sky, long gusting wind, and distant chimes. |
 | `elemental_earth` | A1 Phrygian | 1.6 kHz, 4th order | stone tremors + dull impacts | The Elemental Plane of Earth: sub-bass bedrock, grinding stone, and deep tremors. |
 | `elemental_fire` | G♯2 Phrygian dominant | 2.4 kHz, 4th order | furnace roar + embers | The Elemental Plane of Fire: a roaring furnace, crackling embers, and restless heat. |
 | `elemental_water` | D♯2 Dorian | 2.0 kHz, 4th order | tidal swells + droplets | The Elemental Plane of Water: slow tidal swells, deep current, and bright droplets. |
 | `boss_lair` | C♯2 Phrygian dominant | 1.7 kHz, 4th order | deep gong drum | Something enormous breathing in the dark. |
 | `combat` | F2 Phrygian | 7.0 kHz, 2nd order | war drums + low toms | Dark, percussive war drums, low dissonant drone, two distant chimes — the deliberate speech-band exception. |
+| `ambush` | D♯2 Phrygian | 2.0 kHz, 4th order | heartbeat + sudden impacts + steel | A tight, sudden fight: a low held breath, sharp hits, and steel where you did not expect it. |
+| `chase` | G2 Mixolydian | 2.4 kHz, 4th order | hard gallop + wind | A pursuit with no room to stop. |
+| `duel` | D2 Harmonic minor | 2.2 kHz, 4th order | heartbeat + steel + space | Two fighters and the space between them. |
+| `boss_phase` | C2 Phrygian dominant | 2.3 kHz, 4th order | doubled gong drum + war kit | The second stage, no longer holding back. |
+| `siege` | A1 Aeolian | 1.9 kHz, 4th order | distant drums + ram + horns | A siege from inside the walls. |
+| `skirmish` | E2 Phrygian | 2.5 kHz, 4th order | war snare and tom kit | A small, fast fight in a dry room. |
 
 ### Outer Planes (17)
 
@@ -150,7 +170,7 @@ Every scene renders four stable stems:
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
 | `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
-| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, or mountain wind and rockfall. |
+| `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, volcanic rumbles, ambush impacts and steel, a chase gallop, duel steel, a doubled boss drum, siege rams and horns, or a skirmish kit. |
 
 ### Instrument palette
 
@@ -185,7 +205,7 @@ The one-shot event recipes are in `_pulse_signal()` in `deathsaves/stems.py`.
 ### Where the full lists live
 
 - `README.md` — this section and the scene tables above.
-- `deathsaves/scenes.py` — canonical list of all 46 scene parameter sets.
+- `deathsaves/scenes.py` — canonical list of all 66 scene parameter sets.
 - `deathsaves/instruments.py` — canonical `VOICES` table and voice functions.
 - `deathsaves/stems.py` — canonical `schedule_pulses()` and `_pulse_signal()`.
 - `dungeon_ambience.py --list` — scene names and summaries from the CLI.
@@ -543,7 +563,7 @@ warns and keeps the WAVs.
 
 ## Build-out spec — status
 
-1. **Scene presets** — done. Forty-six presets over one engine in `scenes.py`.
+1. **Scene presets** — done. Sixty-six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
 4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.
