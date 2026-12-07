@@ -2146,7 +2146,7 @@ h1 em {
   height: 16px;
   color: var(--accent);
 }
-.footer-support { margin-top: 4px; }
+.footer-support { margin-top: 18px; }
 /* Ko-fi injects a button with a fixed 160 px min-width and nowrap. Let it
    shrink and wrap so it never pushes the footer past the viewport. */
 .footer-support .btn-container { min-width: 0 !important; white-space: normal; }
@@ -2269,7 +2269,7 @@ h1 em {
 
 @media (max-width: 1080px) {
   /* Stack the brand above the sitemap before the four nav columns get too
-     narrow for the support button. */
+     narrow to read. */
   .site-footer {
     grid-template-columns: 1fr;
     gap: 32px;
