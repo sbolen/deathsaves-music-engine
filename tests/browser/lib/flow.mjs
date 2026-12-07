@@ -159,11 +159,12 @@ export async function runFlow({ adapter, baseUrl, report }) {
       blog.audioTime !== null && blog.audioTime > start.audioTime + 0.5,
       `${start.audioTime?.toFixed(2)} -> ${blog.audioTime?.toFixed(2)}`);
 
+    const leadHref = blog.leadHref;
     await adapter.click(".blog-lead-title a");
     await sleep(1800);
     const post = await adapter.probe();
     check("blog post soft-navigates",
-      post.docId === start.docId && post.url === "/blog/how-we-built-the-blog/",
+      post.docId === start.docId && Boolean(leadHref) && post.url === leadHref,
       `${post.docId} (${post.url})`);
 
     await adapter.click("[data-scene-chip]");

@@ -96,6 +96,9 @@ export function probeFn() {
     hasMain: Boolean(document.querySelector("main#main")),
     styles: Array.from(document.querySelectorAll('link[rel="stylesheet"][href]'))
       .map((link) => link.getAttribute("href")),
+    /* The newest post is whatever the blog index leads with; the smoke test
+       asserts the soft navigation lands on that href rather than a fixed slug. */
+    leadHref: document.querySelector(".blog-lead-title a")?.getAttribute("href") || "",
   };
 }
 
