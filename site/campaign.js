@@ -416,9 +416,9 @@
   const EXAMPLE = [
     ["The Gate", "dungeon", "played", ""],
     ["The Undercroft", "tavern", "played", ""],
-    ["The Drowned Vault", "dungeon", "next", "encounter.html?rules=2014&party=4&level=5&m=srd_ghoul~6"],
+    ["The Drowned Vault", "dungeon", "next", "encounter.html?rules=2024&party=4&level=5&m=srd-2024_ghoul~6"],
     ["The Long Road", "night_travel", "planned", ""],
-    ["The Boss", "boss_lair", "planned", "encounter.html?rules=2014&party=4&level=6&m=srd_wight~2,srd_ghoul~3"],
+    ["The Boss", "boss_lair", "planned", "encounter.html?rules=2024&party=4&level=6&m=srd-2024_wight~2,srd-2024_ghoul~3"],
   ];
 
   function seedExample() {
