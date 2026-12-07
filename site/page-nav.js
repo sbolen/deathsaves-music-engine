@@ -44,6 +44,7 @@
     "table-state.js",
     "campaign-state.js",
     "sync.js",
+    "saved-encounters.js",
     "mini-player.js",
     "site-play.js",
   ]);

@@ -119,10 +119,36 @@
             <dl class="budget-grid" id="budget-grid"></dl>
             <div class="summary-actions">
               <a class="button primary" id="run-encounter" href="runner.html" hidden>Run this encounter</a>
+              <button class="button ghost" id="save-encounter" type="button" aria-expanded="false" aria-controls="save-form">Save encounter</button>
               <button class="button ghost" id="share-encounter" type="button">Share link</button>
               <button class="button ghost" id="print-encounter" type="button">Print</button>
             </div>
+            <form class="saved-form" id="save-form" hidden>
+              <label class="saved-field">
+                <span>Name this encounter</span>
+                <input id="save-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Ghouls in the crypt">
+              </label>
+              <div class="saved-form-actions">
+                <button class="button primary" id="save-submit" type="submit">Save encounter</button>
+                <button class="button ghost" id="save-cancel" type="button">Cancel</button>
+              </div>
+            </form>
+            <p class="saved-status" id="save-status" role="status" aria-live="polite" hidden></p>
+            <button class="saved-link saved-reload" id="save-reload" type="button" hidden>Reload from sync</button>
             <p class="enc-hint" id="summary-hint"></p>
+          </section>
+
+          <section class="enc-panel saved-panel" aria-labelledby="saved-title">
+            <div class="enc-panel-head">
+              <div>
+                <h2 id="saved-title">Saved encounters.</h2>
+              </div>
+              <span class="enc-count" id="saved-count" aria-live="polite"></span>
+            </div>
+            <p class="enc-hint" id="saved-empty">Nothing saved yet. Save an encounter here and it stays for the next session.</p>
+            <ul class="saved-list" id="saved-list"></ul>
+            <p class="enc-hint saved-hint" id="saved-hint"></p>
+            <p class="sr-only" id="saved-live" aria-live="polite"></p>
           </section>
 
           <section class="enc-panel" aria-labelledby="statblocks-title">
@@ -173,7 +199,10 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-08a" defer></script>
+  <script src="sync.js?v=2026-12-11a" defer></script>
+  <script src="saved-encounters.js?v=2026-12-11a" defer></script>
   <script src="encounter.js?v=2026-12-08a" defer></script>
+  <script src="saved-encounters-ui.js?v=2026-12-11a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>

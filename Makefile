@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test audio site toolkit-data html dist deploy demo clean smoke smoke-setup smoke-safari
+.PHONY: venv test test-api audio site toolkit-data html dist deploy demo clean smoke smoke-setup smoke-safari
 
 venv:
 	python3 -m venv .venv
@@ -9,6 +9,10 @@ venv:
 
 test:
 	$(PY) -m unittest discover -v
+
+# saved-encounter routes + browser module, offline against in-memory SQLite
+test-api:
+	node --test tests/test_encounters_api.mjs
 
 # 60 s mixes + stingers, MP3 for the web player
 audio:

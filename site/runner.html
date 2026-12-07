@@ -32,9 +32,22 @@
         </p>
         <div class="runner-hero-actions">
           <button class="button ghost" id="add-players-hero" type="button" aria-controls="player-form" aria-expanded="false">Add players</button>
+          <button class="button ghost" id="save-encounter" type="button" aria-expanded="false" aria-controls="save-form">Save encounter</button>
           <a class="button ghost" id="edit-encounter" href="encounter.html">Edit encounter</a>
           <a class="button ghost" href="toolkit.html">Compendium</a>
         </div>
+        <form class="saved-form" id="save-form" hidden>
+          <label class="saved-field">
+            <span>Name this encounter</span>
+            <input id="save-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Ghouls in the crypt">
+          </label>
+          <div class="saved-form-actions">
+            <button class="button primary" id="save-submit" type="submit">Save encounter</button>
+            <button class="button ghost" id="save-cancel" type="button">Cancel</button>
+          </div>
+        </form>
+        <p class="saved-status" id="save-status" role="status" aria-live="polite" hidden></p>
+        <button class="saved-link saved-reload" id="save-reload" type="button" hidden>Reload from sync</button>
       </div>
       <dl class="runner-summary" id="runner-summary" aria-label="Encounter summary">
         <div><dt>Combatants</dt><dd id="sum-monsters">—</dd></div>
@@ -175,7 +188,10 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-08a" defer></script>
+  <script src="sync.js?v=2026-12-11a" defer></script>
+  <script src="saved-encounters.js?v=2026-12-11a" defer></script>
   <script src="runner.js?v=2026-12-08a" defer></script>
+  <script src="saved-encounters-ui.js?v=2026-12-11a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>

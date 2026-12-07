@@ -1302,6 +1302,8 @@
         Array.from(state.monsters, ([key, qty]) => `${key}~${qty}`).join(",")
       );
     }
+    const saved = new URLSearchParams(location.search).get("saved");
+    if (saved) params.set("saved", saved);
     link.href = `encounter.html?${params.toString()}`;
   }
 
@@ -1890,6 +1892,25 @@
 
     hold(window, "pagehide", persist);
   }
+
+  /* Current roster for saved encounters. Read by saved-encounters.js. */
+  function draftLabel() {
+    const parts = Array.from(state.monsters, ([key, qty]) => {
+      const creature = byKey.get(key);
+      const name = (creature && creature.name) || key;
+      return qty === 1 ? name : `${name} ×${qty}`;
+    }).sort();
+    if (!parts.length) return "";
+    return parts.length > 1 ? `${parts[0]} +${parts.length - 1}` : parts[0];
+  }
+
+  window.RunnerDraft = () => ({
+    rules: state.rules,
+    party: state.party,
+    level: state.level,
+    monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+    label: draftLabel().slice(0, 80),
+  });
 
   /* ------------------------------------------------------------------- boot */
 

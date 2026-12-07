@@ -123,6 +123,7 @@
     monsters: new Map(),
     query: "",
     notice: "",
+    savedId: "",
   };
 
   let manifest = null;
@@ -274,6 +275,7 @@
 
   function loadState() {
     const params = new URLSearchParams(location.search);
+    state.savedId = params.get("saved") || "";
     const hasParams =
       params.has("rules") ||
       params.has("party") ||
@@ -348,6 +350,7 @@
     params.set("rules", state.rules);
     params.set("party", String(state.party));
     params.set("level", String(state.level));
+    if (state.savedId) params.set("saved", state.savedId);
     if (state.monsters.size) {
       params.set(
         "m",
@@ -1062,6 +1065,7 @@
   function clearEncounter() {
     state.monsters.clear();
     state.notice = "";
+    state.savedId = "";
     persist();
     renderRoster();
     renderSummary();
@@ -1193,6 +1197,31 @@
     const print = $("#print-encounter");
     if (print) print.addEventListener("click", () => window.print());
   }
+
+  /* Current roster for saved encounters. Read by saved-encounters.js. */
+  function draftLabel() {
+    const parts = Array.from(state.monsters, ([key, qty]) => {
+      const creature = byKey.get(key);
+      const name = (creature && creature.name) || key;
+      return qty === 1 ? name : `${name} ×${qty}`;
+    }).sort();
+    if (!parts.length) return "";
+    return parts.length > 1 ? `${parts[0]} +${parts.length - 1}` : parts[0];
+  }
+
+  window.EncounterDraft = () => ({
+    rules: state.rules,
+    party: state.party,
+    level: state.level,
+    monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+    label: draftLabel().slice(0, 80),
+  });
+
+  /* Save updates the record the URL came from instead of creating a copy. */
+  window.EncounterSavedId = (id) => {
+    state.savedId = id || "";
+    persist();
+  };
 
   /* ------------------------------------------------------------------- boot */
 
