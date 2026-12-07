@@ -197,12 +197,13 @@ There is no email service, no Workers Scripts deploy, and no account system.
 The Pages deployment replaces the project's binding set, so the D1 binding must
 stay in `wrangler.toml`.
 
-## Saved encounters: same database
+## Saved encounters and homebrew: same database
 
 `/api/encounters` and `/api/encounters/:id` (`functions/api/encounters/`) store
-named rosters in `saved_encounters`, in the same database and under the same
-owner id as `sync_blobs` (SHA-256 of the sync code). Apply the migration once
-per environment:
+named rosters and custom monsters in `saved_encounters`, in the same database
+and under the same owner id as `sync_blobs` (SHA-256 of the sync code). The
+`kind` column separates `encounter` from `homebrew`; no extra migration was
+needed for homebrew. Apply the migration once per environment:
 
 ```
 npx wrangler d1 execute deathsaves --local  --file migrations/0003-saved-encounters.sql
@@ -211,10 +212,12 @@ npx wrangler d1 execute deathsaves --remote --file migrations/0003-saved-encount
 
 - The owner id arrives in the `x-ds-owner` header, never the URL, and the code
   itself never reaches the server.
-- Rosters are stored as plain JSON, unlike the encrypted campaign blob: they
-  are SRD-derived data, and the list needs no per-row decrypt.
-- Writes are capped at 200 encounters per owner, and a stale `updatedAt`
-  returns `409 {code:"conflict"}`.
+- Payloads are stored as plain JSON, unlike the encrypted campaign blob: they
+  are SRD-derived or DM-written data, and the list needs no per-row decrypt.
+- `GET /api/encounters` defaults to `kind=encounter`; homebrew asks for
+  `?kind=homebrew`. An id that exists under another kind reads as missing.
+- Writes are capped at 200 rows per owner **per kind**, and a stale
+  `updatedAt` returns `409 {code:"conflict"}`.
 - Deploy the migration **before** the Pages build that ships the routes, or the
   endpoints return 500 on a missing table.
 

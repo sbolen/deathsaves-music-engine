@@ -59,6 +59,7 @@
     "campaign-state.js",
     "sync.js",
     "saved-encounters.js",
+    "homebrew.js",
     "mini-player.js",
     "site-play.js",
   ]);

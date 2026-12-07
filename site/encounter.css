@@ -645,6 +645,132 @@
   color: var(--code-text);
 }
 
+/* ------------------------------------------------------- homebrew monsters */
+
+.homebrew-new {
+  margin: 0 0 6px;
+}
+.homebrew-form {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.homebrew-form[hidden] { display: none; }
+.homebrew-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.homebrew-form select,
+.homebrew-form textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+}
+.homebrew-form select:focus-visible,
+.homebrew-form textarea:focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+}
+.homebrew-form textarea {
+  resize: vertical;
+  min-height: 58px;
+  line-height: 1.4;
+}
+.homebrew-abilities {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.homebrew-abilities legend {
+  padding: 0 6px;
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.homebrew-abilities label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--type-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.homebrew-abilities input {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  padding: 7px 8px;
+  text-align: center;
+}
+.homebrew-abilities input:focus-visible { outline: 0; border-color: var(--accent); }
+.homebrew-features { display: grid; gap: 8px; }
+.homebrew-features-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.homebrew-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.homebrew-feature:first-child { border-top: 0; }
+.homebrew-feature-name { grid-column: 1; }
+.homebrew-form .homebrew-feature-name {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  padding: 9px 10px;
+}
+.homebrew-form .homebrew-feature-name:focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+}
+.homebrew-feature-desc { grid-column: 1 / -1; }
+.homebrew-feature-tools {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+}
+.enc-statblock-tag {
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
 /* ------------------------------------------------------------ responsive */
 
 @media (max-width: 980px) {
@@ -680,6 +806,14 @@
   }
 
   .enc-abilities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .homebrew-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .homebrew-abilities {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 

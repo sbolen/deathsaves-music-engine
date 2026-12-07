@@ -25,6 +25,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER_A = "a".repeat(64);
 const OWNER_B = "b".repeat(64);
 const ID = "11111111-2222-4333-8444-555555555555";
+const OTHER_ID = "99999999-2222-4333-8444-555555555555";
 
 /* ------------------------------------------------------------------ harness */
 
@@ -441,4 +442,279 @@ test("client: tombstones survive a failed delete and retry on the next sync", as
   assert.equal(result.removed, 1);
   const after = JSON.parse(store.get("deathsaves.encounters.v1")).items;
   assert.equal(after.length, 0, "tombstone cleared after the delete lands");
+});
+
+/* ---------------------------------------------------------------- homebrew */
+
+function homebrewBody(over = {}) {
+  return {
+    kind: "homebrew",
+    id: ID,
+    name: "The Hollow Knight",
+    rules: "2024",
+    size: "Medium",
+    creatureType: "Undead",
+    cr: 5,
+    ac: 16,
+    hp: 68,
+    speed: "30 ft.",
+    abilities: {
+      strength: 17,
+      dexterity: 12,
+      constitution: 16,
+      intelligence: 10,
+      wisdom: 13,
+      charisma: 15,
+    },
+    traits: [{ name: "Unquiet", desc: "It does not stay down." }],
+    actions: [{ name: "Longsword", desc: "Melee Attack Roll: +6, 1d8 + 3 Slashing." }],
+    updatedAt: 1_000,
+    ...over,
+  };
+}
+
+test("homebrew: POST stores a monster and the list keeps kinds apart", async () => {
+  const env = { DB: d1(makeDb()) };
+
+  await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body: encounterBody() }),
+    env
+  );
+  const created = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body: homebrewBody({ id: OTHER_ID }) }),
+    env
+  );
+  assert.equal(created.status, 200);
+
+  const homebrew = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters?kind=homebrew", { owner: OWNER_A }),
+    env
+  );
+  assert.equal(homebrew.status, 200);
+  assert.equal(homebrew.body.kind, "homebrew");
+  assert.equal(homebrew.body.encounters.length, 1);
+  assert.equal(homebrew.body.encounters[0].kind, "homebrew");
+  assert.equal(homebrew.body.encounters[0].payload.creatureType, "Undead");
+  assert.equal(homebrew.body.encounters[0].payload.abilities.strength, 17);
+
+  /* The default list is still encounters only, so older clients are safe. */
+  const encounters = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters", { owner: OWNER_A }),
+    env
+  );
+  assert.equal(encounters.body.encounters.length, 1);
+  assert.equal(encounters.body.encounters[0].kind, "encounter");
+
+  const one = await call(
+    oneGet,
+    makeRequest("GET", `/api/encounters/${OTHER_ID}`, { owner: OWNER_A }),
+    env,
+    { id: OTHER_ID }
+  );
+  assert.equal(one.body.encounter.kind, "homebrew");
+});
+
+test("homebrew: validation defaults scores and rejects bad fields", async () => {
+  const env = { DB: d1(makeDb()) };
+  const post = (body) =>
+    call(listPost, makeRequest("POST", "/api/encounters", { owner: OWNER_A, body }), env);
+
+  const defaults = await post(
+    homebrewBody({ abilities: undefined, traits: undefined, actions: undefined })
+  );
+  assert.equal(defaults.status, 200);
+  const listed = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters?kind=homebrew", { owner: OWNER_A }),
+    env
+  );
+  assert.deepEqual(listed.body.encounters[0].payload.abilities, {
+    strength: 10,
+    dexterity: 10,
+    constitution: 10,
+    intelligence: 10,
+    wisdom: 10,
+    charisma: 10,
+  });
+  assert.deepEqual(listed.body.encounters[0].payload.traits, []);
+
+  const badKind = await post(homebrewBody({ kind: "spell" }));
+  assert.equal(badKind.status, 400);
+
+  const badSize = await post(homebrewBody({ size: "Colossal" }));
+  assert.equal(badSize.status, 400);
+
+  const badCr = await post(homebrewBody({ cr: 31 }));
+  assert.equal(badCr.status, 400);
+
+  const badHp = await post(homebrewBody({ hp: 0 }));
+  assert.equal(badHp.status, 400);
+
+  const badAbility = await post(
+    homebrewBody({ abilities: { ...homebrewBody().abilities, strength: 99 } })
+  );
+  assert.equal(badAbility.status, 400);
+
+  const missingName = await post(homebrewBody({ traits: [{ desc: "No name" }] }));
+  assert.equal(missingName.status, 400);
+
+  const tooMany = await post(
+    homebrewBody({
+      traits: Array.from({ length: 31 }, (_, index) => ({
+        name: `Trait ${index}`,
+        desc: "",
+      })),
+    })
+  );
+  assert.equal(tooMany.status, 413);
+
+  /* An id already used by an encounter cannot be rewritten as homebrew. */
+  await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body: encounterBody({ id: OTHER_ID }) }),
+    env
+  );
+  const clash = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body: homebrewBody({ id: OTHER_ID }) }),
+    env
+  );
+  assert.equal(clash.status, 404);
+});
+
+test("homebrew: the per-owner cap counts each kind separately", async () => {
+  const db = makeDb();
+  const insert = db.prepare(
+    `INSERT INTO saved_encounters (id, owner, kind, name, ruleset, payload, updated_at, created_at)
+     VALUES (?, ?, 'encounter', 'Fight', '2024', '{}', ?, 1)`
+  );
+  for (let index = 0; index < 200; index += 1) {
+    insert.run(`enc-${String(index).padStart(8, "0")}`, OWNER_A, 1_000 + index);
+  }
+  const env = { DB: d1(db) };
+
+  const first = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body: homebrewBody() }),
+    env
+  );
+  assert.equal(first.status, 200);
+  const second = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", {
+      owner: OWNER_A,
+      body: homebrewBody({
+        id: "99999999-2222-4333-8444-555555555555",
+        name: "Second monster",
+      }),
+    }),
+    env
+  );
+  assert.equal(second.status, 200, "the encounter cap does not block homebrew");
+});
+
+/* -------------------------------------------------------- homebrew client */
+
+globalThis.dispatchEvent = () => true;
+globalThis.addEventListener = () => {};
+
+async function loadHomebrew(env, owner) {
+  const store = browser(owner);
+  globalThis.fetch = async (path, options = {}) => {
+    const url = new URL(path, "http://localhost");
+    const request = new Request(url, {
+      method: options.method || "GET",
+      headers: options.headers,
+      body: options.body,
+    });
+    if (url.pathname === "/api/encounters") {
+      return options.method === "POST"
+        ? listPost({ request, env, params: {} })
+        : listGet({ request, env, params: {} });
+    }
+    const id = decodeURIComponent(url.pathname.split("/").pop());
+    return options.method === "DELETE"
+      ? oneDelete({ request, env, params: { id } })
+      : oneGet({ request, env, params: { id } });
+  };
+
+  await import(`../site/homebrew.js?${Math.random()}`);
+  return { client: globalThis.Homebrew, store };
+}
+
+test("client: a saved homebrew monster becomes a creature and a search row", async () => {
+  const env = { DB: d1(makeDb()) };
+  const { client } = await loadHomebrew(env, null);
+
+  const result = await client.save({
+    ...homebrewBody(),
+    kind: undefined,
+    id: undefined,
+    updatedAt: undefined,
+  });
+  assert.equal(result.sync, "local");
+  assert.equal(client.all().length, 1);
+
+  const [creature] = client.creatures();
+  assert.equal(creature.key, `homebrew_${result.record.id}`);
+  assert.equal(creature.doc, "homebrew");
+  assert.equal(creature.name, "The Hollow Knight");
+  assert.equal(creature.crText, "5");
+  assert.equal(creature.xp, 1800);
+  assert.equal(creature.mods.strength, 3);
+  assert.equal(creature.mods.dexterity, 1);
+  assert.equal(creature.passivePerception, 11);
+  assert.equal(creature.actions[0].type, "ACTION");
+  assert.equal(creature.homebrew, true);
+
+  const [row] = client.searchRows();
+  assert.equal(row.key, creature.key);
+  assert.equal(row.type, "creature");
+  assert.equal(row.doc, "homebrew");
+  assert.ok(row.text.includes("undead"));
+});
+
+test("client: homebrew syncs to a second device and deletes everywhere", async () => {
+  const env = { DB: d1(makeDb()) };
+  const first = await loadHomebrew(env, OWNER_A);
+
+  const saved = await first.client.save({
+    ...homebrewBody(),
+    kind: undefined,
+    id: undefined,
+    updatedAt: undefined,
+  });
+  assert.equal(saved.sync, "synced");
+  assert.equal(first.client.status().synced, 1);
+
+  const second = await loadHomebrew(env, OWNER_A);
+  assert.equal(second.client.all().length, 0);
+  const pulled = await second.client.sync();
+  assert.equal(pulled.ok, true);
+  assert.equal(second.client.all().length, 1);
+  assert.equal(second.client.creatures()[0].name, "The Hollow Knight");
+
+  /* An edit on the second device reaches the first. */
+  await second.client.save({ ...second.client.all()[0], name: "The Quiet Knight" });
+  await second.client.sync();
+  await first.client.sync();
+  assert.equal(first.client.all()[0].name, "The Quiet Knight");
+
+  /* The record rides the homebrew endpoint, not the encounter list. */
+  const listed = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters", { owner: OWNER_A }),
+    env
+  );
+  assert.equal(listed.body.encounters.length, 0);
+
+  await second.client.remove(second.client.all()[0].id);
+  await second.client.sync();
+  assert.equal(second.client.all().length, 0);
+  await first.client.sync();
+  assert.equal(first.client.all().length, 0);
 });

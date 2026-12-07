@@ -12,13 +12,14 @@ CREATE TABLE IF NOT EXISTS sync_blobs (
 );
 CREATE INDEX IF NOT EXISTS sync_blobs_updated_idx ON sync_blobs(updated_at DESC);
 
--- Saved encounters for the table runner. Same owner id as sync_blobs (the
--- SHA-256 of the sync code), plaintext roster JSON. See
--- migrations/0003-saved-encounters.sql.
+-- Saved encounters and homebrew monsters. Same owner id as sync_blobs (the
+-- SHA-256 of the sync code), plaintext payload JSON. `kind` separates a named
+-- roster (`encounter`) from one custom statblock (`homebrew`).
+-- See migrations/0003-saved-encounters.sql.
 CREATE TABLE IF NOT EXISTS saved_encounters (
   id TEXT PRIMARY KEY,                    -- client-generated UUID
   owner TEXT NOT NULL,                    -- SHA-256 of the compact sync code
-  kind TEXT NOT NULL DEFAULT 'encounter', -- reserved for homebrew
+  kind TEXT NOT NULL DEFAULT 'encounter', -- 'encounter' | 'homebrew'
   name TEXT NOT NULL,
   ruleset TEXT NOT NULL,                  -- '2014' | '2024'
   payload TEXT NOT NULL,                  -- JSON roster, <= 64 KB

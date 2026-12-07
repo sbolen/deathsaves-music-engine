@@ -20,12 +20,16 @@ trigger a Content ID claim.
 | `site/toolkit.html` | Static SRD compendium: monsters, spells, magic items, equipment, rules, conditions, classes, species, backgrounds, and feats, with audio suggestions. |
 | `site/encounter.html` | Encounter builder: party setup, monster search, 2024/2014 XP difficulty, suggested audio, printable statblocks, share links. |
 | `site/runner.html` | Table runner: initiative, HP/temp HP, conditions, rounds, boss reminders, stinger hotkeys. |
+| `site/homebrew.js` | Local-first homebrew monsters, mirrored to D1 when a sync code is open. |
+| `site/homebrew-ui.js` | Inline homebrew editor, list, and add-to-encounter controls. |
 | `site/runner.js` | Runner state, persistence, stinger palette, audio suggestions. |
 | `site/runner.css` | Runner layout, combatant cards, conditions, print sheet. |
 | `site/mini-player.js` | Persistent corner player with a live 32-band EQ, shared by every page except the sound hub. |
 | `site/page-nav.js` | Same-document navigation between the site's pages, so the player's audio never stops on the way. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
 | `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
+| `discord-bot/DESIGN.md` | Design sketch for a slash-command Discord bot: commands, mixer, milestones. |
+| `discord-bot/HOSTING.md` | Capacity model and host options for 1, 10, 100, and 1,000 users. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
 | `SESSION_LOG.md` | Durable build/session log for compaction recovery: current state, decisions, commits, deployment IDs, open issues. |
 | `MATERIAL-PLANE-ROADMAP.md` | Backlog of Material Plane scene ideas with keys, table uses, and sonic palettes. |
@@ -467,6 +471,8 @@ The **encounter builder** (`site/encounter.html`) uses the same snapshot:
 - party size and level, with the 2024 Low/Moderate/High XP budgets or the 2014
   Easy/Medium/Hard/Deadly thresholds and monster-count multiplier;
 - monster search, a quantity roster, and combined printable statblocks;
+- a homebrew editor for custom monsters, available in both rulesets and synced
+  under the same code as saved encounters;
 - a scene and stinger suggestion derived from the encounter's creature mix;
 - shareable URLs (`?rules=2024&party=4&level=5&m=key~2,...`) and `localStorage`
   persistence.
@@ -486,6 +492,8 @@ party-only session:
   reset on a new round;
 - stinger hotkeys (`1`–`0`, `L`, `B`) plus the full library, layering over the
   scene in the mini player;
+- custom homebrew monsters from the builder, with HP, initiative, and condition
+  immunities like any SRD creature;
 - per-encounter `localStorage` persistence and a printable tracker sheet.
 
 Build and preview:
@@ -503,8 +511,11 @@ The deploy workflow runs `make toolkit-data` and `make html` before uploading.
 The sync fails if a resource returns fewer entries than expected, so upstream
 breakage is visible in CI rather than on the site.
 
-The table runner now ships. The next slice is saved encounters and homebrew
-(Cloudflare D1 plus a small Worker), then VTT import/export; see
+Saved encounters and homebrew monsters now ship: a named roster and a custom
+statblock both live in localStorage and mirror to D1 under the same sync code.
+Homebrew is written in the encounter builder, lands in the search index, and
+runs in the table runner like any SRD monster. The next slice is VTT
+import/export, then character-sheet links and an offline service worker; see
 `TOOLKIT-ROADMAP.md`.
 
 ## Interpreter gotcha

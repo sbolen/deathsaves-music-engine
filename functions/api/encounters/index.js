@@ -1,11 +1,13 @@
-/* Saved encounters: one named roster per row, owned by a sync code.
+/* Saved encounters and homebrew monsters: one named record per row, owned by
+ * a sync code.
  *
- *   GET  /api/encounters  list the caller's encounters, newest first
- *   POST /api/encounters  create or update one (id is client-generated)
+ *   GET  /api/encounters?kind=encounter|homebrew  list the caller's records
+ *   POST /api/encounters                          create or update one
  *
- * The list carries the roster payload too, so a device can merge in one
- * request instead of fetching each encounter separately. Rows are capped per
- * owner to bound the free-tier write quota.
+ * `kind` defaults to `encounter`, so a client that predates homebrew keeps
+ * receiving exactly the list it used to. The list carries the payload too, so
+ * a device can merge in one request instead of fetching each record. Rows are
+ * capped per owner and per kind to bound the free-tier write quota.
  */
 
 import { HttpError, failure, json, readJson, requireSameOrigin } from "../../_lib/http.js";
@@ -13,32 +15,37 @@ import {
   MAX_BODY,
   MAX_PER_OWNER,
   checkId,
+  checkKind,
   normalizeEncounter,
+  normalizeHomebrew,
   normalizeName,
+  readKind,
   readOwner,
 } from "../../_lib/encounters.js";
 
 export async function onRequestGet(context) {
   try {
     const owner = readOwner(context.request);
+    const kind = readKind(context.request);
     const { results } = await context.env.DB.prepare(
-      `SELECT id, name, ruleset, payload, updated_at AS updatedAt
+      `SELECT id, kind, name, ruleset, payload, updated_at AS updatedAt
          FROM saved_encounters
-        WHERE owner = ?
+        WHERE owner = ? AND kind = ?
         ORDER BY updated_at DESC
         LIMIT ?`
     )
-      .bind(owner, MAX_PER_OWNER)
+      .bind(owner, kind, MAX_PER_OWNER)
       .all();
 
     const encounters = (results || []).map((row) => ({
       id: row.id,
+      kind: row.kind,
       name: row.name,
       ruleset: row.ruleset,
       payload: parsePayload(row.payload),
       updatedAt: Number(row.updatedAt),
     }));
-    return json({ encounters });
+    return json({ encounters, kind });
   } catch (error) {
     return failure(error);
   }
@@ -50,26 +57,28 @@ export async function onRequestPost(context) {
     const owner = readOwner(context.request);
     const body = await readJson(context.request, MAX_BODY);
 
+    const kind = checkKind(body.kind);
     const id = checkId(body.id);
     const name = normalizeName(body.name);
-    const { rules, payload } = normalizeEncounter(body);
+    const { rules, payload } =
+      kind === "homebrew" ? normalizeHomebrew(body) : normalizeEncounter(body);
     const updatedAt = Number(body.updatedAt);
     if (!Number.isFinite(updatedAt) || updatedAt <= 0) {
-      throw new HttpError(400, "Send the encounter's updatedAt timestamp.");
+      throw new HttpError(400, "Send the record's updatedAt timestamp.");
     }
 
     const db = context.env.DB;
     const existing = await db
-      .prepare("SELECT owner, updated_at AS updatedAt FROM saved_encounters WHERE id = ?")
+      .prepare("SELECT owner, kind, updated_at AS updatedAt FROM saved_encounters WHERE id = ?")
       .bind(id)
       .first();
 
-    if (existing && existing.owner !== owner) {
-      throw new HttpError(404, "No saved encounter with that id.");
+    if (existing && (existing.owner !== owner || existing.kind !== kind)) {
+      throw new HttpError(404, "No saved record with that id.");
     }
     if (existing && Number(existing.updatedAt) > updatedAt) {
       return json(
-        { error: "This encounter was updated on another device.", code: "conflict" },
+        { error: "This was updated on another device.", code: "conflict" },
         409
       );
     }
@@ -87,13 +96,14 @@ export async function onRequestPost(context) {
     }
 
     const count = await db
-      .prepare("SELECT COUNT(*) AS total FROM saved_encounters WHERE owner = ?")
-      .bind(owner)
+      .prepare("SELECT COUNT(*) AS total FROM saved_encounters WHERE owner = ? AND kind = ?")
+      .bind(owner, kind)
       .first();
     if (Number(count && count.total) >= MAX_PER_OWNER) {
+      const label = kind === "homebrew" ? "homebrew monsters" : "saved encounters";
       return json(
         {
-          error: `That sync code already holds ${MAX_PER_OWNER} saved encounters. Delete one first.`,
+          error: `That sync code already holds ${MAX_PER_OWNER} ${label}. Delete one first.`,
           code: "limit",
         },
         409
@@ -103,9 +113,9 @@ export async function onRequestPost(context) {
     await db
       .prepare(
         `INSERT INTO saved_encounters (id, owner, kind, name, ruleset, payload, updated_at, created_at)
-         VALUES (?, ?, 'encounter', ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .bind(id, owner, name, rules, payload, updatedAt, Date.now())
+      .bind(id, owner, kind, name, rules, payload, updatedAt, Date.now())
       .run();
     return json({ ok: true, updatedAt });
   } catch (error) {

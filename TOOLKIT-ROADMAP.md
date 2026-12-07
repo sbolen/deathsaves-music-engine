@@ -1,8 +1,8 @@
 # DeathSaves Toolkit roadmap
 
-Status: **v3 table runner shipped** (local; compendium, builder, and runner
-deployed). This file records the product shape, the decisions behind it, and the
-next slices.
+Status: **v4 saved encounters and homebrew shipped** (local; compendium,
+builder, and runner deployed). This file records the product shape, the
+decisions behind it, and the next slices.
 
 The toolkit turns DeathSaves.rip from an ambience player into a table-side D&D
 console. The differentiator is not another SRD wiki; it is the link between
@@ -76,6 +76,10 @@ site/runner.html + runner.js + runner.css        ◀──────┘
 | `site/runner.html` | Runner shell: turn panel, initiative list, stingers |
 | `site/runner.js` | Combatant state, HP, conditions, rounds, persistence |
 | `site/runner.css` | Runner layout, combatant cards, conditions, print sheet |
+| `site/saved-encounters.js` | Local-first named rosters, mirrored to D1 |
+| `site/saved-encounters-ui.js` | Save form and saved-encounter library, shared by builder and runner |
+| `site/homebrew.js` | Local-first custom monsters, mirrored to D1 with `kind=homebrew` |
+| `site/homebrew-ui.js` | Homebrew editor, list, and add-to-encounter controls |
 | `site/legal.js` | Shared Sources & Licenses cards from the manifest |
 | `site/data/open5e/manifest.json` | Documents, counts, licenses, filenames |
 | `site/data/open5e/search.json` | One row per entry: key, type, doc, name, meta, text |
@@ -156,13 +160,45 @@ credit. The toolkit and encounter builder both do; keep it that way.
 - [x] Printable initiative/HP sheet
 - [x] `Run this encounter` handoff from the encounter builder
 
+## Shipped — saved encounters and homebrew
+
+- [x] Named rosters, local-first in `localStorage` and mirrored to D1 under
+      SHA-256(sync code); no code means nothing leaves the browser
+- [x] `saved_encounters` table with `kind`, one owner id shared with the
+      campaign sync; last-write-wins merge with a 409 conflict path
+- [x] Save, rename, load, run, and a two-step delete in the builder; the saved
+      id rides in the URL so the runner restores per-roster table state
+- [x] Homebrew monster editor: name, size, type, CR, AC, HP, speed, six
+      abilities, traits, and actions
+- [x] Homebrew monsters merge into builder search and both rulesets, and run
+      in the table runner with HP, initiative, and condition immunities
+- [x] Homebrew uses the same owner and conflict rules; caps count per kind
+
 ## Later — v4 integrations
 
-- [ ] Saved encounters and homebrew (Cloudflare D1 + a small Worker)
 - [ ] Optional cached proxy to Open5e for content newer than the snapshot
 - [ ] Import/export for Foundry and other VTTs
 - [ ] Character sheet links (public sheets only; no D&D Beyond internal APIs)
 - [ ] Optional service worker for offline table use
+
+## Later — Discord bot
+
+The first surface that is not the website. DMs already run games in Discord; a
+slash-command bot that joins a voice channel and plays scenes and stingers puts
+the license-clean, loop-safe audio in the room without a second screen. This
+has real value and is worth doing, but it is not scheduled.
+
+- [x] Design and hosting sketch — `discord-bot/DESIGN.md`,
+      `discord-bot/HOSTING.md`; trial host: RackNerd 4 GB, Chicago, 2–5 testers
+- [ ] M1 — `/scene`, `/stop`, join/leave, one looping scene
+- [ ] M2 — manifest autocomplete, two-deck crossfade matching the site
+- [ ] M3 — `/stinger`, `/volume`, `/now`, rate limits
+- [ ] M4 — Docker, health, logs, deploy, 6-hour soak
+- [ ] M5 — 10 friendly DMs, then Discord App Verification and public listing
+
+Hosting is a VPS or Fly machine, not Cloudflare Pages: the Gateway websocket
+and Discord voice need a long-lived process. `discord-bot/HOSTING.md` sizes it
+for 1, 10, 100, and 1,000 users.
 
 ## Non-goals
 

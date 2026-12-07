@@ -290,6 +290,7 @@
 
     const remote = new Map();
     rows.forEach((row) => {
+      if (row && row.kind && row.kind !== "encounter") return;
       const record = normalise(row);
       if (record) remote.set(record.id, row);
     });

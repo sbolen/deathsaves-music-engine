@@ -147,6 +147,17 @@
       ]);
 
       byKey = new Map((creatures || []).map((creature) => [creature.key, creature]));
+      /* Homebrew lives in localStorage (and, with a sync code, D1). Wait for
+         the first merge so a runner opened from a link knows the custom
+         monsters it is about to build combatants for. */
+      if (window.Homebrew && typeof window.Homebrew.ready === "function") {
+        await window.Homebrew.ready();
+      }
+      if (window.Homebrew && typeof window.Homebrew.creatures === "function") {
+        window.Homebrew.creatures().forEach((creature) => {
+          byKey.set(creature.key, creature);
+        });
+      }
       audioMap = loadedAudioMap;
       audioManifest = loadedAudioManifest;
 
@@ -203,7 +214,8 @@
       const [key, qty] = chunk.split("~");
       if (!key) return;
       const creature = byKey.get(key);
-      if (!creature || creature.doc !== `srd-${state.rules}`) return;
+      if (!creature) return;
+      if (creature.doc !== `srd-${state.rules}` && creature.doc !== "homebrew") return;
       state.monsters.set(key, clamp(Math.round(Number(qty)) || 1, 1, 99));
     });
 

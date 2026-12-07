@@ -130,6 +130,8 @@
   let searchRows = [];
   let creatures = [];
   let byKey = new Map();
+  let baseCreatures = [];
+  let baseSearchRows = [];
   let audioMap = null;
   let audioManifest = null;
 
@@ -248,7 +250,9 @@
       creatures = loadedCreatures || [];
       audioMap = loadedAudioMap;
       audioManifest = await fetchJson(`${AUDIO}manifest.json`, { optional: true });
-      byKey = new Map(creatures.map((creature) => [creature.key, creature]));
+      baseCreatures = creatures;
+      baseSearchRows = searchRows;
+      applyHomebrew();
 
       loadState();
       bindEvents();
@@ -256,6 +260,44 @@
     } catch (error) {
       showDataError(error);
     }
+  }
+
+  /* Homebrew is local data, so it is merged after the snapshot loads and again
+     whenever the editor saves, edits, deletes, or a cloud sync lands. */
+  function applyHomebrew() {
+    const homebrew =
+      window.Homebrew && typeof window.Homebrew.creatures === "function"
+        ? window.Homebrew.creatures()
+        : [];
+    const rows =
+      window.Homebrew && typeof window.Homebrew.searchRows === "function"
+        ? window.Homebrew.searchRows()
+        : [];
+    creatures = baseCreatures.concat(homebrew);
+    searchRows = baseSearchRows.concat(rows);
+    byKey = new Map(creatures.map((creature) => [creature.key, creature]));
+  }
+
+  function isHomebrew(creature) {
+    return Boolean(creature && creature.doc === "homebrew");
+  }
+
+  function eligibleDoc(doc) {
+    return doc === docForRules(state.rules) || doc === "homebrew";
+  }
+
+  function refreshHomebrew() {
+    applyHomebrew();
+    /* A monster deleted in another context must leave the roster too. */
+    let removed = 0;
+    state.monsters.forEach((_qty, key) => {
+      if (!byKey.has(key)) {
+        state.monsters.delete(key);
+        removed += 1;
+      }
+    });
+    if (removed) persist();
+    renderAll();
   }
 
   function showDataError(error) {
@@ -308,7 +350,7 @@
       (saved.monsters || []).forEach((entry) => {
         if (!entry || !entry.key) return;
         const creature = byKey.get(entry.key);
-        if (!creature || creature.doc !== docForRules(state.rules)) return;
+        if (!creature || !eligibleDoc(creature.doc)) return;
         state.monsters.set(entry.key, clamp(Math.round(Number(entry.qty)) || 1, 1, 99));
       });
     } catch (_) {
@@ -323,7 +365,7 @@
       const [key, qty] = chunk.split("~");
       if (!key) return;
       const creature = byKey.get(key);
-      if (!creature || creature.doc !== docForRules(state.rules)) return;
+      if (!creature || !eligibleDoc(creature.doc)) return;
       state.monsters.set(key, clamp(Math.round(Number(qty)) || 1, 1, 99));
     });
   }
@@ -399,9 +441,7 @@
   }
 
   function eligibleMonsters() {
-    return searchRows.filter(
-      (row) => row.type === "creature" && row.doc === docForRules(state.rules)
-    );
+    return searchRows.filter((row) => row.type === "creature" && eligibleDoc(row.doc));
   }
 
   function renderSearch() {
@@ -470,9 +510,13 @@
       const creature = byKey.get(key);
       if (!creature) return;
       const row = el("div", "roster-row");
-      const link = el("a", "roster-name", creature.name);
-      link.href = `toolkit.html#/creature/${encodeURIComponent(key)}`;
-      row.append(link);
+      const name = isHomebrew(creature)
+        ? el("span", "roster-name", creature.name)
+        : el("a", "roster-name", creature.name);
+      if (!isHomebrew(creature)) {
+        name.href = `toolkit.html#/creature/${encodeURIComponent(key)}`;
+      }
+      row.append(name);
 
       const meta = el("span", "roster-meta", monsterMeta(creature));
       row.append(meta);
@@ -908,9 +952,13 @@
     const head = el("div", "enc-statblock-head");
     head.append(el("h3", null, creature.name));
     const tools = el("div", "enc-statblock-tools");
-    const full = el("a", "enc-statblock-link", "Full statblock →");
-    full.href = `toolkit.html#/creature/${encodeURIComponent(creature.key)}`;
-    tools.append(full);
+    if (isHomebrew(creature)) {
+      tools.append(el("span", "enc-statblock-tag", "Homebrew"));
+    } else {
+      const full = el("a", "enc-statblock-link", "Full statblock →");
+      full.href = `toolkit.html#/creature/${encodeURIComponent(creature.key)}`;
+      tools.append(full);
+    }
     tools.append(el("span", "enc-statblock-qty", `×${qty}`));
     head.append(tools);
     card.append(head);
@@ -1049,7 +1097,16 @@
     let dropped = 0;
     state.monsters.forEach((qty, key) => {
       const current = byKey.get(key);
-      const target = current ? targetByName.get(current.name.toLowerCase()) : null;
+      if (!current) {
+        dropped += 1;
+        return;
+      }
+      /* Homebrew is ruleset-agnostic, so it never needs a remap. */
+      if (isHomebrew(current)) {
+        remapped.set(key, qty);
+        return;
+      }
+      const target = targetByName.get(current.name.toLowerCase());
       if (target) remapped.set(target.key, qty);
       else dropped += 1;
     });
@@ -1196,6 +1253,13 @@
 
     const print = $("#print-encounter");
     if (print) print.addEventListener("click", () => window.print());
+
+    /* The homebrew editor dispatches this after save, edit, delete, or sync. */
+    if (window.SiteNav && typeof window.SiteNav.hold === "function") {
+      window.SiteNav.hold(window, "homebrew:change", refreshHomebrew);
+    } else {
+      window.addEventListener("homebrew:change", refreshHomebrew);
+    }
   }
 
   /* Current roster for saved encounters. Read by saved-encounters.js. */
@@ -1221,6 +1285,11 @@
   window.EncounterSavedId = (id) => {
     state.savedId = id || "";
     persist();
+  };
+
+  /* The homebrew library adds a custom monster to the roster. */
+  window.EncounterAddMonster = (key) => {
+    if (byKey.has(key)) addMonster(key);
   };
 
   /* ------------------------------------------------------------------- boot */

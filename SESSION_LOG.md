@@ -1018,3 +1018,53 @@ existing sync code and reads "Linked to your code."
 reserved for it). PRODUCT.md sits only in the parent folder and there is no
 DESIGN.md, so design passes keep running on the incumbent code; `impeccable
 init` and `document` are the follow-ups.
+
+## 2026-12-07 — Homebrew monsters
+
+**Why this slice.** Saved encounters shipped the named roster, and `kind` was
+left in `saved_encounters` for homebrew. This completes that roadmap line: a DM
+can write a monster the SRD does not have and use it in the builder and the
+runner.
+
+**One table, two kinds.** `functions/_lib/encounters.js` now owns `KINDS`
+(`encounter`, `homebrew`), `readKind`, `checkKind`, and `normalizeHomebrew`.
+`POST /api/encounters` reads `kind` (default `encounter`), validates the right
+body shape, refuses an id that exists under another owner or kind, and inserts
+the kind. `GET /api/encounters` filters by `kind` and defaults to `encounter`,
+so a client that predates homebrew gets exactly the list it used to. The
+per-owner cap now counts per kind, so 200 saved fights do not block a monster.
+`GET /api/encounters/:id` returns `kind`. No migration was needed.
+
+**Validation.** Homebrew payload is canonical: size from Tiny to Gargantuan,
+type ≤ 40 characters, CR 0–30, AC 1–40, HP 1–5000, speed ≤ 80, six ability
+scores 1–40 (missing scores default to 10), up to 30 traits and 30 actions with
+a name ≤ 80 and description ≤ 4000, total payload ≤ 64 KB.
+
+**Client.** `site/homebrew.js` mirrors `saved-encounters.js`: localStorage is
+the source of truth, the D1 copy is best effort, tombstones carry deletes, and
+the merge is last-write-wins per id. It exposes `creatures()` shaped like the
+SRD snapshot (`key` = `homebrew_<uuid>`, `doc` = `homebrew`) and `searchRows()`
+for the builder index, plus `ready()`, which caps the first cloud merge at
+2.5 s so a runner opened from a link can build combatants.
+
+**UI.** `site/homebrew-ui.js` adds an inline editor to the encounter builder:
+name, size, type, CR, AC, HP, speed, ability grid, and repeatable trait and
+action rows. The library lists Add / Edit / Delete (two-step), and the hint
+links to the sync code. Homebrew rows are `Add`ed through
+`window.EncounterAddMonster`. The builder merges homebrew into `byKey` and
+search, allows it under either ruleset, keeps it through a ruleset switch, and
+drops the toolkit statblock link for it. The runner merges the same creatures
+before `readUrl` and accepts `doc === "homebrew"`. `page-nav.js` treats
+`homebrew.js` as a shared module, so the list survives soft navigation.
+
+**Verified.** 5 new contract tests (`make test-api`, 14 total) cover create and
+kind-separated listing, defaults and validation failures, the kind collision,
+per-kind caps, the local creature shape, and two-device sync plus delete. In the
+in-app browser: created “The Hollow Knight” (CR 5, 68 HP), saw it in search,
+added it (1,800 XP, Low), switched to 2014 without a drop, and ran it in the
+table runner (DEX +1, 68/68 HP) with no console errors.
+
+**Open.** Homebrew is edited only in the builder, not in the compendium, and
+the toolkit does not list homebrew entries. iOS Safari and Chromium remain out
+of the automated smoke suite. Live deploy still needs `main` to push; the D1
+schema did not change.

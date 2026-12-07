@@ -15,17 +15,18 @@ export async function onRequestGet(context) {
     const owner = readOwner(context.request);
     const id = checkId(context.params.id);
     const row = await context.env.DB.prepare(
-      `SELECT id, name, ruleset, payload, updated_at AS updatedAt, created_at AS createdAt
+      `SELECT id, kind, name, ruleset, payload, updated_at AS updatedAt, created_at AS createdAt
          FROM saved_encounters
         WHERE id = ? AND owner = ?`
     )
       .bind(id, owner)
       .first();
-    if (!row) throw new HttpError(404, "No saved encounter with that id.");
+    if (!row) throw new HttpError(404, "No saved record with that id.");
 
     return json({
       encounter: {
         id: row.id,
+        kind: row.kind,
         name: row.name,
         ruleset: row.ruleset,
         payload: parsePayload(row.payload),

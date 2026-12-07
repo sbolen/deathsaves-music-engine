@@ -77,6 +77,123 @@
             </div>
           </section>
 
+          <section class="enc-panel" aria-labelledby="homebrew-title">
+            <div class="enc-panel-head">
+              <div>
+                <h2 id="homebrew-title">Homebrew monsters.</h2>
+              </div>
+              <span class="enc-count" id="homebrew-count" aria-live="polite"></span>
+            </div>
+            <button class="button ghost enc-small homebrew-new" id="homebrew-new" type="button" aria-expanded="false" aria-controls="homebrew-form">New monster</button>
+            <p class="enc-hint" id="homebrew-empty">Nothing yet. A custom monster appears in the search above and in both rulesets.</p>
+            <ul class="saved-list" id="homebrew-list"></ul>
+            <p class="enc-hint" id="homebrew-hint"></p>
+            <form class="homebrew-form" id="homebrew-form" hidden>
+              <input type="hidden" id="homebrew-id">
+              <label class="saved-field">
+                <span>Name</span>
+                <input id="homebrew-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="The Hollow Knight">
+              </label>
+              <div class="homebrew-grid">
+                <label class="saved-field">
+                  <span>Size</span>
+                  <select id="homebrew-size">
+                    <option>Tiny</option>
+                    <option>Small</option>
+                    <option selected>Medium</option>
+                    <option>Large</option>
+                    <option>Huge</option>
+                    <option>Gargantuan</option>
+                  </select>
+                </label>
+                <label class="saved-field">
+                  <span>Type</span>
+                  <input id="homebrew-type" type="text" maxlength="40" autocomplete="off" placeholder="Undead">
+                </label>
+                <label class="saved-field">
+                  <span>Challenge</span>
+                  <select id="homebrew-cr">
+                    <option value="0">0</option>
+                    <option value="0.125">1/8</option>
+                    <option value="0.25">1/4</option>
+                    <option value="0.5">1/2</option>
+                    <option selected value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                    <option value="13">13</option>
+                    <option value="14">14</option>
+                    <option value="15">15</option>
+                    <option value="16">16</option>
+                    <option value="17">17</option>
+                    <option value="18">18</option>
+                    <option value="19">19</option>
+                    <option value="20">20</option>
+                    <option value="21">21</option>
+                    <option value="22">22</option>
+                    <option value="23">23</option>
+                    <option value="24">24</option>
+                    <option value="25">25</option>
+                    <option value="26">26</option>
+                    <option value="27">27</option>
+                    <option value="28">28</option>
+                    <option value="29">29</option>
+                    <option value="30">30</option>
+                  </select>
+                </label>
+                <label class="saved-field">
+                  <span>AC</span>
+                  <input id="homebrew-ac" type="number" min="1" max="40" value="13" inputmode="numeric">
+                </label>
+                <label class="saved-field">
+                  <span>HP</span>
+                  <input id="homebrew-hp" type="number" min="1" max="5000" value="10" inputmode="numeric">
+                </label>
+                <label class="saved-field">
+                  <span>Speed</span>
+                  <input id="homebrew-speed" type="text" maxlength="80" value="30 ft.">
+                </label>
+              </div>
+              <fieldset class="homebrew-abilities" id="homebrew-abilities">
+                <legend>Ability scores</legend>
+                <label>STR <input data-ability="strength" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+                <label>DEX <input data-ability="dexterity" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+                <label>CON <input data-ability="constitution" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+                <label>INT <input data-ability="intelligence" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+                <label>WIS <input data-ability="wisdom" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+                <label>CHA <input data-ability="charisma" type="number" min="1" max="40" value="10" inputmode="numeric"></label>
+              </fieldset>
+              <div class="homebrew-features">
+                <div class="homebrew-features-head">
+                  <span>Traits</span>
+                  <button class="saved-link" id="homebrew-add-trait" type="button">Add trait</button>
+                </div>
+                <div id="homebrew-traits"></div>
+              </div>
+              <div class="homebrew-features">
+                <div class="homebrew-features-head">
+                  <span>Actions</span>
+                  <button class="saved-link" id="homebrew-add-action" type="button">Add action</button>
+                </div>
+                <div id="homebrew-actions"></div>
+              </div>
+              <div class="saved-form-actions">
+                <button class="button primary" id="homebrew-submit" type="submit">Save monster</button>
+                <button class="button ghost" id="homebrew-cancel" type="button">Cancel</button>
+              </div>
+              <p class="saved-status" id="homebrew-status" role="status" aria-live="polite" hidden></p>
+            </form>
+            <p class="sr-only" id="homebrew-live" aria-live="polite"></p>
+          </section>
+
           <section class="enc-panel" aria-labelledby="roster-title">
             <div class="enc-panel-head">
               <div>
@@ -201,8 +318,10 @@
   <script src="mini-player.js?v=2026-12-11a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
   <script src="saved-encounters.js?v=2026-12-11a" defer></script>
-  <script src="encounter.js?v=2026-12-08a" defer></script>
+  <script src="homebrew.js?v=2026-12-07a" defer></script>
+  <script src="encounter.js?v=2026-12-07a" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11a" defer></script>
+  <script src="homebrew-ui.js?v=2026-12-07a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
