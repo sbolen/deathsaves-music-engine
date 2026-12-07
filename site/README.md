@@ -143,23 +143,30 @@ the proof counts.
 
 ## Campaign hub
 
-`campaign.html`, `campaign.js`, `campaign-state.js`, and `campaign.css` keep one
-campaign per browser in localStorage (`deathsaves.campaign.v1`): sessions with a
-scene, an optional encounter link, notes, and one session marked next. The
-empty state can seed a five-session example. “Start this session” sets the
-table scene and offers the encounter; the landing replaces its example strip
-with the real campaign when one exists.
+`campaign.html`, `campaign.js`, `campaign-state.js`, and `campaign.css` keep a
+library of campaigns per browser in localStorage (`deathsaves.campaigns.v2`).
+Each campaign holds sessions with a scene, an optional encounter link, notes,
+and one session marked next. Tabs switch campaigns; the active campaign owns the
+arc, editor, and table card. “New campaign” opens an inline form, the title
+renames in place, and deleting one campaign is a two-step inline confirmation.
 
-The campaign is local-only until the person signs in. There is no second
-campaign UI yet, though the API supports several rows per account.
+The empty state can seed a five-session example. “Start this session” sets the
+table scene and offers the encounter; the landing shows the active campaign's
+arc when the library is not empty.
+
+The v2 key replaced a single campaign under `deathsaves.campaign.v1`. Reading
+the old key migrates it into the library and removes the old key. A sync blob
+written before the change decrypts to a bare campaign; `normalise()` accepts
+both shapes.
 
 ## Sync codes
 
-The campaign is local-first. To carry it between devices, `sync.js` generates a
+The library is local-first. To carry it between devices, `sync.js` generates a
 16-character code (four groups of four), derives an AES-GCM key with PBKDF2
-(250,000 iterations, SHA-256), and encrypts the campaign JSON in the browser.
-The server stores only `{salt, iv, ciphertext}` under `SHA-256(code)` in the D1
-table `sync_blobs`. The code itself never leaves the device.
+(250,000 iterations, SHA-256), and encrypts the whole library JSON in the
+browser. The server stores only `{salt, iv, ciphertext}` under `SHA-256(code)`
+in the D1 table `sync_blobs`. The code itself never leaves the device. One D1
+row holds the whole library, so one code carries every campaign.
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
@@ -168,7 +175,13 @@ table `sync_blobs`. The code itself never leaves the device.
 | `/api/sync/:id` | DELETE | Remove the blob |
 
 Losing the code means the cloud copy cannot be read. Anyone with the code can
-read and change the campaign. There is no account, no email, and no recovery.
+read and change every campaign. There is no account, no email, and no recovery.
+
+Joining a code merges the browser's campaigns into the code by campaign id
+(the newer `updatedAt` wins) and pushes the union back. Deleting the sync code
+calls `DELETE`, forgets the code, and clears the local library after a typed
+confirmation; **Disconnect** leaves both the cloud copy and local work in place.
+Deleting one campaign updates the synced copy on the next push.
 
 Setup (once per account):
 
@@ -184,9 +197,6 @@ npx wrangler d1 execute deathsaves --remote --file schema.sql
 npx wrangler d1 execute deathsaves --local --file schema.sql
 npx wrangler pages dev dist --port 8788 --d1 DB=<database-id>
 ```
-
-The campaign object is one per browser; multiple campaigns per sync code are
-not surfaced in the UI.
 
 ## Mini player
 

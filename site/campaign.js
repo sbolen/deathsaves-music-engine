@@ -1,8 +1,8 @@
 /* Campaign hub.
  *
- * Local-first: the campaign object lives in CampaignState (localStorage). The
- * only network calls are the encrypted sync endpoints, and only after the
- * person creates or joins a sync code.
+ * Local-first: the library object lives in CampaignState (localStorage) and can
+ * hold several campaigns. The only network calls are the encrypted sync
+ * endpoints, and only after the person creates or joins a sync code.
  */
 
 (() => {
@@ -13,16 +13,36 @@
 
   const els = {
     empty: $("#camp-empty"),
+    joinBlock: $("#empty-join"),
+    emptySync: $("#empty-sync"),
+    emptySyncCode: $("#empty-sync-code"),
+    emptySyncCopy: $("#empty-sync-copy"),
+    emptySyncDelete: $("#empty-sync-delete"),
     workspace: $("#camp-workspace"),
     createForm: $("#create-form"),
     createExample: $("#create-example"),
     joinEmpty: $("#join-form-empty"),
     joinCodeEmpty: $("#join-code-empty"),
+    libraryCount: $("#camp-count"),
+    newToggle: $("#camp-new-toggle"),
+    tabs: $("#camp-tabs"),
+    newForm: $("#camp-new"),
+    newName: $("#camp-new-name"),
+    newCancel: $("#camp-new-cancel"),
+    panel: $("#camp-panel"),
     name: $("#camp-name"),
+    nameInput: $("#camp-name-input"),
     summary: $("#camp-summary"),
     start: $("#camp-start"),
     startLabel: $("#camp-start-label"),
     add: $("#camp-add"),
+    actions: $("#camp-actions"),
+    rename: $("#camp-rename"),
+    campDelete: $("#camp-delete"),
+    campConfirm: $("#camp-confirm"),
+    campConfirmTitle: $("#camp-confirm-title"),
+    campDeleteConfirm: $("#camp-delete-confirm"),
+    campDeleteCancel: $("#camp-delete-cancel"),
     statSessions: $("#stat-sessions"),
     statPlayed: $("#stat-played"),
     statNext: $("#stat-next"),
@@ -30,7 +50,6 @@
     strip: $("#camp-strip"),
     arcCount: $("#arc-count"),
     arcEmpty: $("#arc-empty"),
-    editor: $("#camp-editor"),
     editorEmpty: $("#editor-empty"),
     form: $("#session-form"),
     kicker: $("#editor-kicker"),
@@ -60,6 +79,14 @@
     syncOut: $("#sync-out"),
     syncStatus: $("#sync-status"),
     syncLede: $("#sync-lede"),
+    syncDanger: $("#sync-danger"),
+    syncDelete: $("#sync-delete"),
+    dialog: $("#delete-account-dialog"),
+    dialogCopy: $("#delete-account-copy"),
+    dialogInput: $("#delete-account-input"),
+    dialogError: $("#delete-account-error"),
+    dialogConfirm: $("#delete-account-confirm"),
+    dialogCancel: $("#delete-account-cancel"),
   };
 
   const TOOL_LABELS = {
@@ -70,6 +97,7 @@
     sound: ["Sound hub", "sound.html"],
   };
 
+  let store = null;
   let campaign = null;
   let editingId = null;
   let scenes = new Map();
@@ -77,6 +105,9 @@
   let syncTimer = null;
   let toastTimer = null;
   let pushing = false;
+  let renaming = false;
+  let confirmingDelete = false;
+  let deletingAccount = false;
 
   const titleCase = (value) =>
     String(value || "")
@@ -84,6 +115,8 @@
       .filter(Boolean)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
+
+  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
   /* ------------------------------------------------------------------ toast */
 
@@ -140,17 +173,130 @@
   /* ----------------------------------------------------------------- render */
 
   function render() {
-    campaign = window.CampaignState.read();
-    if (!campaign) {
+    store = window.CampaignState.readStore();
+    campaign = store ? window.CampaignState.read() : null;
+    if (!store || !campaign) {
       els.empty.hidden = false;
       els.workspace.hidden = true;
+      renderEmpty();
       return;
     }
     els.empty.hidden = true;
     els.workspace.hidden = false;
 
+    if (!campaign.sessions.some((session) => session.id === editingId)) {
+      editingId = campaign.activeSessionId || null;
+    }
+
+    renderLibrary();
+    renderHero();
+    renderStrip();
+    renderEditor();
+    renderTable();
+    renderSync();
+  }
+
+  function renderEmpty() {
+    const sync = SYNC() ? SYNC().read() : null;
+    els.joinBlock.hidden = Boolean(sync);
+    els.emptySync.hidden = !sync;
+    if (sync) els.emptySyncCode.textContent = sync.code;
+  }
+
+  function renderLibrary() {
+    els.libraryCount.textContent = String(store.campaigns.length);
+    els.tabs.replaceChildren();
+
+    store.campaigns.forEach((item) => {
+      const selected = item.id === store.activeCampaignId;
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "camp-tab";
+      tab.id = `camp-tab-${item.id}`;
+      tab.dataset.campaignId = item.id;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      tab.title = item.name;
+
+      const name = document.createElement("span");
+      name.className = "camp-tab-name";
+      name.textContent = item.name;
+
+      const count = document.createElement("span");
+      count.className = "camp-tab-count";
+      count.textContent = String(item.sessions.length);
+      count.title = `${plural(item.sessions.length, "session", "sessions")}`;
+
+      tab.append(name, count);
+      tab.addEventListener("click", () => selectCampaign(item.id, { focusTab: true }));
+      tab.addEventListener("keydown", onTabKeydown);
+      els.tabs.append(tab);
+    });
+
+    els.newToggle.setAttribute("aria-expanded", String(!els.newForm.hidden));
+
+    const activeTab = document.getElementById(`camp-tab-${store.activeCampaignId}`);
+    if (activeTab) els.panel.setAttribute("aria-labelledby", activeTab.id);
+  }
+
+  function onTabKeydown(event) {
+    const tabs = $$('.camp-tab[role="tab"]', els.tabs);
+    const index = tabs.indexOf(event.currentTarget);
+    if (index < 0) return;
+    let next = null;
+    if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
+    else if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
+    else if (event.key === "Home") next = tabs[0];
+    else if (event.key === "End") next = tabs[tabs.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    selectCampaign(next.dataset.campaignId, { focusTab: true });
+  }
+
+  function selectCampaign(id, options = {}) {
+    if (!store || !id) return;
+    if (id !== store.activeCampaignId) {
+      window.clearTimeout(fieldTimer);
+      window.CampaignState.selectCampaign(id);
+      campaign = window.CampaignState.read();
+      editingId = campaign ? campaign.activeSessionId : null;
+      renaming = false;
+      confirmingDelete = false;
+      render();
+      maybeSync();
+    }
+    if (options.focusTab) {
+      const tab = document.getElementById(`camp-tab-${id}`);
+      if (tab) tab.focus();
+    }
+  }
+
+  function openNewCampaign() {
+    if (renaming) {
+      renaming = false;
+      render();
+    }
+    confirmingDelete = false;
+    els.newForm.hidden = false;
+    els.newName.value = "";
+    els.newToggle.setAttribute("aria-expanded", "true");
+    els.newName.focus();
+    els.newForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function closeNewCampaign() {
+    els.newForm.hidden = true;
+    els.newName.value = "";
+    els.newToggle.setAttribute("aria-expanded", "false");
+  }
+
+  function renderHero() {
     const stats = window.CampaignState.stats(campaign);
     els.name.textContent = campaign.name;
+    if (document.activeElement !== els.nameInput) els.nameInput.value = campaign.name;
+    els.name.hidden = renaming;
+    els.nameInput.hidden = !renaming;
     els.statSessions.textContent = String(stats.sessions);
     els.statPlayed.textContent = String(stats.played);
     els.statNext.textContent = stats.next ? stats.next.title : "—";
@@ -162,14 +308,20 @@
       : "Add the first session and give it a scene and an encounter.";
     els.arcCount.textContent = `${stats.sessions} session${stats.sessions === 1 ? "" : "s"}`;
     els.arcEmpty.hidden = stats.sessions > 0;
-
-    renderStrip(stats);
-    renderEditor();
-    renderTable();
-    renderSync();
+    els.actions.hidden = confirmingDelete;
+    els.campConfirm.hidden = !confirmingDelete;
+    if (confirmingDelete) {
+      const synced = Boolean(SYNC() && SYNC().read());
+      els.campConfirmTitle.textContent = `Delete “${campaign.name}” and ${plural(
+        campaign.sessions.length,
+        "session",
+        "sessions"
+      )}?${synced ? " The synced copy is updated too." : ""}`;
+    }
   }
 
   function renderStrip() {
+    if (!els.strip) return;
     els.strip.replaceChildren();
     campaign.sessions.forEach((session, index) => {
       const item = document.createElement("li");
@@ -204,22 +356,13 @@
       button.append(num, title, scene, meta);
       button.addEventListener("click", () => {
         editingId = session.id;
-        window.CampaignState.setActive(campaign, session.id);
+        window.CampaignState.setActive(campaign.id, session.id);
         render();
         els.fTitle.focus({ preventScroll: true });
       });
       item.append(button);
       els.strip.append(item);
     });
-
-    const add = document.createElement("li");
-    const addButton = document.createElement("button");
-    addButton.type = "button";
-    addButton.className = "camp-session is-add";
-    addButton.innerHTML = '<span class="camp-session-num">New</span><span class="camp-session-title">+ Add a session</span><span class="camp-session-scene">Give it a scene</span>';
-    addButton.addEventListener("click", addSession);
-    add.append(addButton);
-    els.strip.append(add);
   }
 
   function currentSession() {
@@ -277,9 +420,9 @@
   ];
 
   function seedExample() {
-    campaign = window.CampaignState.create("The Drowned Vault");
+    let created = window.CampaignState.createCampaign("The Drowned Vault");
     EXAMPLE.forEach(([title, scene, status, encounter]) => {
-      campaign = window.CampaignState.addSession(campaign, {
+      created = window.CampaignState.addSession(created.id, {
         title,
         scene,
         sceneTitle: sceneTitle(scene),
@@ -287,19 +430,22 @@
         encounter,
       });
     });
-    const next = campaign.sessions.find((session) => session.status === "next");
-    campaign = window.CampaignState.setActive(campaign, next ? next.id : campaign.sessions[0].id);
+    const next = created.sessions.find((session) => session.status === "next");
+    campaign = window.CampaignState.setActive(created.id, next ? next.id : created.sessions[0].id);
     editingId = campaign.activeSessionId;
     render();
+    maybeSync();
     toast("Example campaign ready. Rename it, or edit any session.");
     els.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function addSession() {
-    const updated = window.CampaignState.addSession(campaign);
+    const updated = window.CampaignState.addSession(campaign.id);
+    if (!updated) return;
     campaign = updated;
     editingId = updated.activeSessionId;
     render();
+    maybeSync();
     els.fTitle.focus({ preventScroll: true });
     els.form.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -332,25 +478,20 @@
     renderTable();
   }
 
-  function selectSessionById(id) {
-    editingId = id;
-    window.CampaignState.setActive(campaign, id);
-    render();
-  }
-
   function queueFieldSave() {
     window.clearTimeout(fieldTimer);
     fieldTimer = window.setTimeout(() => {
       const session = currentSession();
-      if (!session) return;
+      if (!session || !campaign) return;
       const scene = els.fScene.value;
-      campaign = window.CampaignState.updateSession(campaign, session.id, {
+      campaign = window.CampaignState.updateSession(campaign.id, session.id, {
         title: els.fTitle.value,
         scene,
         sceneTitle: sceneTitle(scene),
         encounter: els.fEncounter.value,
         notes: els.fNotes.value,
       });
+      if (!campaign) return;
       editingId = session.id;
       els.saved.textContent = "Saved";
       window.setTimeout(() => {
@@ -373,6 +514,60 @@
     els.arcCount.textContent = `${stats.sessions} session${stats.sessions === 1 ? "" : "s"}`;
   }
 
+  function startRename() {
+    if (!campaign) return;
+    renaming = true;
+    confirmingDelete = false;
+    els.nameInput.value = campaign.name;
+    els.name.hidden = true;
+    els.nameInput.hidden = false;
+    els.nameInput.focus();
+    els.nameInput.select();
+  }
+
+  function commitRename() {
+    if (!renaming || !campaign) return;
+    const name = els.nameInput.value.trim();
+    renaming = false;
+    if (!name || name === campaign.name) {
+      render();
+      return;
+    }
+    campaign = window.CampaignState.renameCampaign(campaign.id, name);
+    render();
+    maybeSync();
+    toast("Campaign renamed.");
+  }
+
+  function cancelRename() {
+    renaming = false;
+    render();
+  }
+
+  function askDeleteCampaign() {
+    confirmingDelete = true;
+    renaming = false;
+    render();
+    els.campDeleteConfirm.focus();
+  }
+
+  function cancelDeleteCampaign() {
+    confirmingDelete = false;
+    render();
+  }
+
+  function deleteCampaign() {
+    if (!campaign) return;
+    const name = campaign.name;
+    const count = campaign.sessions.length;
+    window.CampaignState.removeCampaign(campaign.id);
+    confirmingDelete = false;
+    editingId = null;
+    render();
+    maybeSync();
+    toast(`“${name}” and ${plural(count, "session", "sessions")} deleted.`);
+  }
+
   /* ------------------------------------------------------------------- sync */
 
   const SYNC = () => window.SyncCode || null;
@@ -391,30 +586,40 @@
     els.syncStatus.classList.toggle("is-error", isError);
   }
 
+  function campaignCount() {
+    return store ? store.campaigns.length : 0;
+  }
+
   function renderSync() {
     const sync = SYNC() ? SYNC().read() : null;
     const connected = Boolean(sync);
     els.syncOffer.hidden = connected;
     els.syncConnected.hidden = !connected;
+    els.syncDanger.hidden = !connected;
     if (!connected) els.syncJoin.hidden = true;
     if (connected) {
       els.syncCode.textContent = sync.code;
       els.syncMeta.textContent = sync.at ? `Last synced ${relativeTime(sync.at)}.` : "Not synced yet.";
-      els.syncLede.textContent = "Connected. The campaign follows this code.";
+      els.syncLede.textContent = `Connected. ${plural(
+        campaignCount(),
+        "campaign follows",
+        "campaigns follow"
+      )} this code.`;
       els.statSync.textContent = "Synced";
     } else {
       els.syncLede.textContent =
-        "Generate a code and the campaign travels with it. The code is the key; only an encrypted copy is stored.";
+        "Generate a code and every campaign travels with it. The code is the key; only an encrypted copy is stored.";
       els.statSync.textContent = "This browser";
     }
   }
 
   async function syncCreate() {
-    if (!campaign || !SYNC()) return;
+    store = window.CampaignState.readStore();
+    if (!store || !SYNC()) return;
     els.syncCreate.disabled = true;
     say("Encrypting and uploading…");
     try {
-      const state = await SYNC().create(campaign);
+      const state = await SYNC().create(store);
       renderSync();
       say("Code created. Store it somewhere safe.");
       toast(`Sync code: ${state.code}`, { duration: 10000 });
@@ -427,36 +632,71 @@
 
   async function syncJoin(code) {
     if (!SYNC()) return;
+    let joined = false;
+    let applied = false;
     try {
-      const { campaign: remote } = await SYNC().join(code);
-      if (campaign && !window.confirm("Replace this browser's campaign with the one under that code?")) {
+      const { data } = await SYNC().join(code);
+      joined = true;
+      const incoming = window.CampaignState.normalise(data);
+      if (!incoming) {
         SYNC().disconnect();
-        renderSync();
-        say("Kept this copy.");
-        return;
+        throw new Error("That code's data could not be read.");
       }
-      campaign = window.CampaignState.save(remote);
-      editingId = campaign.activeSessionId;
+      const local = window.CampaignState.readStore();
+      const hasLocal = Boolean(local && local.campaigns.length);
+      if (hasLocal) {
+        const keep = window.confirm(
+          `Join this code? ${plural(
+            local.campaigns.length,
+            "campaign",
+            "campaigns"
+          )} on this browser will be added to the ${plural(
+            incoming.campaigns.length,
+            "campaign",
+            "campaigns"
+          )} under the code.`
+        );
+        if (!keep) {
+          SYNC().disconnect();
+          render();
+          say("Kept this browser's campaigns.");
+          return;
+        }
+      }
+      store = window.CampaignState.importStore(data, { merge: hasLocal });
+      if (!store) {
+        SYNC().disconnect();
+        throw new Error("That code's data could not be read.");
+      }
+      applied = true;
+      campaign = window.CampaignState.read();
+      editingId = campaign ? campaign.activeSessionId : null;
       render();
+      await syncPush({ quiet: true });
       renderSync();
-      say("Joined. This campaign now follows the code.");
-      toast("Joined the campaign.");
+      say("Joined. This browser's campaigns are now part of the code.");
+      toast("Joined the sync account.");
     } catch (error) {
+      if (joined && !applied && SYNC().read()) {
+        SYNC().disconnect();
+        render();
+      }
       say(error.message || "Could not join that code.", true);
     }
   }
 
   async function syncPush({ quiet = false } = {}) {
-    if (!campaign || !SYNC() || !SYNC().read() || pushing) return false;
+    store = window.CampaignState.readStore();
+    if (!store || !SYNC() || !SYNC().read() || pushing) return false;
     pushing = true;
     try {
-      await SYNC().push(campaign);
+      await SYNC().push(store);
       if (!quiet) say("Synced.");
       renderSync();
       return true;
     } catch (error) {
       if (error && error.code === "conflict") {
-        if (window.confirm("A newer copy of this campaign is on another device. Load it here?")) {
+        if (window.confirm("A newer copy of these campaigns is on another device. Load it here?")) {
           await syncPull();
         } else {
           say("Kept this copy. The next change will overwrite the other device.");
@@ -470,15 +710,17 @@
     }
   }
 
-  async function syncPull() {
+  async function syncPull({ quiet = false } = {}) {
     if (!SYNC() || !SYNC().read()) return false;
     try {
-      const { campaign: remote } = await SYNC().pull();
-      campaign = window.CampaignState.save(remote);
-      editingId = campaign.activeSessionId;
+      const { data } = await SYNC().pull();
+      const next = window.CampaignState.importStore(data);
+      if (!next) throw new Error("The cloud copy could not be read.");
+      store = next;
+      campaign = window.CampaignState.read();
+      editingId = campaign ? campaign.activeSessionId : null;
       render();
-      renderSync();
-      say("Loaded the cloud copy.");
+      if (!quiet) say("Loaded the cloud copy.");
       return true;
     } catch (error) {
       say(error.message || "Could not load the cloud copy.", true);
@@ -501,13 +743,14 @@
 
   async function initialSync() {
     if (!SYNC() || !SYNC().read()) return;
-    if (!campaign) {
-      await syncPull();
+    store = window.CampaignState.readStore();
+    if (!store) {
+      await syncPull({ quiet: true });
       return;
     }
     const remoteAt = await SYNC().remoteUpdatedAt().catch(() => 0);
-    if (remoteAt > Number(campaign.updatedAt)) {
-      if (window.confirm("A newer copy of this campaign is on the server. Load it here?")) {
+    if (remoteAt > Number(store.updatedAt)) {
+      if (window.confirm("A newer copy of these campaigns is on the server. Load it here?")) {
         await syncPull();
       } else {
         await syncPush({ quiet: true });
@@ -517,15 +760,91 @@
     }
   }
 
+  async function copyCode() {
+    const sync = SYNC() && SYNC().read();
+    if (!sync) return;
+    try {
+      await navigator.clipboard.writeText(sync.code);
+      toast("Code copied.");
+    } catch {
+      toast("Copy failed. Select the code and copy it by hand.", { duration: 5000 });
+    }
+  }
+
+  /* --------------------------------------------------------- account deletion */
+
+  function openDeleteAccount() {
+    const sync = SYNC() && SYNC().read();
+    if (!sync) return;
+    store = window.CampaignState.readStore();
+    const count = campaignCount();
+    els.dialogCopy.textContent = `This erases ${plural(
+      count,
+      "campaign",
+      "campaigns"
+    )} on this device and the encrypted copy on the server. The code stops working everywhere. There is no recovery.`;
+    els.dialogInput.value = "";
+    els.dialogConfirm.disabled = true;
+    els.dialogConfirm.textContent = "Delete everything";
+    els.dialogError.hidden = true;
+    els.dialogError.textContent = "";
+    els.dialog.showModal();
+    els.dialogInput.focus();
+  }
+
+  function closeDeleteAccount() {
+    if (els.dialog && els.dialog.open) els.dialog.close();
+  }
+
+  async function deleteAccount() {
+    if (deletingAccount) return;
+    if (!SYNC() || !SYNC().read()) {
+      closeDeleteAccount();
+      return;
+    }
+    deletingAccount = true;
+    els.dialogConfirm.disabled = true;
+    els.dialogConfirm.textContent = "Deleting…";
+    els.dialogError.hidden = true;
+    try {
+      await SYNC().remove();
+      window.CampaignState.clearAll();
+      store = null;
+      campaign = null;
+      editingId = null;
+      renaming = false;
+      confirmingDelete = false;
+      closeDeleteAccount();
+      render();
+      toast("Sync code deleted. It no longer works.");
+    } catch (error) {
+      els.dialogError.textContent = error.message || "Could not delete the sync code. Try again.";
+      els.dialogError.hidden = false;
+      els.dialogConfirm.disabled = els.dialogInput.value.trim().toUpperCase() !== "DELETE";
+      els.dialogConfirm.textContent = "Delete everything";
+    } finally {
+      deletingAccount = false;
+    }
+  }
+
   /* ------------------------------------------------------------------- init */
 
   function bind() {
+    /* The confirm dialog lives outside <main>, so it survives the page-nav
+       swap; register its listeners through SiteNav so a re-entry cannot
+       double-bind them. */
+    const hold = (target, type, handler) =>
+      window.SiteNav && window.SiteNav.hold
+        ? window.SiteNav.hold(target, type, handler)
+        : target.addEventListener(type, handler);
+
     els.createForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const name = new FormData(els.createForm).get("name");
-      campaign = window.CampaignState.create(name);
+      campaign = window.CampaignState.createCampaign(name);
       editingId = null;
       render();
+      maybeSync();
       els.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
       toast("Campaign started. Add the first session.");
     });
@@ -543,6 +862,27 @@
     els.joinCodeEmpty.addEventListener("input", () => {
       if (SYNC()) els.joinCodeEmpty.value = SYNC().formatCode(els.joinCodeEmpty.value);
     });
+
+    els.newToggle.addEventListener("click", openNewCampaign);
+    els.newForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = els.newName.value.trim();
+      if (!name) {
+        els.newName.focus();
+        return;
+      }
+      const created = window.CampaignState.createCampaign(name);
+      closeNewCampaign();
+      if (!created) return;
+      campaign = created;
+      editingId = null;
+      render();
+      maybeSync();
+      toast(`“${created.name}” created.`);
+      els.panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    els.newCancel.addEventListener("click", closeNewCampaign);
+
     els.add.addEventListener("click", addSession);
 
     els.start.addEventListener("click", () => {
@@ -580,8 +920,8 @@
     $$(".status-picker button").forEach((button) => {
       button.addEventListener("click", () => {
         const session = currentSession();
-        if (!session) return;
-        campaign = window.CampaignState.updateSession(campaign, session.id, {
+        if (!session || !campaign) return;
+        campaign = window.CampaignState.updateSession(campaign.id, session.id, {
           status: button.dataset.status,
         });
         editingId = session.id;
@@ -597,22 +937,29 @@
 
     els.fDelete.addEventListener("click", () => {
       const session = currentSession();
-      if (!session) return;
-      if (!window.confirm(`Delete “${session.title}”? This only removes it from this browser.`)) return;
-      campaign = window.CampaignState.removeSession(campaign, session.id);
-      editingId = campaign.activeSessionId;
+      if (!session || !campaign) return;
+      if (!window.confirm(`Delete “${session.title}”? This only removes it from this campaign.`)) return;
+      campaign = window.CampaignState.removeSession(campaign.id, session.id);
+      editingId = campaign ? campaign.activeSessionId : null;
       render();
       maybeSync();
       toast("Session removed.");
     });
 
-    els.name.addEventListener("click", () => {
-      const next = window.prompt("Campaign name", campaign ? campaign.name : "");
-      if (next == null) return;
-      campaign = window.CampaignState.rename(campaign, next);
-      render();
-      maybeSync();
+    els.rename.addEventListener("click", startRename);
+    els.nameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitRename();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancelRename();
+      }
     });
+    els.nameInput.addEventListener("blur", commitRename);
+    els.campDelete.addEventListener("click", askDeleteCampaign);
+    els.campDeleteConfirm.addEventListener("click", deleteCampaign);
+    els.campDeleteCancel.addEventListener("click", cancelDeleteCampaign);
 
     els.syncCreate.addEventListener("click", syncCreate);
     els.syncJoinToggle.addEventListener("click", () => {
@@ -635,26 +982,38 @@
     });
     els.syncNow.addEventListener("click", () => syncPush());
     els.syncOut.addEventListener("click", disconnectSync);
-    els.syncCopy.addEventListener("click", async () => {
-      const sync = SYNC() && SYNC().read();
-      if (!sync) return;
-      try {
-        await navigator.clipboard.writeText(sync.code);
-        say("Code copied.");
-      } catch {
-        say("Copy failed. Select the code and copy it by hand.", true);
+    els.syncCopy.addEventListener("click", copyCode);
+    els.emptySyncCopy.addEventListener("click", copyCode);
+    els.syncDelete.addEventListener("click", openDeleteAccount);
+    els.emptySyncDelete.addEventListener("click", openDeleteAccount);
+
+    hold(els.dialogInput, "input", () => {
+      els.dialogConfirm.disabled =
+        els.dialogInput.value.trim().toUpperCase() !== "DELETE";
+    });
+    hold(els.dialogInput, "keydown", (event) => {
+      if (event.key === "Enter" && !els.dialogConfirm.disabled) {
+        event.preventDefault();
+        deleteAccount();
       }
     });
+    hold(els.dialogCancel, "click", closeDeleteAccount);
+    hold(els.dialogConfirm, "click", deleteAccount);
+    hold(els.dialog, "click", (event) => {
+      if (event.target === els.dialog) closeDeleteAccount();
+    });
 
-    window.CampaignState.subscribe(() => {
+    const unsubscribe = window.CampaignState.subscribe(() => {
       if (!els.workspace.hidden) renderTable();
     });
+    if (window.SiteNav && window.SiteNav.onLeave) window.SiteNav.onLeave(unsubscribe);
   }
 
   async function init() {
     bind();
     await loadScenes();
-    campaign = window.CampaignState.read();
+    store = window.CampaignState.readStore();
+    campaign = store ? window.CampaignState.read() : null;
     editingId = campaign ? campaign.activeSessionId : null;
     render();
 

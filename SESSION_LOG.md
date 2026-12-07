@@ -1,14 +1,15 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-09
+- **Last updated:** 2026-12-10
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** the campaign hub and accounts (see the 2026-12-06
-  entry); the landing rebuild is `dc561e5`.
-- **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; campaign hub with
-  encrypted sync codes; D1 database `deathsaves`; a cross-browser smoke suite
-  (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
+- **Latest feature commit:** the campaign library and sync-code deletion (see the
+  2026-12-10 entry); before it, the mini-player EQ and page navigation
+  (2026-12-08).
+- **State:** 8 pages; 46 scenes, 49 stingers, 33 tests; a campaign library with
+  encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
+  smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
   `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
@@ -941,3 +942,34 @@ cached audio, ran the engine tests, and deployed in 5m29s. The same suite,
 pointed at `https://deathsaves.rip` with `--url=`, passes 50/50 in WebKit and
 Firefox. Cloudflare Pages redirects `*.html` to the extensionless URL; the
 navigation handles the fetch-side redirect, and the checks accept either form.
+
+## 2026-12-10 — Campaign library and sync deletion
+
+**Multiple campaigns.** `campaign-state.js` now owns a library
+(`deathsaves.campaigns.v2`) instead of one campaign. The hub opens on a campaign
+tab row: each tab carries the campaign name and its session count, the active
+tab owns the arc, editor, and table card, and `+ New campaign` opens an inline
+name form. Arrow keys move between tabs. The title renames in place, and
+deleting a campaign is a two-step inline confirmation that names the session
+count. Reading the old `deathsaves.campaign.v1` key migrates it into the library
+and removes the old key.
+
+**Sync.** `sync.js` now encrypts the whole library. `create()` writes the sync
+state only after the PUT succeeds, `join()` returns the decrypted payload, and
+joining merges by campaign id (newer `updatedAt` wins) before pushing the union
+back. Blobs written before the change decrypt to a bare campaign; the normalizer
+wraps them.
+
+**Account deletion.** The sync panel grows a danger block: **Delete everything**
+opens a native `<dialog>`, explains that the server copy and every local
+campaign are erased, and requires typing `DELETE`. `SyncCode.remove()` calls the
+existing `DELETE /api/sync/:id`, then forgets the code; local data is cleared
+only after the request succeeds. **Disconnect** remains the non-destructive
+path. The empty state exposes the same action when a code is linked but no
+campaign remains.
+
+**Verified.** 28 browser checks in WebKit (two campaigns, tab switching, inline
+rename, new campaign, delete confirmation, account dialog + DELETE request,
+local clear, legacy migration, 1440 and 390 widths with no horizontal overflow)
+and 13 sync checks (create PUT payload, fresh join, merge-by-id). The page
+renders without console errors. `node --check` passes on all four scripts.

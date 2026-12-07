@@ -389,9 +389,10 @@ and reads `site/audio/manifest.json`. It has:
   2014 difficulty math, four real scenes), the handoff between tools, the
   campaign thread, and the licensing receipts, with the audio hub moved to
   `sound.html`;
-- a campaign hub (`campaign.html`) that keeps sessions, scenes, and encounter
-  links in one thread, with an optional encrypted sync code that carries the
-  campaign through Pages Functions and D1;
+- a campaign hub (`campaign.html`) that keeps a library of campaigns, each with
+  sessions, scenes, and encounter links in one thread, with an optional
+  encrypted sync code that carries the whole library through Pages Functions
+  and D1 and can be deleted along with its data;
 - a header with Sound · Toolkit · Campaign · About, a persistent Play control,
   a second-row nav for each hub, a mobile disclosure, and a sound scroll-spy;
 - a site-wide mini player with a live EQ meter, which keeps a scene playing

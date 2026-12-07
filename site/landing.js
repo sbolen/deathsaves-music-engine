@@ -34,14 +34,19 @@
 
   function hydrateCampaign() {
     if (!window.CampaignState) return;
+    const store = window.CampaignState.readStore();
     const campaign = window.CampaignState.read();
     if (!campaign) return;
 
+    const count = store ? store.campaigns.length : 1;
     const note = document.getElementById("ledger-note");
     const strip = document.getElementById("ledger-strip");
     const link = document.getElementById("campaign-link");
-    if (note) note.textContent = "Your campaign · local table state";
-    if (link) link.textContent = "Open your campaign →";
+    if (note) {
+      note.textContent =
+        count > 1 ? `Your campaigns · ${count} saved here` : "Your campaign · local table state";
+    }
+    if (link) link.textContent = count > 1 ? "Open your campaigns →" : "Open your campaign →";
 
     if (strip) {
       strip.replaceChildren();

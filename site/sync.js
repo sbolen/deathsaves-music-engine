@@ -1,8 +1,9 @@
-/* Encrypted campaign sync.
+/* Encrypted campaign library sync.
  *
  * A sync code is the only key. The browser derives an AES-GCM key with
- * PBKDF2, encrypts the campaign, and stores only ciphertext under
- * SHA-256(code). The server never sees the code or the plaintext.
+ * PBKDF2, encrypts the whole library (every campaign), and stores only
+ * ciphertext under SHA-256(code). The server never sees the code or the
+ * plaintext. The D1 row is the account: deleting it is account deletion.
  */
 
 (() => {
@@ -87,12 +88,12 @@
     );
   }
 
-  async function encrypt(campaign, key) {
+  async function encrypt(payload, key) {
     const iv = randomBytes(12);
     const ciphertext = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
       key,
-      enc.encode(JSON.stringify(campaign))
+      enc.encode(JSON.stringify(payload))
     );
     return { iv: bytesToB64url(iv), ciphertext: bytesToB64url(new Uint8Array(ciphertext)) };
   }
@@ -142,16 +143,16 @@
     return { response, payload };
   }
 
-  async function push(campaign) {
+  async function push(payload) {
     const state = read();
     if (!state) throw new Error("No sync code yet.");
     const key = await deriveKey(state.code, state.salt);
-    const { iv, ciphertext } = await encrypt(campaign, key);
-    const { response, payload } = await api("PUT", state.id, {
+    const { iv, ciphertext } = await encrypt(payload, key);
+    const { response, payload: body } = await api("PUT", state.id, {
       salt: state.salt,
       iv,
       ciphertext,
-      updatedAt: campaign.updatedAt,
+      updatedAt: payload.updatedAt,
     });
     if (response.status === 409) {
       const error = new Error("conflict");
@@ -159,19 +160,29 @@
       throw error;
     }
     if (!response.ok) {
-      throw new Error((payload && payload.error) || "Sync failed.");
+      throw new Error((body && body.error) || "Sync failed.");
     }
     state.at = Date.now();
     write(state);
     return state;
   }
 
-  async function create(campaign) {
+  async function create(payload) {
     const code = generateCode();
     const salt = bytesToB64url(randomBytes(16));
     const id = await sha256Hex(compact(code));
-    write({ id, code, salt, at: 0 });
-    await push(campaign);
+    const key = await deriveKey(code, salt);
+    const { iv, ciphertext } = await encrypt(payload, key);
+    const { response, payload: body } = await api("PUT", id, {
+      salt,
+      iv,
+      ciphertext,
+      updatedAt: payload.updatedAt,
+    });
+    if (!response.ok) {
+      throw new Error((body && body.error) || "Could not create a sync code.");
+    }
+    write({ id, code: formatCode(code), salt, at: Date.now() });
     return read();
   }
 
@@ -179,18 +190,18 @@
     if (!validCode(code)) throw new Error("That code is not complete.");
     const id = await sha256Hex(compact(code));
     const { response, payload } = await api("GET", id);
-    if (response.status === 404) throw new Error("No campaign is stored under that code.");
+    if (response.status === 404) throw new Error("No campaigns are stored under that code.");
     if (!response.ok || !payload || !payload.blob) throw new Error("Could not reach the sync store.");
     const blob = payload.blob;
     const key = await deriveKey(code, blob.salt);
-    let campaign;
+    let data;
     try {
-      campaign = await decrypt(blob, key);
+      data = await decrypt(blob, key);
     } catch {
-      throw new Error("That code does not match the stored campaign.");
+      throw new Error("That code does not match the stored campaigns.");
     }
     const state = write({ id, code: formatCode(code), salt: blob.salt, at: Date.now() });
-    return { campaign, state, updatedAt: blob.updatedAt };
+    return { data, state, updatedAt: blob.updatedAt };
   }
 
   async function pull() {
@@ -199,11 +210,11 @@
     const { response, payload } = await api("GET", state.id);
     if (!response.ok || !payload || !payload.blob) throw new Error("Could not reach the sync store.");
     const key = await deriveKey(state.code, payload.blob.salt);
-    const campaign = await decrypt(payload.blob, key);
+    const data = await decrypt(payload.blob, key);
     state.salt = payload.blob.salt;
     state.at = Date.now();
     write(state);
-    return { campaign, updatedAt: payload.blob.updatedAt };
+    return { data, updatedAt: payload.blob.updatedAt };
   }
 
   async function remoteUpdatedAt() {
@@ -222,6 +233,20 @@
     }
   }
 
+  /* Delete the D1 row, then forget the code on this device. This is account
+     deletion: the code stops working everywhere. Local campaigns are left for
+     the caller to clear, so a network failure never destroys local work. */
+  async function remove() {
+    const state = read();
+    if (!state) return { ok: true, deleted: false };
+    const { response, payload } = await api("DELETE", state.id);
+    if (!response.ok && response.status !== 404) {
+      throw new Error((payload && payload.error) || "Could not delete the sync code.");
+    }
+    disconnect();
+    return { ok: true, deleted: response.status !== 404 };
+  }
+
   window.SyncCode = {
     read,
     create,
@@ -229,6 +254,7 @@
     push,
     pull,
     remoteUpdatedAt,
+    remove,
     disconnect,
     generateCode,
     formatCode,

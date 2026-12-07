@@ -43,9 +43,117 @@
   font-size: var(--type-label);
 }
 
-/* ------------------------------------------------------------------ hero */
+/* ------------------------------------------------------------- library */
 
 .camp-workspace { padding-bottom: 24px; }
+
+.camp-library { padding: 30px 0 0; }
+.camp-library-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.camp-library-label {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.camp-library-count {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+.camp-new-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.camp-new-toggle:hover { color: var(--accent); }
+.camp-new-toggle[aria-expanded="true"] { color: var(--text); }
+.camp-new-toggle svg { width: 14px; height: 14px; }
+.camp-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.camp-tabs::-webkit-scrollbar { display: none; }
+.camp-tabs-rule {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+.camp-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 10px 13px 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.camp-tab:hover { color: var(--text); }
+.camp-tab[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.camp-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.camp-tab-count {
+  min-width: 1.35em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--soft-2);
+  color: var(--faint);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.camp-tab[aria-selected="true"] .camp-tab-count {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+.camp-new {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft-1);
+}
+.camp-new[hidden] { display: none; }
+.camp-new .field { flex: 1 1 260px; max-width: none; }
+.camp-new-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ------------------------------------------------------------------ hero */
 
 .camp-hero {
   display: grid;
@@ -54,6 +162,72 @@
   align-items: end;
   padding: 64px 0 44px;
 }
+#camp-panel .camp-hero { padding-top: 38px; }
+#camp-panel:focus { outline: none; }
+
+.camp-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.camp-title-row .camp-title { margin: 0; }
+.camp-title-input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 10px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 4.6vw, 3.9rem);
+  line-height: 1.02;
+}
+.camp-title-input[hidden] { display: none; }
+
+.camp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 18px 0 0;
+}
+.camp-actions[hidden] { display: none; }
+.link-button {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  cursor: pointer;
+}
+.link-button:hover { color: var(--text); text-decoration-color: var(--faint); }
+.link-button.danger { color: color-mix(in srgb, var(--difficulty-deadly) 82%, var(--text)); }
+.link-button.danger:hover { color: var(--difficulty-deadly); }
+
+.camp-confirm {
+  max-width: 560px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--difficulty-deadly) 40%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--difficulty-deadly) 7%, transparent);
+}
+.camp-confirm[hidden] { display: none; }
+.camp-confirm p {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+.camp-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.camp-confirm-actions .button { padding: 9px 14px; font-size: var(--type-small); }
 .camp-title {
   font-size: clamp(2.4rem, 4.6vw, 3.9rem);
   line-height: 1.02;
@@ -403,6 +577,47 @@
   line-height: 1.5;
 }
 .sync-caution p:last-child { margin-bottom: 0; color: var(--text); }
+
+.sync-danger {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+.sync-danger[hidden] { display: none; }
+.sync-danger-label {
+  margin: 0 0 5px;
+  color: var(--difficulty-deadly);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sync-danger > p:not(.sync-danger-label) {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+.sync-danger .button { padding: 9px 14px; font-size: var(--type-small); }
+
+.button.danger {
+  border-color: color-mix(in srgb, var(--difficulty-deadly) 55%, var(--line));
+  background: color-mix(in srgb, var(--difficulty-deadly) 14%, transparent);
+  color: var(--text);
+}
+.button.danger:not(:disabled):hover {
+  border-color: var(--difficulty-deadly);
+  background: color-mix(in srgb, var(--difficulty-deadly) 22%, transparent);
+}
+.button.ghost.danger { color: var(--difficulty-deadly); }
+.button.ghost.danger:not(:disabled):hover {
+  border-color: var(--difficulty-deadly);
+  color: var(--difficulty-deadly);
+}
+
+.camp-join .sync-actions { margin-top: 10px; }
+.camp-join .sync-actions .button { padding: 9px 14px; font-size: var(--type-small); }
+
 .camp-join-note {
   margin: 10px 0 0;
   color: var(--faint);
@@ -419,11 +634,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 8px;
+  padding-bottom: 11px;
   border-bottom: 1px solid var(--line-soft);
   font-size: var(--type-small);
 }
-.table-rows div:last-child { border-bottom: 0; padding-bottom: 0; }
+.table-rows div:last-child { border-bottom: 0; padding-bottom: 11px; }
 .table-rows dt {
   color: var(--faint);
   font-size: var(--type-micro);
@@ -456,6 +671,39 @@
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .toast[hidden] { display: none; }
 
+/* ----------------------------------------------------------- confirm dialog */
+
+.confirm-dialog {
+  width: min(92vw, 460px);
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  color: var(--text);
+  box-shadow: 0 30px 80px var(--shadow-bar);
+}
+.confirm-dialog::backdrop {
+  background: rgba(4, 4, 6, 0.68);
+}
+.confirm-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.confirm-card h2 { font-size: 1.7rem; }
+.confirm-card > p { margin: 0; color: var(--muted); font-size: var(--type-small); line-height: 1.55; }
+.confirm-card .field input { font-family: var(--mono); letter-spacing: 0.12em; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.confirm-actions .button { padding: 11px 18px; font-size: var(--type-small); }
+.confirm-error {
+  margin: 0;
+  color: var(--difficulty-deadly);
+  font-size: var(--type-small);
+}
+.confirm-error[hidden] { display: none; }
+
 /* --------------------------------------------------------------- responsive */
 
 @media (max-width: 1020px) {
@@ -473,6 +721,13 @@
 }
 
 @media (max-width: 760px) {
+  .camp-library { padding-top: 22px; }
+  .camp-tab { max-width: 210px; padding-inline: 10px; }
+  .camp-new { padding: 14px; }
+  .camp-new .field { flex-basis: 100%; }
+  .camp-new-actions .button { flex: 1 1 auto; justify-content: center; }
+  .camp-title-input { font-size: clamp(2.2rem, 9vw, 3.1rem); }
+  .confirm-card { padding: 20px; }
   .camp-empty { padding: 40px 0 56px; }
   .camp-empty-aside ol { grid-template-columns: 1fr; gap: 16px; }
   .camp-empty-aside li { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }

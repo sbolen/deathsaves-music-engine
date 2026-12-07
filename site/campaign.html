@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-08a">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-08a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-07b">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-10a">
 </head>
 <body>
   <!-- @include header section="campaign" -->
@@ -26,11 +26,10 @@
   <main id="main">
     <section class="camp-empty" id="camp-empty" hidden>
       <div class="camp-empty-copy">
-        <p class="status-label">No campaign yet</p>
         <h1>Name the campaign.<br><em>Then run the arc.</em></h1>
         <p class="lede">
-          Sessions, scenes, and encounters in one thread. Keep it on this browser,
-          or add a sync code later to carry it to every device.
+          Run several campaigns side by side. Keep the library on this browser,
+          or add a sync code later to carry every campaign to every device.
         </p>
         <form class="camp-create" id="create-form">
           <label class="field">
@@ -44,7 +43,7 @@
         </form>
         <p class="camp-fineprint">Free, no account. Nothing leaves this browser until you ask it to.</p>
 
-        <div class="camp-join">
+        <div class="camp-join" id="empty-join">
           <p>Already have a sync code?</p>
           <form id="join-form-empty">
             <label class="field">
@@ -54,6 +53,16 @@
             <button class="button ghost" type="submit">Join</button>
           </form>
           <p class="camp-join-note">Joining uses the code as the only key. There is no recovery.</p>
+        </div>
+
+        <div class="camp-join" id="empty-sync" hidden>
+          <p>Sync code linked</p>
+          <p class="sync-code" id="empty-sync-code">—</p>
+          <p class="camp-join-note">A campaign you start here will join this code.</p>
+          <div class="sync-actions">
+            <button class="button ghost" id="empty-sync-copy" type="button">Copy code</button>
+            <button class="button ghost danger" id="empty-sync-delete" type="button">Delete everything</button>
+          </div>
         </div>
       </div>
 
@@ -76,154 +85,216 @@
     </section>
 
     <div class="camp-workspace" id="camp-workspace" hidden>
-      <section class="camp-hero">
-        <div class="camp-hero-copy">
-          <p class="status-label">The campaign</p>
-          <h1 class="camp-title" id="camp-name">—</h1>
-          <p class="lede" id="camp-summary">—</p>
-          <div class="hero-actions">
-            <button class="button primary" id="camp-start" type="button">
-              <span class="icon" aria-hidden="true">▶</span>
-              <span id="camp-start-label">Start the next session</span>
-            </button>
-            <button class="button ghost" id="camp-add" type="button">Add a session</button>
-          </div>
+      <div class="camp-library">
+        <div class="camp-library-head">
+          <span class="camp-library-label">Campaigns</span>
+          <span class="camp-library-count" id="camp-count">0</span>
+          <button class="camp-new-toggle" id="camp-new-toggle" type="button" aria-controls="camp-new" aria-expanded="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span>New campaign</span>
+          </button>
         </div>
-        <dl class="camp-stats" aria-label="Campaign status">
-          <div><dt>Sessions</dt><dd id="stat-sessions">0</dd></div>
-          <div><dt>Played</dt><dd id="stat-played">0</dd></div>
-          <div><dt>Next</dt><dd id="stat-next">—</dd></div>
-          <div><dt>Saved</dt><dd id="stat-sync">This browser</dd></div>
-        </dl>
-      </section>
+        <div class="camp-tabs" id="camp-tabs" role="tablist" aria-label="Campaigns"></div>
+        <hr class="camp-tabs-rule" aria-hidden="true">
+      </div>
 
-      <section class="camp-board" aria-labelledby="arc-title">
-        <div class="camp-board-head">
-          <div>
-            <h2 id="arc-title">The arc</h2>
-            <p>Every session keeps its scene and its encounter. One is next.</p>
-          </div>
-          <p class="camp-board-count" id="arc-count">0 sessions</p>
+      <form class="camp-new" id="camp-new" hidden>
+        <label class="field">
+          <span>New campaign name</span>
+          <input id="camp-new-name" maxlength="120" placeholder="Salt and Iron" autocomplete="off" required>
+        </label>
+        <div class="camp-new-actions">
+          <button class="button primary" type="submit">Create campaign</button>
+          <button class="button ghost" id="camp-new-cancel" type="button">Cancel</button>
         </div>
-        <ol class="camp-strip" id="camp-strip"></ol>
-        <p class="camp-board-empty" id="arc-empty" hidden>
-          No sessions yet. Add the first one and give it a scene.
-        </p>
-      </section>
+      </form>
 
-      <section class="camp-grid">
-        <div class="camp-editor" id="camp-editor">
-          <div class="camp-editor-empty" id="editor-empty">
-            <h2>Pick a session.</h2>
-            <p>Choose a card above to edit its scene, encounter, and notes.</p>
-          </div>
-
-          <form class="session-form" id="session-form" hidden>
-            <header class="session-form-head">
-              <p class="status-label" id="editor-kicker">Session</p>
-              <h2 id="editor-title">—</h2>
-            </header>
-
-            <label class="field">
-              <span>Title</span>
-              <input id="f-title" maxlength="120" autocomplete="off">
-            </label>
-
-            <label class="field">
-              <span>Scene</span>
-              <span class="select-wrap">
-                <select id="f-scene">
-                  <option value="">No scene yet</option>
-                </select>
-                <span class="chevron" aria-hidden="true"></span>
-              </span>
-            </label>
-
-            <label class="field">
-              <span>Encounter link <em>optional</em></span>
-              <input id="f-encounter" maxlength="500" autocomplete="off" placeholder="encounter.html?rules=2014&amp;party=4&amp;level=5&amp;m=…">
-            </label>
-
-            <label class="field">
-              <span>Notes</span>
-              <textarea id="f-notes" rows="4" maxlength="2000" placeholder="What the party left unresolved. What waits in the vault."></textarea>
-            </label>
-
-            <fieldset class="status-picker">
-              <legend>Status</legend>
-              <button type="button" data-status="planned">Planned</button>
-              <button type="button" data-status="next">Next</button>
-              <button type="button" data-status="played">Played</button>
-            </fieldset>
-
-            <div class="editor-actions">
-              <button class="button primary" id="f-start" type="button">
-                <span class="icon" aria-hidden="true">▶</span> Start this session
+      <div id="camp-panel" role="tabpanel" tabindex="-1">
+        <section class="camp-hero">
+          <div class="camp-hero-copy">
+            <p class="status-label">The campaign</p>
+            <div class="camp-title-row">
+              <h1 class="camp-title" id="camp-name">—</h1>
+              <input class="camp-title-input" id="camp-name-input" maxlength="120" autocomplete="off" aria-label="Campaign name" hidden>
+            </div>
+            <p class="lede" id="camp-summary">—</p>
+            <div class="hero-actions">
+              <button class="button primary" id="camp-start" type="button">
+                <span class="icon" aria-hidden="true">▶</span>
+                <span id="camp-start-label">Start the next session</span>
               </button>
-              <button class="button ghost danger" id="f-delete" type="button">Delete</button>
-              <span class="editor-saved" id="editor-saved" role="status" aria-live="polite"></span>
+              <button class="button ghost" id="camp-add" type="button">Add a session</button>
             </div>
-          </form>
-        </div>
-
-        <aside class="camp-side">
-          <section class="sync-panel" id="sync" aria-labelledby="sync-title">
-            <h2 id="sync-title">Every device</h2>
-            <p class="sync-lede" id="sync-lede">
-              Generate a code and the campaign travels with it. The code is the key; only an encrypted copy is stored.
+            <p class="camp-actions" id="camp-actions">
+              <button class="link-button" id="camp-rename" type="button">Rename campaign</button>
+              <button class="link-button danger" id="camp-delete" type="button">Delete campaign</button>
             </p>
+            <div class="camp-confirm" id="camp-confirm" hidden role="group" aria-labelledby="camp-confirm-title">
+              <p id="camp-confirm-title">—</p>
+              <div class="camp-confirm-actions">
+                <button class="button ghost danger" id="camp-delete-confirm" type="button">Delete campaign</button>
+                <button class="button ghost" id="camp-delete-cancel" type="button">Keep it</button>
+              </div>
+            </div>
+          </div>
+          <dl class="camp-stats" aria-label="Campaign status">
+            <div><dt>Sessions</dt><dd id="stat-sessions">0</dd></div>
+            <div><dt>Played</dt><dd id="stat-played">0</dd></div>
+            <div><dt>Next</dt><dd id="stat-next">—</dd></div>
+            <div><dt>Saved</dt><dd id="stat-sync">This browser</dd></div>
+          </dl>
+        </section>
 
-            <div class="sync-offer" id="sync-offer">
-              <button class="button primary" id="sync-create" type="button">Create a sync code</button>
-              <button class="button ghost" id="sync-join-toggle" type="button">Join with a code</button>
+        <section class="camp-board" aria-labelledby="arc-title">
+          <div class="camp-board-head">
+            <div>
+              <h2 id="arc-title">The arc</h2>
+              <p>Every session keeps its scene and its encounter. One is next.</p>
+            </div>
+            <p class="camp-board-count" id="arc-count">0 sessions</p>
+          </div>
+          <ol class="camp-strip" id="camp-strip"></ol>
+          <p class="camp-board-empty" id="arc-empty" hidden>
+            No sessions yet. Add the first one and give it a scene.
+          </p>
+        </section>
+
+        <section class="camp-grid">
+          <div class="camp-editor" id="camp-editor">
+            <div class="camp-editor-empty" id="editor-empty">
+              <h2>Pick a session.</h2>
+              <p>Choose a card above to edit its scene, encounter, and notes.</p>
             </div>
 
-            <form class="sync-form" id="sync-join" hidden>
+            <form class="session-form" id="session-form" hidden>
+              <header class="session-form-head">
+                <p class="status-label" id="editor-kicker">Session</p>
+                <h2 id="editor-title">—</h2>
+              </header>
+
               <label class="field">
-                <span>Sync code</span>
-                <input id="sync-code-input" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="19">
+                <span>Title</span>
+                <input id="f-title" maxlength="120" autocomplete="off">
               </label>
-              <button class="button primary" type="submit">Join</button>
+
+              <label class="field">
+                <span>Scene</span>
+                <span class="select-wrap">
+                  <select id="f-scene">
+                    <option value="">No scene yet</option>
+                  </select>
+                  <span class="chevron" aria-hidden="true"></span>
+                </span>
+              </label>
+
+              <label class="field">
+                <span>Encounter link <em>optional</em></span>
+                <input id="f-encounter" maxlength="500" autocomplete="off" placeholder="encounter.html?rules=2014&amp;party=4&amp;level=5&amp;m=…">
+              </label>
+
+              <label class="field">
+                <span>Notes</span>
+                <textarea id="f-notes" rows="4" maxlength="2000" placeholder="What the party left unresolved. What waits in the vault."></textarea>
+              </label>
+
+              <fieldset class="status-picker">
+                <legend>Status</legend>
+                <button type="button" data-status="planned">Planned</button>
+                <button type="button" data-status="next">Next</button>
+                <button type="button" data-status="played">Played</button>
+              </fieldset>
+
+              <div class="editor-actions">
+                <button class="button primary" id="f-start" type="button">
+                  <span class="icon" aria-hidden="true">▶</span> Start this session
+                </button>
+                <button class="button ghost danger" id="f-delete" type="button">Delete</button>
+                <span class="editor-saved" id="editor-saved" role="status" aria-live="polite"></span>
+              </div>
             </form>
+          </div>
 
-            <div class="sync-account" id="sync-connected" hidden>
-              <p class="sync-code" id="sync-code">—</p>
-              <p class="sync-meta" id="sync-meta">Not synced yet.</p>
-              <div class="sync-actions">
-                <button class="button" id="sync-now" type="button">Sync now</button>
-                <button class="button ghost" id="sync-copy" type="button">Copy code</button>
-                <button class="button ghost" id="sync-out" type="button">Disconnect</button>
+          <aside class="camp-side">
+            <section class="sync-panel" id="sync" aria-labelledby="sync-title">
+              <h2 id="sync-title">Every device</h2>
+              <p class="sync-lede" id="sync-lede">
+                Generate a code and the campaign travels with it. The code is the key; only an encrypted copy is stored.
+              </p>
+
+              <div class="sync-offer" id="sync-offer">
+                <button class="button primary" id="sync-create" type="button">Create a sync code</button>
+                <button class="button ghost" id="sync-join-toggle" type="button">Join with a code</button>
               </div>
-            </div>
 
-            <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
+              <form class="sync-form" id="sync-join" hidden>
+                <label class="field">
+                  <span>Sync code</span>
+                  <input id="sync-code-input" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" maxlength="19">
+                </label>
+                <button class="button primary" type="submit">Join</button>
+              </form>
 
-            <aside class="sync-caution" role="note" aria-label="About your sync code">
-              <svg class="sync-caution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <circle cx="8" cy="8" r="4"/>
-                <path d="M11 11l9 9M17 17l2-2M14 14l2-2"/>
-              </svg>
-              <div>
-                <strong>The code is the key</strong>
-                <p>There is no account and no recovery. Lose the code and the cloud copy cannot be read.</p>
-                <p>Anyone with the code can open and change this campaign.</p>
+              <div class="sync-account" id="sync-connected" hidden>
+                <p class="sync-code" id="sync-code">—</p>
+                <p class="sync-meta" id="sync-meta">Not synced yet.</p>
+                <div class="sync-actions">
+                  <button class="button" id="sync-now" type="button">Sync now</button>
+                  <button class="button ghost" id="sync-copy" type="button">Copy code</button>
+                  <button class="button ghost" id="sync-out" type="button">Disconnect</button>
+                </div>
               </div>
-            </aside>
-          </section>
 
-          <section class="table-card" aria-labelledby="table-title">
-            <h2 id="table-title">This table</h2>
-            <dl class="table-rows">
-              <div><dt>Scene</dt><dd id="table-scene">—</dd></div>
-              <div><dt>Stems</dt><dd id="table-stems">—</dd></div>
-              <div><dt>Last tool</dt><dd id="table-tool">—</dd></div>
-            </dl>
-            <p class="table-note" id="table-note">The scene and stem levels follow you between pages.</p>
-            <a class="text-link" href="sound.html">Open the sound hub →</a>
-          </section>
-        </aside>
-      </section>
+              <p class="sync-status" id="sync-status" role="status" aria-live="polite"></p>
+
+              <aside class="sync-caution" role="note" aria-label="About your sync code">
+                <svg class="sync-caution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="8" cy="8" r="4"/>
+                  <path d="M11 11l9 9M17 17l2-2M14 14l2-2"/>
+                </svg>
+                <div>
+                  <strong>The code is the key</strong>
+                  <p>There is no account and no recovery. Lose the code and the cloud copy cannot be read.</p>
+                  <p>Anyone with the code can open and change these campaigns.</p>
+                </div>
+              </aside>
+
+              <div class="sync-danger" id="sync-danger" hidden>
+                <p class="sync-danger-label">Delete the sync code</p>
+                <p>Erase the encrypted copy on the server and every campaign on this device. The code stops working everywhere.</p>
+                <button class="button ghost danger" id="sync-delete" type="button">Delete everything</button>
+              </div>
+            </section>
+
+            <section class="table-card" aria-labelledby="table-title">
+              <h2 id="table-title">This table</h2>
+              <dl class="table-rows">
+                <div><dt>Scene</dt><dd id="table-scene">—</dd></div>
+                <div><dt>Stems</dt><dd id="table-stems">—</dd></div>
+                <div><dt>Last tool</dt><dd id="table-tool">—</dd></div>
+              </dl>
+              <p class="table-note" id="table-note">The scene and stem levels follow you between pages.</p>
+              <a class="text-link" href="sound.html">Open the sound hub →</a>
+            </section>
+          </aside>
+        </section>
+      </div>
     </div>
+
+    <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-account-title">
+      <div class="confirm-card">
+        <h2 id="delete-account-title">Delete the sync code?</h2>
+        <p id="delete-account-copy">—</p>
+        <label class="field">
+          <span>Type DELETE to confirm</span>
+          <input id="delete-account-input" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="confirm-error" id="delete-account-error" role="alert" hidden></p>
+        <div class="confirm-actions">
+          <button class="button ghost" id="delete-account-cancel" type="button">Keep it</button>
+          <button class="button danger" id="delete-account-confirm" type="button" disabled>Delete everything</button>
+        </div>
+      </div>
+    </dialog>
   </main>
 
   <!-- @include footer section="campaign" -->
@@ -233,14 +304,14 @@
   <noscript>
     <p class="noscript">The campaign board needs JavaScript. Everything you have saved stays in this browser.</p>
   </noscript>
-  <script src="page-nav.js?v=2026-12-08a" defer></script>
+  <script src="page-nav.js?v=2026-12-10a" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
-  <script src="campaign-state.js?v=2026-12-07a" defer></script>
+  <script src="campaign-state.js?v=2026-12-10a" defer></script>
   <script src="mini-player.js?v=2026-12-08a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
-  <script src="sync.js?v=2026-12-07a" defer></script>
-  <script src="campaign.js?v=2026-12-08a" defer></script>
+  <script src="sync.js?v=2026-12-10a" defer></script>
+  <script src="campaign.js?v=2026-12-10a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>
