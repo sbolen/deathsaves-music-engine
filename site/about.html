@@ -429,6 +429,49 @@
 
       <ol class="changelog">
         <li>
+          <time datetime="2026-12-06">2026-12-06</time>
+          <h3>Campaign hub</h3>
+          <p>A fourth page keeps the arc in one place: sessions in order, one
+          marked next, each with a scene, an optional encounter link, and notes.
+          The empty state seeds a five-session example. <strong>Start this
+          session</strong> sets the table scene and offers the encounter, and
+          the landing shows your campaign instead of the sample once one exists.
+          It lives in the browser and needs no account.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-06">2026-12-06</time>
+          <h3>Sync codes</h3>
+          <p>Carry a campaign to another device with a sixteen-character code.
+          The browser derives an AES-GCM key with PBKDF2, encrypts the campaign,
+          and stores only ciphertext under a hash of the code — no account, no
+          email, no plaintext on the server. The code is the only key: lose it
+          and the cloud copy cannot be read, and anyone with the code can open
+          and change the campaign. The sync panel says both plainly.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-06">2026-12-06</time>
+          <h3>A live workbench on the home page</h3>
+          <p>The hero is now a working demo. Search fifteen SRD monsters, add
+          them to the roster, and watch the 2014 XP budget move as the fight
+          changes. Pick one of four scenes and hear it, then hand the roster to
+          the Encounter Builder with <strong>Run this encounter</strong>. The
+          demo uses its own audio so the persistent player does not sit on top
+          of it, and the panels still read as a static summary without
+          JavaScript.</p>
+        </li>
+        <li>
+          <time datetime="2026-12-06">2026-12-06</time>
+          <h3>New home page, sound hub, and a player that follows you</h3>
+          <p>The root is now a landing page: the workbench, the handoff between
+          tools, the campaign thread, the sound, and the receipts. The audio hub
+          moved to <code>/sound</code>. The header is Sound, Toolkit, Campaign,
+          About with a persistent Play control. The mini player now runs on
+          every page except the sound hub and keeps the active scene, stem
+          levels, volume, and last tool in this browser, restoring the scene
+          paused on a new visit. A colophon documents the type, palette, and
+          licensing.</p>
+        </li>
+        <li>
           <time datetime="2026-12-05">2026-12-05</time>
           <h3>Table Runner</h3>
           <p>A third Toolkit page runs the encounter you built. It rolls
