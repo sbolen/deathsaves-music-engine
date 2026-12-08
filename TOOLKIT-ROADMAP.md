@@ -209,6 +209,12 @@ Hosting is a VPS or Fly machine, not Cloudflare Pages: the Gateway websocket
 and Discord voice need a long-lived process. `discord-bot/HOSTING.md` sizes it
 for 1, 10, 100, and 1,000 users.
 
+## Backlog — homepage
+
+- [ ] Use Impeccable to add a Discord bot section to the landing page: what it
+      does, the support-server invite, and a join action. Run the design pass
+      after the first tester feedback so the copy reflects the real bot.
+
 ## Non-goals
 
 - Reproducing D&D Beyond character sheets or its undocumented Maps API.

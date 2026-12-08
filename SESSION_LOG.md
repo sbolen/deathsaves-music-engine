@@ -1415,3 +1415,32 @@ Live probes: `/bot/privacy` and `/bot/terms` return 200 with the expected titles
 and the 8 December date; the footer links render on `/` and `/blog/`. The
 verification checklist lists the two live URLs and the GitHub issues contact
 until the support server opens.
+
+## 2026-12-08 — Discord link, About CTA, homepage backlog
+
+**Why this slice.** The bot is running on the host and the support server has a
+public invite. The site should point at it, and the About page should explain
+the bot before asking someone to join.
+
+**Links.** The shared footer gains a Discord icon between Bluesky and YouTube,
+using the Simple Icons path and the same `target`/`rel`/`aria-label` pattern as
+the other social links. The About page gains a "Take the table into Discord"
+section after the toolkit: 76 scenes and 49 stingers in the voice channel, a
+primary **Join the Discord** button to `https://discord.gg/MER576Vy8D`, and a
+ghost **Bot privacy & terms** link to `/bot/privacy.html`. The section reuses
+the About CTA card; `.bot-cta` drops its bottom margin before the campaign
+section.
+
+**Backlog.** `TOOLKIT-ROADMAP.md` gains a homepage item: use Impeccable to add
+a Discord bot section to the landing page once tester feedback gives the copy
+something concrete to say.
+
+**Verified.** `make blog` + `make html` built 10 pages; the Discord invite is
+present once in the home footer, once in the blog footer, and twice on About
+(the icon and the CTA); 86/86 WebKit + Firefox smoke checks pass. The detector
+adds no new finding category; the new CTA is plain text and existing tokens.
+
+**Shipped.** Committed and pushed; the Pages run that carries this entry
+publishes the footer icon and the About section. Live probes after deploy:
+`/about` shows the Join the Discord button and the footer icon; `/` and
+`/blog/` show the Discord icon.

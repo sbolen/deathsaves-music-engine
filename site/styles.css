@@ -1846,6 +1846,8 @@ h1 em {
   flex-wrap: wrap;
   gap: 10px;
 }
+/* The Discord CTA closes its section; no extra bottom margin before the next. */
+.bot-cta { margin-bottom: 0; }
 
 /* ---------------------------------------------------------------- colophon */
 
