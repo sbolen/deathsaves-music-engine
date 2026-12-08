@@ -57,6 +57,17 @@ const commands = [
     .setDescription('Play a DeathSaves ambience scene')
     .addStringOption((option) =>
       option
+        .setName('category')
+        .setDescription('Filter scenes by category')
+        .addChoices(
+          ...SCENE_CATEGORIES.map((category) => ({
+            name: category.label,
+            value: category.key,
+          })),
+        ),
+    )
+    .addStringOption((option) =>
+      option
         .setName('name')
         .setDescription('Start typing to search all scenes (25 shown at a time)')
         .setRequired(true)
@@ -77,6 +88,17 @@ const commands = [
   new SlashCommandBuilder()
     .setName('stinger')
     .setDescription('Fire a one-shot stinger over the current scene')
+    .addStringOption((option) =>
+      option
+        .setName('category')
+        .setDescription('Filter stingers by category')
+        .addChoices(
+          ...STINGER_CATEGORIES.map((category) => ({
+            name: category.label,
+            value: category.key,
+          })),
+        ),
+    )
     .addStringOption((option) =>
       option
         .setName('name')
@@ -182,10 +204,19 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     }
 
     const name = interaction.options.getString('name', true);
+    const category = interaction.options.getString('category') ?? undefined;
     const scene = resolveScene(name);
     if (!scene) {
       await interaction.reply({
         content: `Unknown scene \`${name}\`. Use the autocomplete list.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    if (category && scene.category !== category) {
+      await interaction.reply({
+        content: `**${sceneLabel(scene)}** is in ${sceneCategoryLabel(scene.category)}, not ${sceneCategoryLabel(category)}. Pick a scene from the selected category or clear the category.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -275,10 +306,19 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     }
 
     const name = interaction.options.getString('name', true);
+    const category = interaction.options.getString('category') ?? undefined;
     const stinger = resolveStinger(name);
     if (!stinger) {
       await interaction.reply({
         content: `Unknown stinger \`${name}\`. Use the autocomplete list.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    if (category && stinger.category !== category) {
+      await interaction.reply({
+        content: `**${stingerLabel(stinger)}** is in ${stingerCategoryLabel(stinger.category)}, not ${stingerCategoryLabel(category)}. Pick a stinger from the selected category or clear the category.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -407,9 +447,9 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
       content: [
         '**DeathSaves** — procedural tabletop ambience in your voice channel.',
         '',
-        '`/scene <name>` — join your voice channel and crossfade to a scene',
+        '`/scene [category] <name>` — join your voice channel and crossfade to a scene',
         '`/scenes` — list every scene by category',
-        '`/stinger <name>` — fire a one-shot over the bed',
+        '`/stinger [category] <name>` — fire a one-shot over the bed',
         '`/stingers` — list every stinger by category',
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
@@ -496,7 +536,8 @@ async function main(): Promise<void> {
           const query = interaction.options.getFocused();
 
           if (interaction.commandName === 'scene') {
-            const choices = autocompleteScenes(query).map((scene) => ({
+            const category = interaction.options.getString('category') ?? undefined;
+            const choices = autocompleteScenes(query, 25, category).map((scene) => ({
               name: choiceLabel(sceneLabel(scene), scene.description ?? scene.category),
               value: scene.name,
             }));
@@ -505,7 +546,8 @@ async function main(): Promise<void> {
           }
 
           if (interaction.commandName === 'stinger') {
-            const choices = autocompleteStingers(query).map((stinger) => ({
+            const category = interaction.options.getString('category') ?? undefined;
+            const choices = autocompleteStingers(query, 25, category).map((stinger) => ({
               name: choiceLabel(
                 stingerLabel(stinger),
                 stinger.description ?? stinger.event ?? stinger.category,

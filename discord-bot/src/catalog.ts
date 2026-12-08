@@ -126,11 +126,12 @@ export function resolveScene(input: string): Scene | undefined {
   );
 }
 
-export function autocompleteScenes(query: string, limit = 25): Scene[] {
+export function autocompleteScenes(query: string, limit = 25, category?: string): Scene[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return scenes.slice(0, limit);
+  const pool = category ? scenes.filter((scene) => scene.category === category) : scenes;
+  if (!needle) return pool.slice(0, limit);
 
-  return scenes
+  return pool
     .filter(
       (scene) =>
         scene.name.includes(needle) ||
@@ -158,11 +159,12 @@ export function resolveStinger(input: string): Stinger | undefined {
   );
 }
 
-export function autocompleteStingers(query: string, limit = 25): Stinger[] {
+export function autocompleteStingers(query: string, limit = 25, category?: string): Stinger[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return stingers.slice(0, limit);
+  const pool = category ? stingers.filter((stinger) => stinger.category === category) : stingers;
+  if (!needle) return pool.slice(0, limit);
 
-  return stingers
+  return pool
     .filter(
       (stinger) =>
         stinger.name.includes(needle) ||
