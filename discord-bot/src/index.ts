@@ -58,7 +58,8 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('category')
-        .setDescription('Filter scenes by category')
+        .setDescription('Choose a category')
+        .setRequired(true)
         .addChoices(
           ...SCENE_CATEGORIES.map((category) => ({
             name: category.label,
@@ -91,7 +92,8 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('category')
-        .setDescription('Filter stingers by category')
+        .setDescription('Choose a category')
+        .setRequired(true)
         .addChoices(
           ...STINGER_CATEGORIES.map((category) => ({
             name: category.label,
@@ -447,9 +449,9 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
       content: [
         '**DeathSaves** — procedural tabletop ambience in your voice channel.',
         '',
-        '`/scene [category] <name>` — join your voice channel and crossfade to a scene',
+        '`/scene <category> <name>` — join your voice channel and crossfade to a scene',
         '`/scenes` — list every scene by category',
-        '`/stinger [category] <name>` — fire a one-shot over the bed',
+        '`/stinger <category> <name>` — fire a one-shot over the bed',
         '`/stingers` — list every stinger by category',
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
