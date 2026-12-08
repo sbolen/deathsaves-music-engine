@@ -14,11 +14,15 @@ import {
   autocompleteScenes,
   autocompleteStingers,
   getScene,
-  getStinger,
   loadCatalog,
+  resolveScene,
+  resolveStinger,
+  sceneLabel,
+  stingerLabel,
 } from './catalog.js';
 import { config } from './config.js';
 import { log } from './logger.js';
+import { choiceLabel } from './text.js';
 import {
   destroySession,
   getSession,
@@ -44,7 +48,7 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('name')
-        .setDescription('Scene name, for example dungeon or tavern')
+        .setDescription('Scene, for example Dungeon or Tavern')
         .setRequired(true)
         .setAutocomplete(true),
     ),
@@ -57,7 +61,7 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('name')
-        .setDescription('Stinger name, for example nat20 or boss_reveal')
+        .setDescription('Stinger, for example Natural 20 or Boss Reveal')
         .setRequired(true)
         .setAutocomplete(true),
     ),
@@ -136,7 +140,7 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
 
   if (interaction.commandName === 'scene') {
     const name = interaction.options.getString('name', true);
-    const scene = getScene(name);
+    const scene = resolveScene(name);
     if (!scene) {
       await interaction.reply({
         content: `Unknown scene \`${name}\`. Use the autocomplete list.`,
@@ -157,14 +161,14 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await playScene(interaction.guild, channel, scene);
     await interaction.editReply({
-      content: `Playing **${scene.name}** in <#${channel.id}>.`,
+      content: `Playing **${sceneLabel(scene)}** in <#${channel.id}>.`,
     });
     return;
   }
 
   if (interaction.commandName === 'stinger') {
     const name = interaction.options.getString('name', true);
-    const stinger = getStinger(name);
+    const stinger = resolveStinger(name);
     if (!stinger) {
       await interaction.reply({
         content: `Unknown stinger \`${name}\`. Use the autocomplete list.`,
@@ -185,7 +189,7 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const { duration } = await playStinger(interaction.guild, channel, stinger);
     await interaction.editReply({
-      content: `Fired **${stinger.name}** (${duration.toFixed(1)}s).`,
+      content: `Fired **${stingerLabel(stinger)}** (${duration.toFixed(1)}s).`,
     });
     return;
   }
@@ -222,8 +226,10 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
       return;
     }
     const minutes = Math.floor((Date.now() - session.startedAt) / 60_000);
+    const currentScene = getScene(session.scene);
+    const currentLabel = currentScene ? sceneLabel(currentScene) : session.scene;
     await interaction.reply({
-      content: `**${session.scene}** in <#${session.channelId}> for ${minutes} minute${minutes === 1 ? '' : 's'}. Volume ${volume}%.`,
+      content: `**${currentLabel}** in <#${session.channelId}> for ${minutes} minute${minutes === 1 ? '' : 's'}. Volume ${volume}%.`,
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -291,7 +297,7 @@ async function main(): Promise<void> {
 
           if (interaction.commandName === 'scene') {
             const choices = autocompleteScenes(query).map((scene) => ({
-              name: `${scene.name} — ${scene.description ?? scene.category ?? ''}`.slice(0, 100),
+              name: choiceLabel(sceneLabel(scene), scene.description ?? scene.category),
               value: scene.name,
             }));
             await interaction.respond(choices);
@@ -300,9 +306,9 @@ async function main(): Promise<void> {
 
           if (interaction.commandName === 'stinger') {
             const choices = autocompleteStingers(query).map((stinger) => ({
-              name: `${stinger.name} — ${stinger.event ?? stinger.description ?? stinger.category ?? ''}`.slice(
-                0,
-                100,
+              name: choiceLabel(
+                stingerLabel(stinger),
+                stinger.description ?? stinger.event ?? stinger.category,
               ),
               value: stinger.name,
             }));

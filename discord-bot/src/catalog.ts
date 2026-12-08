@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { log } from './logger.js';
+import { titleize } from './text.js';
 
 export type Scene = {
   name: string;
@@ -60,8 +61,30 @@ export function allScenes(): readonly Scene[] {
   return scenes;
 }
 
+const STINGER_LABELS: Record<string, string> = {
+  nat20: 'Natural 20',
+  crit_fail: 'Critical Failure',
+  tpk: 'TPK',
+};
+
+export function sceneLabel(scene: Scene): string {
+  return titleize(scene.name);
+}
+
+export function stingerLabel(stinger: Stinger): string {
+  return STINGER_LABELS[stinger.name] ?? titleize(stinger.name);
+}
+
 export function getScene(name: string): Scene | undefined {
   return scenes.find((scene) => scene.name === name);
+}
+
+export function resolveScene(input: string): Scene | undefined {
+  const needle = input.trim().toLowerCase();
+  return (
+    scenes.find((scene) => scene.name === needle) ??
+    scenes.find((scene) => sceneLabel(scene).toLowerCase() === needle)
+  );
 }
 
 export function autocompleteScenes(query: string, limit = 25): Scene[] {
@@ -72,6 +95,7 @@ export function autocompleteScenes(query: string, limit = 25): Scene[] {
     .filter(
       (scene) =>
         scene.name.includes(needle) ||
+        sceneLabel(scene).toLowerCase().includes(needle) ||
         (scene.description ?? '').toLowerCase().includes(needle) ||
         (scene.category ?? '').toLowerCase().includes(needle),
     )
@@ -86,6 +110,15 @@ export function getStinger(name: string): Stinger | undefined {
   return stingers.find((stinger) => stinger.name === name);
 }
 
+export function resolveStinger(input: string): Stinger | undefined {
+  const needle = input.trim().toLowerCase();
+  return (
+    stingers.find((stinger) => stinger.name === needle) ??
+    stingers.find((stinger) => stingerLabel(stinger).toLowerCase() === needle) ??
+    stingers.find((stinger) => (stinger.event ?? '').toLowerCase() === needle)
+  );
+}
+
 export function autocompleteStingers(query: string, limit = 25): Stinger[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return stingers.slice(0, limit);
@@ -94,6 +127,7 @@ export function autocompleteStingers(query: string, limit = 25): Stinger[] {
     .filter(
       (stinger) =>
         stinger.name.includes(needle) ||
+        stingerLabel(stinger).toLowerCase().includes(needle) ||
         (stinger.event ?? '').toLowerCase().includes(needle) ||
         (stinger.description ?? '').toLowerCase().includes(needle) ||
         (stinger.category ?? '').toLowerCase().includes(needle),
