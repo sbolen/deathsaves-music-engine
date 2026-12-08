@@ -11,16 +11,6 @@
   padding: 64px 0 48px;
 }
 
-.lp-eyebrow,
-.lp-kicker {
-  margin: 0 0 14px;
-  color: var(--accent);
-  font-size: var(--type-label);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
 .lp-h1 {
   font-size: clamp(2.6rem, 5.6vw, 4.9rem);
   line-height: 1.02;

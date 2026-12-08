@@ -1274,7 +1274,32 @@ pages. `make html` rebuilt eight pages; `.venv/bin/python -m unittest discover
 -v` passed 37 tests; `make test-api` passed 14; `make smoke` passed 82/82 across
 WebKit and Firefox.
 
-**Open.** One P3 remains: the landing page keeps five kicker/eyebrow labels and
-four numbered section labels. The audit calls it committed editorial scaffolding
-rather than a defect; an optional `/impeccable distill` pass would trim the
-redundant ones. iOS Safari and Chromium remain outside the automated suite.
+**Shipped.** Pushed to `main` in `5453435`; Pages run `48073236514` deployed in
+under two minutes. Live probe: `/colophon` reads 20/20 with the eight-page
+audit. The remaining P3 was closed the same day; see the next entry.
+
+**Open.** iOS Safari and Chromium remain outside the automated suite.
+
+## 2026-12-08 — Landing distill
+
+**Why this slice.** The 20/20 audit left one P3: the landing page carried five
+kicker/eyebrow labels, four of them numbered. The numbering implied a sequence
+the page does not have, and the closing "Start here" kicker repeated its own
+heading.
+
+**Cuts.**
+
+- Removed the four numbered section kickers (`01 — The handoff` through
+  `04 — The receipts`) and the `Start here` kicker. Each section now opens on
+  its H2, which already carries the subject.
+- Removed the hero eyebrow "For the modern DM". The Impeccable craft floor
+  bans kickers and eyebrow chips above headings outright, so the H1 leads.
+- Deleted the now-unused `.lp-eyebrow` / `.lp-kicker` rule from
+  `site/landing.css` and bumped its cache key to `2026-12-08b`.
+
+**Verified.** The mechanical detector now returns no kicker findings on the
+landing page; the remaining warnings are the known gradient false positives,
+the site's italic serif H1, and two pre-existing advisories. Screenshots at
+1440 and 390 confirm the section rhythm still reads without the labels.
+`make html` rebuilt eight pages and `make smoke` passed 82/82 across WebKit and
+Firefox.
