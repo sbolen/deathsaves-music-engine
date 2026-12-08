@@ -1,5 +1,6 @@
 import {
   Client,
+  EmbedBuilder,
   Events,
   GatewayIntentBits,
   MessageFlags,
@@ -14,10 +15,12 @@ import {
   allStingers,
   autocompleteScenes,
   autocompleteStingers,
+  SCENE_CATEGORIES,
   getScene,
   loadCatalog,
   resolveScene,
   resolveStinger,
+  sceneCategoryLabel,
   sceneLabel,
   stingerLabel,
 } from './catalog.js';
@@ -53,8 +56,17 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('name')
-        .setDescription('Scene, for example Dungeon or Tavern')
+        .setDescription('Start typing to search all scenes (25 shown at a time)')
         .setRequired(true)
+        .setAutocomplete(true),
+    ),
+  new SlashCommandBuilder()
+    .setName('scenes')
+    .setDescription('List every scene, grouped by category')
+    .addStringOption((option) =>
+      option
+        .setName('category')
+        .setDescription('Filter by category')
         .setAutocomplete(true),
     ),
   new SlashCommandBuilder()
@@ -66,7 +78,7 @@ const commands = [
     .addStringOption((option) =>
       option
         .setName('name')
-        .setDescription('Stinger, for example Natural 20 or Boss Reveal')
+        .setDescription('Start typing to search all stingers (25 shown at a time)')
         .setRequired(true)
         .setAutocomplete(true),
     ),
@@ -185,6 +197,59 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     return;
   }
 
+  if (interaction.commandName === 'scenes') {
+    const requested = interaction.options.getString('category');
+    const category = requested
+      ? (SCENE_CATEGORIES.find(
+          (entry) =>
+            entry.key === requested || entry.label.toLowerCase() === requested.toLowerCase(),
+        )?.key ?? requested)
+      : undefined;
+
+    const list = category ? allScenes().filter((scene) => scene.category === category) : allScenes();
+    if (list.length === 0) {
+      await interaction.reply({
+        content: 'No scenes in that category.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const embed = new EmbedBuilder()
+      .setTitle(category ? `${sceneCategoryLabel(category)} — ${list.length} scenes` : `Scenes — ${list.length}`)
+      .setDescription(
+        'Discord shows 25 suggestions at a time in `/scene`. Start typing to filter, or browse the full list below. Pick a name from `/scene` to play it.',
+      )
+      .setFooter({ text: 'deathsaves.rip' });
+
+    const groups = category
+      ? [{ key: category, label: sceneCategoryLabel(category) }]
+      : [...SCENE_CATEGORIES];
+    const known = new Set<string>(SCENE_CATEGORIES.map((entry) => entry.key));
+
+    for (const group of groups) {
+      const items = list.filter((scene) => (scene.category ?? '') === group.key);
+      if (items.length === 0) continue;
+      const value = items.map((scene) => sceneLabel(scene)).join(', ');
+      embed.addFields({
+        name: `${group.label} (${items.length})`,
+        value: value.length > 1024 ? `${value.slice(0, 1023)}…` : value,
+      });
+    }
+
+    const other = list.filter((scene) => !known.has(scene.category ?? ''));
+    if (other.length > 0) {
+      const value = other.map((scene) => sceneLabel(scene)).join(', ');
+      embed.addFields({
+        name: `Other (${other.length})`,
+        value: value.length > 1024 ? `${value.slice(0, 1023)}…` : value,
+      });
+    }
+
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    return;
+  }
+
   if (interaction.commandName === 'stinger') {
     if (
       !allow(`stinger:g:${interaction.guildId}`, config.stingerRateMs) ||
@@ -273,6 +338,7 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
         '**DeathSaves** — procedural tabletop ambience in your voice channel.',
         '',
         '`/scene <name>` — join your voice channel and crossfade to a scene',
+        '`/scenes` — list every scene by category',
         '`/stinger <name>` — fire a one-shot over the bed',
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
@@ -375,6 +441,16 @@ async function main(): Promise<void> {
               ),
               value: stinger.name,
             }));
+            await interaction.respond(choices);
+            return;
+          }
+
+          if (interaction.commandName === 'scenes') {
+            const needle = query.trim().toLowerCase();
+            const choices = SCENE_CATEGORIES.filter(
+              (category) =>
+                category.key.includes(needle) || category.label.toLowerCase().includes(needle),
+            ).map((category) => ({ name: category.label, value: category.key }));
             await interaction.respond(choices);
             return;
           }

@@ -27,6 +27,23 @@ export type Stinger = {
   file?: string;
 };
 
+export const SCENE_CATEGORIES = [
+  { key: 'material', label: 'Material Plane' },
+  { key: 'settlement', label: 'Settlements' },
+  { key: 'inner', label: 'Inner Planes' },
+  { key: 'astral', label: 'Astral & Echoes' },
+  { key: 'outer', label: 'Outer Planes' },
+  { key: 'encounter', label: 'Encounters' },
+  { key: 'mood', label: 'Moods' },
+] as const;
+
+export function sceneCategoryLabel(category?: string): string {
+  return (
+    SCENE_CATEGORIES.find((entry) => entry.key === category)?.label ??
+    titleize(category ?? 'other')
+  );
+}
+
 let scenes: Scene[] = [];
 let stingers: Stinger[] = [];
 
