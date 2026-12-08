@@ -1360,9 +1360,17 @@ before an intentionally invalid token exited. The image's fast soak encoded
 passed at frameRatio 1.0 with RSS 88→72 MB. The full six-hour soak and the
 migration drill are host checks in `RUNBOOK.md`.
 
-**Deployed.** The image workflow is on `main`; the host pull/`up` needs the
-RackNerd box and the real bot token, which are not in this workspace. CI
-publishes the artifact; `./deploy.sh` is the host step.
+**Shipped.** `ebae0e5` is the M4 build; `330c4a1` narrows the image workflow to
+code changes; `d00b2ba` publishes a multi-arch image; `7e9e441` fixes the test
+count. Discord bot run `48079424197` passed in 4m41s (15 s of typecheck/tests,
+then image build, in-image 300 s fast soak, and publish). The published
+manifest `sha256:69537b99…` carries `linux/amd64` and `linux/arm64`; the arm64
+image was pulled on the Mac and its 15,000-frame soak passed with 0 errors.
+
+**Deployed.** The image is live at
+`ghcr.io/sbolen/deathsaves-discord-bot:latest` (and `sha-d00b2ba`). The host
+pull/`up` still needs the RackNerd box and the real bot token, which are not in
+this workspace; `./deploy.sh` is the host step.
 
 **M5.** Drafts added: `PRIVACY.md`, `TERMS.md`, `TESTERS.md`, and
 `VERIFICATION.md`. Still owner-side: publish the privacy/terms URLs, create the
