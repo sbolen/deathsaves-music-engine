@@ -1440,7 +1440,7 @@ present once in the home footer, once in the blog footer, and twice on About
 (the icon and the CTA); 86/86 WebKit + Firefox smoke checks pass. The detector
 adds no new finding category; the new CTA is plain text and existing tokens.
 
-**Shipped.** Committed and pushed; the Pages run that carries this entry
-publishes the footer icon and the About section. Live probes after deploy:
-`/about` shows the Join the Discord button and the footer icon; `/` and
-`/blog/` show the Discord icon.
+**Shipped.** `f49159c`; Pages run `48098783744` succeeded in 1m24s. Live
+probes: `/about` returns 200 with `id="discord"`, the **Join the Discord**
+button, and the footer icon; `/` and `/blog/` each carry the invite once in the
+footer; `styles.css` serves as `2026-12-09d`.
