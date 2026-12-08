@@ -33,6 +33,18 @@ once they are live.
 - [ ] The owner has 2FA enabled on the Discord account and the team.
 - [ ] The application is not monetized in v1.
 
+## Support server setup
+
+- [ ] Create a dedicated server for the bot, separate from any personal server.
+- [ ] Add `#welcome` (what the bot is and how to invite it), `#support`
+      (questions), `#bug-reports` (the template from `TESTERS.md`), and
+      `#changelog`.
+- [ ] Create a permanent invite with no expiry and link it in `PRIVACY.md`,
+      `TERMS.md`, `TESTERS.md`, and the application.
+- [ ] Pin the privacy policy, terms, and the current command list in `#welcome`.
+- [ ] Add a moderator or a second admin so the server does not depend on one
+      account.
+
 ## Operational readiness
 
 - [ ] A pinned image is published and the host runs it.

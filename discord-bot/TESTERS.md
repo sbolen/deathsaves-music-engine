@@ -4,6 +4,16 @@ The goal of M5 is ten friendly DMs running the bot in their own servers, then
 Discord App Verification and a public listing. This guide is for the first
 cohort of two to five.
 
+## Recruitment blurb
+
+> I built a free Discord bot for tabletop ambience: `/scene dungeon` joins your
+> voice channel and loops for the whole session, and `/stinger nat20` fires when
+> the dice do. Every sound is synthesized, so there are no samples and nothing
+> for Content ID to match. I am looking for two to five DMs to run it in a real
+> session this month and tell me what breaks. No account, no paid tier, and it
+> stores only the server's last scene and volume. Reply or DM me if you want an
+> invite.
+
 ## What a tester needs
 
 - A Discord server where they can invite bots and manage a voice channel.
