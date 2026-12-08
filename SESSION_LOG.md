@@ -7,7 +7,7 @@
 - **Latest feature commit:** the campaign library and sync-code deletion (see the
   2026-12-10 entry); before it, the mini-player EQ and page navigation
   (2026-12-08).
-- **State:** 8 pages; 66 scenes, 49 stingers, 36 tests; a campaign library with
+- **State:** 8 pages; 76 scenes, 49 stingers, 37 tests; a campaign library with
   encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
   smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
   `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
@@ -1196,3 +1196,48 @@ new mixes were previewed in the browser and the WebKit smoke suite passed 41/41.
 `47930918662` succeeded. The live manifest reports 66 scenes (22 material, 11
 settlement, 4 inner, 4 astral, 17 outer, 8 encounter) and every new audio file
 returns 200. Production smoke: 41/41.
+
+## 2026-12-07 — Moods category
+
+**Why this slice.** Every scene family so far is a place or a fight state. There
+was no bed for the emotional beat itself — the pause before a negotiation, the
+walk back from a grave, the moment a plan comes together. Moods fill that gap
+as a seventh browser family, filed under `category="mood"`.
+
+**Scenes.** Ten new parameter sets:
+
+| Key | Root / scale | Use | Pulse |
+|---|---|---|---|
+| `tension` | C2 Phrygian | The moment before | Held pulse, clock, creak, whisper |
+| `dread` | D1 Locrian | Something is coming | Slow heart, chain, growl, gong |
+| `mystery` | B2 Dorian | There is a pattern here | Knocks, chime, drip, whisper |
+| `wonder` | D3 Major pentatonic | You have never seen this | Breath, chime, gust; choir swells |
+| `hope` | A2 Ionian | It might still be all right | Warm breath, morning bell |
+| `grief` | D2 Aeolian | What is left after | Slow breath, distant bell, drip |
+| `urgency` | F♯2 Dorian | There is no time | Double-time clock, engine |
+| `triumph` | F3 Ionian | We did it | Gong, drums, bright bell; choir swells |
+| `calm` | B1 Ionian | Nothing is hunting you | Slow breath, one chime, drip |
+| `unease` | D♯2 Locrian | Something is slightly wrong | Whisper, tick, door, creak |
+
+**Pulses.** Ten schedulers in `deathsaves/stems.py`, all from the existing event
+vocabulary. No new synth primitives. Wonder and Triumph use `figure_kind="choir"`
+so the bells stem carries choral swells instead of a bell cloud.
+
+**Category wiring.** `deathsaves/scenes.py` allows `mood`; `site/app.js` adds the
+**Moods** group after Encounters with the note “Emotional beds for the moment,
+not the place.” Counts moved to 76 scenes / seven families in the site, README,
+About, social card and OG image, Discord docs, and the parent product/proof
+docs. The blog's Discord post now says 76 scenes.
+
+**Bug caught.** `urgency` first set both breath and air LFO periods to 5.0 s;
+the constraint test caught the equal resolved rates. Air is now 4.3 s.
+
+**Verified.** `.venv/bin/python -m unittest discover -v`: 37 tests, OK, including
+`test_mood_batch_covers_the_emotional_range` and all ten in the loop-safe render
+list. `make site` rendered 76 scenes and 49 stingers; the mood mixes land at
+−18.3 to −21.4 dBFS with peaks ≤ 0.9, and the manifest groups 22 / 11 / 4 / 4 /
+17 / 8 / 10. In the browser, the Moods filter reads 10, every card selects and
+plays with a live meter, and there are no console errors. WebKit smoke: 41/41.
+
+**Shipped.** Committed to `main`; the Pages push that carries this entry deploys
+the category and the ten mixes.

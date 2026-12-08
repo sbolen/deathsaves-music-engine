@@ -37,6 +37,11 @@ const SCENE_GROUPS = [
     label: "Encounters",
     note: "Boss lairs and combat states.",
   },
+  {
+    id: "mood",
+    label: "Moods",
+    note: "Emotional beds for the moment, not the place.",
+  },
 ];
 const SCENE_GROUP_IDS = new Set(SCENE_GROUPS.map((group) => group.id));
 

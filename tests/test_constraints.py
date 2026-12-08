@@ -189,9 +189,19 @@ class RenderedScene(unittest.TestCase):
             "boss_phase",
             "siege",
             "skirmish",
+            "tension",
+            "dread",
+            "mystery",
+            "wonder",
+            "hope",
+            "grief",
+            "urgency",
+            "triumph",
+            "calm",
+            "unease",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 66)
+        self.assertEqual(len(SCENES), 76)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -259,6 +269,10 @@ class RenderedScene(unittest.TestCase):
                 "boss_lair", "combat", "ambush", "chase", "duel", "boss_phase",
                 "siege", "skirmish",
             },
+            "mood": {
+                "tension", "dread", "mystery", "wonder", "hope", "grief",
+                "urgency", "triumph", "calm", "unease",
+            },
         }
         actual: dict[str, set[str]] = {}
         for name, scene in SCENES.items():
@@ -287,6 +301,34 @@ class RenderedScene(unittest.TestCase):
             self.assertTrue(events, name)
         for name in ("temple", "forest", "open_sea", "mountain_pass"):
             self.assertLess(SCENES[name].reverb_decay_s, XFADE_SECONDS, name)
+
+    def test_mood_batch_covers_the_emotional_range(self):
+        """Moods are beds for a beat, not another location or fight."""
+        expected = {
+            "tension": ("tension", {"heartbeat", "valve", "wood"}),
+            "dread": ("dread", {"heartbeat", "chain", "growl", "gong"}),
+            "mystery": ("mystery", {"wood", "whistle", "drip", "whisper"}),
+            "wonder": ("wonder", {"breath", "whistle", "gust"}),
+            "hope": ("hope", {"breath", "bell"}),
+            "grief": ("grief", {"breath", "bell", "drip"}),
+            "urgency": ("urgency", {"valve", "engine"}),
+            "triumph": ("triumph", {"gong_drum", "war_kick", "war_tom", "bell"}),
+            "calm": ("calm", {"breath", "drip", "bell"}),
+            "unease": ("unease", {"whisper", "valve", "stomp", "wood"}),
+        }
+        for name, (pulse_kind, wanted) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.category, "mood", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            self.assertLessEqual(scene.tilt_hz, 2500.0, name)
+            self.assertLess(scene.reverb_decay_s, XFADE_SECONDS, name)
+            events = schedule_pulses(scene, 120 * SR, np.random.default_rng(11))
+            self.assertTrue(events, name)
+            self.assertTrue(wanted <= {event.kind for event in events}, name)
+
+        # Wonder and triumph trade bells for choir swells.
+        self.assertEqual(SCENES["wonder"].figure_kind, "choir")
+        self.assertEqual(SCENES["triumph"].figure_kind, "choir")
 
     def test_encounter_batch_is_tight_fast_and_heavy(self):
         """Each encounter state gets its own pressure, not another war loop."""
@@ -507,6 +549,16 @@ class RenderedScene(unittest.TestCase):
             "boss_phase",
             "siege",
             "skirmish",
+            "tension",
+            "dread",
+            "mystery",
+            "wonder",
+            "hope",
+            "grief",
+            "urgency",
+            "triumph",
+            "calm",
+            "unease",
         ):
             result = render_scene(
                 name,
