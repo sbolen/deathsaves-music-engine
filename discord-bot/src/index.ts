@@ -1,0 +1,406 @@
+import { createServer } from 'node:http';
+import {
+  Client,
+  Events,
+  GatewayIntentBits,
+  MessageFlags,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+  type ChatInputCommandInteraction,
+} from 'discord.js';
+import {
+  allScenes,
+  autocompleteScenes,
+  autocompleteStingers,
+  getScene,
+  getStinger,
+  loadCatalog,
+} from './catalog.js';
+import { config } from './config.js';
+import { log } from './logger.js';
+import {
+  destroySession,
+  getSession,
+  idleTimeoutMs,
+  playScene,
+  playStinger,
+  sessionCount,
+  sessionIds,
+  setSessionVolume,
+} from './session.js';
+import {
+  allSessions,
+  clearSession,
+  closeState,
+  getGuildVolume,
+  setGuildVolume,
+} from './state.js';
+
+const commands = [
+  new SlashCommandBuilder()
+    .setName('scene')
+    .setDescription('Play a DeathSaves ambience scene')
+    .addStringOption((option) =>
+      option
+        .setName('name')
+        .setDescription('Scene name, for example dungeon or tavern')
+        .setRequired(true)
+        .setAutocomplete(true),
+    ),
+  new SlashCommandBuilder()
+    .setName('stop')
+    .setDescription('Stop the scene and leave the voice channel'),
+  new SlashCommandBuilder()
+    .setName('stinger')
+    .setDescription('Fire a one-shot stinger over the current scene')
+    .addStringOption((option) =>
+      option
+        .setName('name')
+        .setDescription('Stinger name, for example nat20 or boss_reveal')
+        .setRequired(true)
+        .setAutocomplete(true),
+    ),
+  new SlashCommandBuilder()
+    .setName('volume')
+    .setDescription('Set the ambience volume for this server')
+    .addIntegerOption((option) =>
+      option
+        .setName('value')
+        .setDescription('Volume from 0 to 100')
+        .setRequired(true)
+        .setMinValue(0)
+        .setMaxValue(100),
+    ),
+  new SlashCommandBuilder().setName('now').setDescription('Show what is currently playing'),
+].map((command) => command.toJSON());
+
+async function registerCommands(): Promise<void> {
+  const rest = new REST({ version: '10' }).setToken(config.token);
+
+  for (const guildId of config.guildIds) {
+    await rest.put(Routes.applicationGuildCommands(config.appId, guildId), {
+      body: commands,
+    });
+    log('info', 'commands registered', {
+      scope: 'guild',
+      guildId,
+      count: commands.length,
+    });
+  }
+
+  if (config.globalCommands || config.guildIds.length === 0) {
+    await rest.put(Routes.applicationCommands(config.appId), { body: commands });
+    log('info', 'commands registered', { scope: 'global', count: commands.length });
+  }
+}
+
+async function resumeSessions(client: Client<true>): Promise<void> {
+  for (const row of allSessions()) {
+    try {
+      const guild = await client.guilds.fetch(row.guildId);
+      const channel = await guild.channels.fetch(row.channelId);
+      if (!channel || !channel.isVoiceBased()) {
+        log('warn', 'resume skipped: channel missing', { guildId: row.guildId });
+        clearSession(row.guildId);
+        continue;
+      }
+
+      const humans = channel.members.filter((member) => !member.user.bot).size;
+      if (humans === 0) {
+        log('info', 'resume skipped: channel empty', { guildId: row.guildId });
+        continue;
+      }
+
+      const scene = getScene(row.scene);
+      if (!scene) {
+        log('warn', 'resume skipped: scene missing', { guildId: row.guildId, scene: row.scene });
+        clearSession(row.guildId);
+        continue;
+      }
+
+      await playScene(guild, channel, scene);
+      log('info', 'session resumed', { guildId: row.guildId, scene: row.scene });
+    } catch (error) {
+      log('warn', 'resume failed', { guildId: row.guildId, error: String(error) });
+      clearSession(row.guildId);
+    }
+  }
+}
+
+async function handleCommand(interaction: ChatInputCommandInteraction): Promise<void> {
+  if (!interaction.inCachedGuild()) {
+    await interaction.reply({ content: 'This bot only works inside a server.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+
+  if (interaction.commandName === 'scene') {
+    const name = interaction.options.getString('name', true);
+    const scene = getScene(name);
+    if (!scene) {
+      await interaction.reply({
+        content: `Unknown scene \`${name}\`. Use the autocomplete list.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const channel = interaction.member.voice.channel;
+    if (!channel) {
+      await interaction.reply({
+        content: 'Join a voice channel first, then run `/scene`.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await playScene(interaction.guild, channel, scene);
+    await interaction.editReply({
+      content: `Playing **${scene.name}** in <#${channel.id}>.`,
+    });
+    return;
+  }
+
+  if (interaction.commandName === 'stinger') {
+    const name = interaction.options.getString('name', true);
+    const stinger = getStinger(name);
+    if (!stinger) {
+      await interaction.reply({
+        content: `Unknown stinger \`${name}\`. Use the autocomplete list.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const channel = interaction.member.voice.channel;
+    if (!channel) {
+      await interaction.reply({
+        content: 'Join a voice channel first, then run `/stinger`.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const { duration } = await playStinger(interaction.guild, channel, stinger);
+    await interaction.editReply({
+      content: `Fired **${stinger.name}** (${duration.toFixed(1)}s).`,
+    });
+    return;
+  }
+
+  if (interaction.commandName === 'volume') {
+    const percent = interaction.options.getInteger('value', true);
+    const volume = percent / 100;
+    setGuildVolume(interaction.guildId, volume);
+    setSessionVolume(interaction.guildId, volume);
+    await interaction.reply({
+      content: `Volume set to **${percent}%** for this server.`,
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  if (interaction.commandName === 'stop') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    destroySession(interaction.guildId);
+    await interaction.editReply({ content: 'Stopped and left the voice channel.' });
+    return;
+  }
+
+  if (interaction.commandName === 'now') {
+    const session = getSession(interaction.guildId);
+    const volume = Math.round(
+      (session ? session.mixer.getVolume() : getGuildVolume(interaction.guildId)) * 100,
+    );
+    if (!session || !session.scene) {
+      await interaction.reply({
+        content: `Nothing is playing. Volume ${volume}%.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const minutes = Math.floor((Date.now() - session.startedAt) / 60_000);
+    await interaction.reply({
+      content: `**${session.scene}** in <#${session.channelId}> for ${minutes} minute${minutes === 1 ? '' : 's'}. Volume ${volume}%.`,
+      flags: MessageFlags.Ephemeral,
+    });
+  }
+}
+
+function startHealthServer(client: Client): void {
+  const server = createServer((request, response) => {
+    if (request.url !== '/health') {
+      response.writeHead(404);
+      response.end('not found');
+      return;
+    }
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(
+      JSON.stringify({
+        ok: true,
+        uptime: Math.round(process.uptime()),
+        guilds: client.guilds.cache.size,
+        sessions: sessionCount(),
+        rss: process.memoryUsage().rss,
+      }),
+    );
+  });
+
+  server.listen(config.port, '0.0.0.0', () => {
+    log('info', 'health server listening', { port: config.port });
+  });
+}
+
+async function main(): Promise<void> {
+  await loadCatalog();
+
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  });
+
+  client.on(Events.Error, (error) => log('error', 'client error', { error: String(error) }));
+  client.on(Events.Warn, (message) => log('warn', 'client warning', { message }));
+
+  client.once(Events.ClientReady, (readyClient) => {
+    log('info', 'ready', {
+      user: readyClient.user.tag,
+      appId: readyClient.user.id,
+      guilds: readyClient.guilds.cache.size,
+      scenes: allScenes().length,
+    });
+
+    void (async () => {
+      try {
+        await registerCommands();
+        await resumeSessions(readyClient);
+      } catch (error) {
+        log('error', 'startup tasks failed', {
+          error: error instanceof Error ? (error.stack ?? error.message) : String(error),
+        });
+      }
+    })();
+  });
+
+  client.on(Events.InteractionCreate, (interaction) => {
+    void (async () => {
+      try {
+        if (interaction.isAutocomplete()) {
+          const query = interaction.options.getFocused();
+
+          if (interaction.commandName === 'scene') {
+            const choices = autocompleteScenes(query).map((scene) => ({
+              name: `${scene.name} — ${scene.description ?? scene.category ?? ''}`.slice(0, 100),
+              value: scene.name,
+            }));
+            await interaction.respond(choices);
+            return;
+          }
+
+          if (interaction.commandName === 'stinger') {
+            const choices = autocompleteStingers(query).map((stinger) => ({
+              name: `${stinger.name} — ${stinger.event ?? stinger.description ?? stinger.category ?? ''}`.slice(
+                0,
+                100,
+              ),
+              value: stinger.name,
+            }));
+            await interaction.respond(choices);
+            return;
+          }
+
+          await interaction.respond([]);
+          return;
+        }
+
+        if (interaction.isChatInputCommand()) {
+          await handleCommand(interaction);
+        }
+      } catch (error) {
+        log('error', 'interaction failed', {
+          error: error instanceof Error ? (error.stack ?? error.message) : String(error),
+          command: 'commandName' in interaction ? interaction.commandName : 'unknown',
+        });
+
+        if (interaction.isRepliable()) {
+          const content = 'Something went wrong. Check the bot logs.';
+          if (interaction.deferred) {
+            await interaction.editReply({ content }).catch(() => {});
+          } else if (interaction.replied) {
+            await interaction.followUp({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
+          } else {
+            await interaction.reply({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
+          }
+        }
+      }
+    })();
+  });
+
+  client.on(Events.VoiceStateUpdate, (oldState) => {
+    const guild = oldState.guild;
+    const session = getSession(guild.id);
+    if (!session) return;
+
+    const channel = guild.channels.cache.get(session.channelId);
+    if (!channel?.isVoiceBased()) return;
+
+    const humans = channel.members.filter((member) => !member.user.bot).size;
+    if (humans > 0) {
+      if (session.idleTimer) {
+        clearTimeout(session.idleTimer);
+        session.idleTimer = null;
+      }
+      return;
+    }
+
+    if (session.idleTimer) return;
+
+    const timer = setTimeout(() => {
+      const current = getSession(guild.id);
+      if (!current || current.idleTimer !== timer) return;
+
+      const currentChannel = guild.channels.cache.get(current.channelId);
+      const stillEmpty = currentChannel?.isVoiceBased()
+        ? currentChannel.members.filter((member) => !member.user.bot).size === 0
+        : true;
+
+      if (stillEmpty) {
+        log('info', 'leaving empty channel', { guildId: guild.id });
+        destroySession(guild.id);
+      }
+    }, idleTimeoutMs());
+
+    session.idleTimer = timer;
+    log('info', 'idle timer started', { guildId: guild.id });
+  });
+
+  startHealthServer(client);
+
+  const shutdown = (signal: string): void => {
+    log('info', 'shutting down', { signal });
+    for (const guildId of sessionIds()) destroySession(guildId, false);
+    closeState();
+    client.destroy();
+    setTimeout(() => process.exit(0), 100).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('unhandledRejection', (reason) => {
+    log('error', 'unhandled rejection', { error: String(reason) });
+  });
+  process.on('uncaughtException', (error) => {
+    log('error', 'uncaught exception', { error: error.stack ?? error.message });
+    process.exit(1);
+  });
+
+  await client.login(config.token);
+}
+
+main().catch((error) => {
+  log('error', 'fatal', {
+    error: error instanceof Error ? (error.stack ?? error.message) : String(error),
+  });
+  process.exit(1);
+});

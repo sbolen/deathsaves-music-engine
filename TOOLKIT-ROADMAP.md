@@ -189,7 +189,7 @@ the license-clean, loop-safe audio in the room without a second screen. This
 has real value and is worth doing, but it is not scheduled.
 
 - [x] Design and hosting sketch — `discord-bot/DESIGN.md`,
-      `discord-bot/HOSTING.md`; trial host: RackNerd 4 GB, Chicago, 2–5 testers
+      `discord-bot/HOSTING.md`; trial host: RackNerd 6 GB, Chicago, 2–5 testers
 - [ ] M1 — `/scene`, `/stop`, join/leave, one looping scene
 - [ ] M2 — manifest autocomplete, two-deck crossfade matching the site
 - [ ] M3 — `/stinger`, `/volume`, `/now`, rate limits

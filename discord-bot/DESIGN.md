@@ -4,7 +4,7 @@ Status: **design sketched, trial host chosen**. Backlog entry:
 `TOOLKIT-ROADMAP.md` → *Later — Discord bot*. Hosting and capacity:
 `HOSTING.md`.
 
-Trial: 2–5 testers on a RackNerd 4 GB in Chicago. Single process, in-memory
+Trial: 2–5 testers on a RackNerd 6 GB in Chicago. Single process, in-memory
 state, no sharding, no Redis.
 
 ## Thesis
@@ -123,9 +123,9 @@ stinger per second.
   channel. Check Connect and Speak permissions and surface a useful ephemeral
   error, not a silent failure.
 - **Lifecycle:** one player and one connection per guild. Auto-leave after
-  5 minutes with no humans in the channel. `/stop` leaves immediately. If the
-  process restarts, v1 does not rejoin; v2 can persist `{guildId, channelId,
-  scene, volume}` and resume.
+  5 minutes with no humans in the channel. `/stop` leaves immediately. Persist
+  `{guildId, channelId, scene, volume}` in SQLite and rejoin on boot. Resume is
+  what makes a host move graceful: without it, users have to re-run `/scene`.
 - **Reconnects:** `@discordjs/voice` handles most reconnects; add a supervisor
   that rejoins once after a disconnect, then leaves and logs.
 - **Rate limits:** queue or debounce scene changes per guild. Voice state
@@ -134,7 +134,10 @@ stinger per second.
 ## State
 
 - In memory: `Map<guildId, { channelId, scene, volume, decks, startedAt }>`.
-- Optional SQLite for per-guild defaults and restart resume. No Postgres.
+- SQLite on a Docker volume for per-guild state and restart resume: guild,
+  channel, scene, volume, updated timestamp. No Postgres for the trial.
+- Back the SQLite file up to R2 (or S3) nightly. The state is small and losing
+  it costs users a `/scene` command; losing the host should not.
 - Multi-node needs a guild → node map with consistent hashing, or a small
   Redis. Do not let two nodes join the same guild.
 - Store only guild, channel, and scene IDs. No user data. Publish a privacy
@@ -222,6 +225,62 @@ discord-bot/
 - Alert on gateway disconnect > 1 minute, voice error rate, and RSS > 80% of
   the container limit.
 
+## Host portability
+
+The bot should be a replaceable container, not a pet.
+
+**Portable by design**
+
+- Discord identity is the bot token. There is no DNS entry, IP allowlist, or
+  host-specific callback to move. The same token works on any host.
+- Audio comes from the site/CDN (`AUDIO_BASE_URL`), not from the host's disk.
+  The 66 scene mixes and 49 stingers do not need to move with the bot.
+- Config is environment-only: token, app ID, optional guild ID, audio base URL,
+  log level, port. Nothing host-specific in code.
+- State lives in SQLite on a Docker volume and is backed up nightly to R2, so a
+  lost host costs a few seconds of recent state, not the database.
+- The image is tagged and pushed to a registry (GHCR or Docker Hub). Deploying
+  to a new host is `docker pull` plus `docker compose up -d`.
+- A `deploy.sh` and a short migration runbook live in the repo. Run one drill
+  to a second host before you need it; untested portability is not portability.
+
+**Not seamless, and why**
+
+Discord allows **one voice connection per guild per bot**. A new process must
+take over the connection, and the handoff drops audio. Running two processes
+with the same token does not help; they conflict over the gateway session.
+
+- **Planned cutover:** fade the bed out, stop the old container, start the new
+  one, rejoin from SQLite, fade back in. Expect a **2–10 second gap**, not zero.
+  Do it between sessions.
+- **Unplanned host failure:** silence until the bot is running elsewhere. A
+  warm standby — a second small VPS with the image pulled and the env present,
+  but the container stopped — cuts that to 1–5 minutes. Without one, it is
+  provisioning time.
+- **Sharding/active-active does not remove the gap.** Moving a guild between
+  nodes still means leaving and rejoining its voice channel.
+- **Zero-gap would need two bot identities** overlapping in the same channel
+  (users see two bots) or a different audio path. Not worth it here.
+
+**Planned cutover runbook**
+
+1. Provision the new host, install Docker, open only SSH.
+2. Copy `.env` (or the secrets from the password manager) and the SQLite
+   backup; restore the volume.
+3. `docker pull` the tagged image and start the container with
+   `restart: unless-stopped`.
+4. Stop the old container **before** starting the new one, so the token is not
+   connected twice.
+5. Watch the new logs for `READY`, then for each persisted guild a successful
+   voice join.
+6. Run `/now` in one test guild, confirm audio, then move monitoring and
+   decommission the old host.
+
+**Rule for the trial:** build the container, env config, SQLite resume, and
+runbook now; add the warm standby when people pay. A 2–10 second ambience gap
+between sessions is acceptable. A host move that loses the scene or requires
+users to reconfigure is not.
+
 ## Safety and abuse
 
 - Slash commands only; the bot never reads message content.
@@ -248,13 +307,14 @@ discord-bot/
 |---|---|---|
 | M0 | This design + hosting decision | done |
 | M1 | Bot skeleton, `/scene`, join, loop one scene, `/stop` | 1–2 days |
+| M1.5 | SQLite state, resume on boot, `/now` | 1 day |
 | M2 | Catalog autocomplete, two-deck crossfade, `/now` | 2–3 days |
 | M3 | `/stinger`, `/volume`, rate limits | 1–2 days |
-| M4 | Docker, health, logs, deploy, 6-hour soak test | 1–2 days |
-| M5 | 10 friendly DMs, fixes, verification, public listing | ongoing |
+| M4 | Docker, health, logs, deploy, 6-hour soak, host-migration drill | 1–2 days |
+| M5 | 2–5 testers, fixes, more DMs, verification, public listing | ongoing |
 
-Roughly 1–2 weeks part-time to M4. The slash commands are a day; the mixer and
-the soak test are the real work.
+Roughly 1–2 weeks part-time to M4. The slash commands are a day; the mixer,
+the soak test, and the migration drill are the real work.
 
 ## Open questions
 
@@ -262,7 +322,7 @@ the soak test are the real work.
 - Bundle the audio in the image, or fetch from the site? (Fetch first; bundle
   only if egress or cold-start latency says so.)
 - Require a DJ role? (v2; v1 trusts the voice channel.)
-- Resume playback after a restart? (v2, with SQLite.)
+- Warm standby before a public launch? (Yes; not in the trial.)
 - Add `/scene random` and `/scene list`? (Cheap; decide after M2.)
 - Cloudflare Containers vs a VPS? (`HOSTING.md` recommends VPS/Fly on cost;
   verify UDP egress before choosing Containers.)

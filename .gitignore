@@ -29,3 +29,10 @@ site/data/open5e/
 
 # Local Pages Functions secrets
 .dev.vars
+
+# Discord bot local secrets
+discord-bot/.env
+discord-bot/node_modules/
+discord-bot/dist/
+discord-bot/data/*
+!discord-bot/data/.gitkeep

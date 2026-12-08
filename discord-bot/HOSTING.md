@@ -5,19 +5,22 @@ before committing. Design: `DESIGN.md`.
 
 ## Decision (2026-12-07)
 
-**RackNerd 4 GB KVM, Chicago, $59.99/yr.** Target: **2–5 testers**.
+**RackNerd 6 GB KVM, Chicago, $89.99/yr.** Target: **2–5 testers**.
 
-The 4 GB plan is deliberately larger than 2–5 users need. It is the same box
-that covers ~100 users later, and it leaves room to load-test without buying a
-second machine. For the trial: one process, one node, in-memory state, no
-Redis, no sharding, and no Discord App Verification (under 100 servers).
+The 4 GB would have been enough for the trial, but the 6 GB is the better buy
+for growth: 6 vCPU instead of 3, 6 GB instead of 4 GB, 100 GB instead of 60 GB,
+and 12 TB instead of 7 TB for $30/year more ($2.50/month). It is the value pick
+in the lineup and the same node you would add more of at 1,000 users.
 
-Skip the 2 GB. A second machine adds ops for no benefit at this size; if you
-want a staging environment, run the bot locally against a test guild.
+For the trial: one process, one node, in-memory state, no Redis, no sharding,
+and no Discord App Verification (under 100 servers). Skip the 2 GB; a second
+machine adds ops for no benefit at this size. If you want a staging
+environment, run the bot locally against a test guild.
 
 At 2–5 users the peak is 1–2 streams, a few GB of egress per month, and a
-handful of percent of one core. The 4 GB box is mostly idle, which is the
-point: the trial should test the bot, not the host.
+handful of percent of one core. The 6 GB box is mostly idle, which is the
+point: the trial should test the bot, not the host. The extra headroom also
+lets you load-test 50–100 synthetic streams before inviting more users.
 
 One guild can hold only one active voice connection at a time. If the testers
 play simultaneously, have each DM invite the bot to their **own** server, not
@@ -204,12 +207,15 @@ it is about 280 GB per node per month, far below the 12 TB allowance. On Fly it
 is about $22/mo; on Cloudflare Containers about $2.50 over the included 1 TB.
 Egress is not the problem at any tier; always-on CPU and ops time are.
 
-At 1,000 users you need a way to place guilds on nodes:
+At 1,000 users, distribute guilds with Discord sharding:
 
-- A small coordinator with consistent hashing of guild ID → node.
-- Or Redis ($5–10/mo) holding the guild → node map and resume state.
-- Discord sharding is **not** required until 2,500 guilds; 1,000 users is one
-  shard. Split voice across processes earlier for CPU, not for gateway limits.
+- Run 4 shards (or 8) even though the minimum at 1,000 guilds is 1, and put one
+  shard process per node. Each shard owns its guilds and their voice connections.
+- Discord routes commands and events to the owning shard, so no custom hash ring
+  is needed for voice. A shared Redis is only for state that must survive a guild
+  moving between shards (scene, channel, volume).
+- The 2,500-guild number is the minimum shard threshold, not a ceiling. Extra
+  shards are how you scale voice across nodes before you reach it.
 
 Budget **5–10 hours a month** for deploys, alerts, reconnect bugs, and Discord
 changes. That is the real cost of this tier, not the servers.
@@ -309,23 +315,65 @@ option: the gateway connection has to stay up.
 
 ## Recommended path
 
-1. **Trial (2–5 testers):** the chosen RackNerd **4 GB** in Chicago. Docker,
+1. **Trial (2–5 testers):** the chosen RackNerd **6 GB** in Chicago. Docker,
    in-memory state, no sharding, no Redis. Ship M1–M4 and run a 6-hour soak.
    Have each tester invite the bot to their own server; one guild can only hold
    one active voice connection at a time.
-2. **100 users:** keep the 4 GB if the load test holds ~60 streams, or move to
-   the 6 GB for CPU headroom. Add a second node for rolling deploys and failure
-   once people depend on it. Start App Verification at 100 guilds.
+2. **100 users:** keep the 6 GB; one node handles ~30 peak streams. Add a
+   second 6 GB and run **two shards** when you need rolling deploys/failure
+   coverage, or when peak streams pass 50–60 (usually 150–250 users). Start App
+   Verification at 100 guilds.
 3. **1,000 users:** four 6 GB nodes for the 300-stream case, five for the
-   400-stream planning case, plus a coordinator/Redis. Three 8 GB nodes are the
-   alternative if you prefer fewer boxes. Decide after the load test, not
-   before. Keep the audio on the site/CDN so the bot nodes stay stateless.
+   400-stream planning case, running four to eight shards plus Redis for shared
+   state. Three 8 GB nodes are the alternative if you prefer fewer boxes. Decide
+   after the load test, not before. Keep the audio on the site/CDN so the bot
+   nodes stay stateless.
 
 Do the load test before buying the fleet: run N synthetic voice connections on
 one node and watch CPU steal and RSS. If a 6 GB node holds 75–100 streams with
 headroom, four nodes cover 300. If it holds 50, you need six nodes; at that
 point re-evaluate a larger provider, but note that Hetzner's US plans are not
 cheaper than RackNerd's promo.
+
+## Scale-up triggers
+
+Upgrade on measured headroom and risk, not on total user count. The unit that
+matters is **concurrent voice connections**, not registered users.
+
+| Signal | Trigger | Action |
+|---|---|---|
+| Peak streams per node | > 50–60 | Add a shard and a node |
+| CPU | > 60% sustained for a week, or steal > 10% | Add a node; if chronic, change hosts |
+| RSS | > 70% of 6 GB | Cap the PCM cache; then add a node |
+| Voice quality | Dropouts, stutters, rising reconnect rate | Investigate first; adding CPU may hide a bug |
+| Guild count | 2,500 | More shards (you are already sharded) |
+| Single-host failure | Would take down paying users | Warm standby |
+| Deploy | Cannot deploy without a gap | Second node + rolling shard restarts |
+
+| Stage | Users / guilds | Layout | Move on when |
+|---|---|---|---|
+| Trial | 2–5 | 1 × 6 GB, 1 shard | You have feedback, not traffic |
+| Growth | 50–200 | 1 × 6 GB, 1 shard; measure | 50–60 peak streams, or CPU > 60% |
+| Redundant | 150–300 | 2 × 6 GB, 2 shards | 120–150 peak streams |
+| Scaled | 300–600 | 3–4 × 6 GB, 3–4 shards | 200–250 peak streams |
+| Large | 600–1,000 | 4–5 × 6 GB, 4–8 shards + Redis | 300–400 streams or 2,500 guilds |
+| Service | 2,500+ | 8+ shards, SLA provider, on-call | Operational decision |
+
+Three rules:
+
+- **Scale out, not up.** Two 6 GB nodes beat one 12 GB box for reliability and
+  rolling deploys. A bigger box only makes sense after you have measured
+  per-node density and want fewer shards.
+- **The first upgrade is a second 6 GB node**, around 150–250 users or when peak
+  streams pass 50–60 — not at 100 users, where you are at roughly 30 streams.
+- **The first reliability upgrade is a warm standby**; add it when an outage
+  would be unacceptable, not before 100 users.
+
+Change providers when a single host outage is unacceptable, when CPU steal is
+chronic, or when support/SLA/region becomes a requirement. Specs alone are not
+a reason to migrate.
+
+## Closing note
 
 The hosting choice is reversible at every tier. The hard-to-reverse decisions
 are the audio mixer design and the public-bot obligations, so settle those
