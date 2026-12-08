@@ -95,7 +95,7 @@ docker compose build
 docker compose up -d
 docker compose logs -f --tail=200
 ./deploy.sh            # pull, recreate, wait for health, roll back on failure
-./backup.sh            # consistent SQLite snapshot into data/backups/
+./backup.sh            # consistent SQLite snapshot into ./backups/
 ```
 
 The compose file binds the health endpoint to `127.0.0.1:8080`, keeps SQLite in

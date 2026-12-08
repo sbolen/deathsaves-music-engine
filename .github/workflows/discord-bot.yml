@@ -4,13 +4,29 @@ on:
   push:
     branches: [main]
     paths:
-      - "discord-bot/**"
+      - "discord-bot/src/**"
+      - "discord-bot/test/**"
+      - "discord-bot/scripts/**"
+      - "discord-bot/Dockerfile"
+      - "discord-bot/docker-compose.yml"
+      - "discord-bot/package.json"
+      - "discord-bot/package-lock.json"
+      - "discord-bot/tsconfig.json"
+      - "discord-bot/tsconfig.test.json"
       - ".github/workflows/discord-bot.yml"
     tags:
       - "bot-v*"
   pull_request:
     paths:
-      - "discord-bot/**"
+      - "discord-bot/src/**"
+      - "discord-bot/test/**"
+      - "discord-bot/scripts/**"
+      - "discord-bot/Dockerfile"
+      - "discord-bot/docker-compose.yml"
+      - "discord-bot/package.json"
+      - "discord-bot/package-lock.json"
+      - "discord-bot/tsconfig.json"
+      - "discord-bot/tsconfig.test.json"
       - ".github/workflows/discord-bot.yml"
   workflow_dispatch:
 
