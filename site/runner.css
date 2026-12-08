@@ -141,6 +141,66 @@
   padding: 7px 12px;
 }
 
+/* ---------------------------------------------------------------- party nudge */
+
+.party-nudge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.party-nudge[hidden] { display: none; }
+
+.party-nudge-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.party-nudge-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.party-nudge-text {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--text);
+  font-size: var(--type-small);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.party-nudge-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-micro);
+  line-height: 1.4;
+}
+
+.party-nudge-keep {
+  margin-left: auto;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.party-nudge-keep:hover { color: var(--accent); }
+
 /* --------------------------------------------------------------- player form */
 
 .player-form {
@@ -361,6 +421,25 @@
   font-family: var(--serif);
   font-size: 1.16rem;
   line-height: 1.2;
+}
+
+.combatant-name-input.is-unnamed {
+  width: min(100%, 220px);
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.combatant-name-input.is-unnamed::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.combatant-name-input.is-unnamed:focus {
+  border-style: solid;
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--glow);
 }
 
 .combatant-tags {
@@ -858,6 +937,7 @@ button.combatant-link {
   .site-footer,
   .skip-link,
   .runner-hero-actions,
+  .party-nudge,
   .runner-side,
   .turn-buttons,
   .turn-tools,

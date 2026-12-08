@@ -149,6 +149,8 @@ credit. The toolkit and encounter builder both do; keep it that way.
       on the card and adjust max HP from More
 - [x] Party persistence separate from the encounter signature, including
       party-only sessions with no monster roster
+- [x] Encounter seats carried into the runner at the top, named inline, and
+      saved per campaign so a sync code restores the same party next session
 - [x] Initiative order with dexterity tiebreak, manual entry, and sort control
 - [x] HP, temporary HP, damage/heal controls, and Bloodied/Down states
 - [x] Condition pips with creature condition-immunity checks

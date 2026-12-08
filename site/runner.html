@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-09b">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-08a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="runner.css?v=2026-12-06d">
+  <link rel="stylesheet" href="runner.css?v=2026-12-12a">
 </head>
 <body>
   <!-- @include header section="toolkit" page="runner" -->
@@ -92,6 +92,14 @@
                 <span class="runner-count" id="combatant-count"></span>
                 <button class="button ghost runner-small" id="add-player" type="button" aria-expanded="false" aria-controls="player-form">Add player</button>
               </div>
+            </div>
+            <div class="party-nudge" id="party-nudge" hidden>
+              <div class="party-nudge-copy">
+                <p class="party-nudge-title" id="party-nudge-title">Name your party</p>
+                <p class="party-nudge-text" id="party-nudge-text">Type a name on each card, or keep the placeholders.</p>
+                <p class="party-nudge-meta" id="party-nudge-meta"></p>
+              </div>
+              <button class="party-nudge-keep" id="party-nudge-keep" type="button">Keep placeholders</button>
             </div>
             <form class="player-form" id="player-form" hidden>
               <div class="player-form-grid">
@@ -189,9 +197,10 @@
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-11a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
+  <script src="campaign-state.js?v=2026-12-12a" defer></script>
   <script src="saved-encounters.js?v=2026-12-11a" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
-  <script src="runner.js?v=2026-12-07a" defer></script>
+  <script src="runner.js?v=2026-12-12a" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>

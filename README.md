@@ -502,6 +502,10 @@ The **table runner** (`site/runner.html`) opens from the builder’s **Run this
 encounter** link with the same URL state, and also runs standalone for a
 party-only session:
 
+- open with the party seats carried from the encounter, players first, each
+  asking to be named (`Player 1`, `Player 2`, …); names and stats save to the
+  active campaign and follow its sync code, so the same party returns next
+  session;
 - add players inline with a name, max HP, and Dexterity modifier, then rename
   them on the card; the party persists across encounters;
 - initiative rolls (d20 + Dexterity) with Dexterity and name tiebreaks, plus

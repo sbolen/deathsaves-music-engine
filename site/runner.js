@@ -21,6 +21,8 @@
   const PARTY_KEY = "deathsaves-runner-party-v1";
   const STORE_LIMIT = 12;
   const PLAYER_HP_DEFAULT = 10;
+  const PARTY_LIMIT = 24;
+  const PLAYER_NAME_MAX = 48;
 
   const CONDITIONS = [
     "Blinded",
@@ -85,6 +87,9 @@
   let stingerByKey = new Map();
   let sceneByKey = new Map();
   let activeStingers = new Set();
+  let activeCampaign = null;
+  let campaignSyncTimer = null;
+  let campaignPushInflight = false;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -253,7 +258,18 @@
     return `player#${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function normalizePlayer(raw) {
+  function playerPlaceholder(index) {
+    return `Player ${index + 1}`;
+  }
+
+  function normalisePlayerName(value) {
+    return String(value || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, PLAYER_NAME_MAX);
+  }
+
+  function normalizePlayer(raw, index = 0) {
     if (!raw || typeof raw !== "object") return null;
     const maxHp = clamp(
       Math.round(Number(raw.maxHp)) || PLAYER_HP_DEFAULT,
@@ -266,16 +282,15 @@
       raw.initiative === null || raw.initiative === undefined
         ? null
         : Number(raw.initiative);
-    const name =
-      String(raw.name || raw.label || "")
-        .trim()
-        .slice(0, 48) || "Player";
+    /* An empty name is a seat at the table, not a player called "Player 4".
+       The placeholder is derived from position so it stays true after edits. */
+    const name = normalisePlayerName(raw.name);
     return {
       id: String(raw.id || makePlayerId()),
       kind: "player",
       key: null,
       name,
-      label: name,
+      label: name || playerPlaceholder(index),
       dex: clamp(Math.round(Number(raw.dex)) || 0, -10, 20),
       initiative: Number.isFinite(initiativeValue) ? initiativeValue : null,
       hp,
@@ -292,16 +307,67 @@
     };
   }
 
-  function loadParty() {
+  function renumberPlaceholders() {
+    state.players.forEach((player, index) => {
+      if (!player.name) player.label = playerPlaceholder(index);
+    });
+  }
+
+  function readLocalParty() {
     try {
       const raw = localStorage.getItem(PARTY_KEY);
-      const saved = raw ? JSON.parse(raw) : [];
-      state.players = (Array.isArray(saved) ? saved : [])
-        .map(normalizePlayer)
-        .filter(Boolean);
+      if (raw === null) return null;
+      const saved = JSON.parse(raw);
+      return Array.isArray(saved) ? saved : [];
     } catch (_) {
+      return null;
+    }
+  }
+
+  function campaignParty() {
+    return activeCampaign && Array.isArray(activeCampaign.party)
+      ? activeCampaign.party
+      : [];
+  }
+
+  function loadParty() {
+    activeCampaign = window.CampaignState ? window.CampaignState.read() : null;
+
+    const fromCampaign = campaignParty();
+    const local = readLocalParty();
+    let source = null;
+
+    if (fromCampaign.length) {
+      state.players = fromCampaign
+        .map((player, index) => normalizePlayer(player, index))
+        .filter(Boolean);
+      source = "campaign";
+    } else if (local !== null) {
+      state.players = local
+        .map((player, index) => normalizePlayer(player, index))
+        .filter(Boolean);
+      source = "local";
+    } else {
       state.players = [];
     }
+
+    state.players = state.players.slice(0, PARTY_LIMIT);
+    /* An encounter built for four brings four seats. A stored party keeps its
+       people and grows only when the encounter is larger. An intentionally
+       empty local party stays empty. */
+    const target =
+      source === null
+        ? clamp(state.party, 1, 10)
+        : state.players.length
+          ? Math.max(state.party, state.players.length)
+          : 0;
+    for (let index = state.players.length; index < target; index += 1) {
+      state.players.push(normalizePlayer({ name: "" }, index));
+    }
+    renumberPlaceholders();
+    /* Seats are shown immediately but only written to the campaign once the
+       table names, adds, or removes someone. Opening the runner should never
+       overwrite a party another device has already saved. */
   }
 
   function writeParty() {
@@ -311,7 +377,7 @@
         JSON.stringify(
           state.players.map((player) => ({
             id: player.id,
-            name: player.label,
+            name: player.name,
             maxHp: player.maxHp,
             hp: player.hp,
             tempHp: player.tempHp,
@@ -323,6 +389,66 @@
       );
     } catch (_) {
       /* localStorage can be disabled */
+    }
+  }
+
+  /* Names and stats live on the campaign so a sync code carries them to the
+     next device and the next session. HP and conditions stay per encounter. */
+  function partyRoster() {
+    return state.players.map((player) => ({
+      id: player.id,
+      name: player.name,
+      maxHp: player.maxHp,
+      dex: player.dex,
+    }));
+  }
+
+  function syncPartyToCampaign() {
+    const api = window.CampaignState;
+    if (!api || !activeCampaign) return;
+    const next = partyRoster();
+    if (JSON.stringify(campaignParty()) === JSON.stringify(next)) return;
+    activeCampaign = api.updateParty(activeCampaign.id, next);
+    scheduleCampaignSync();
+  }
+
+  function scheduleCampaignSync() {
+    if (!window.SyncCode || typeof window.SyncCode.read !== "function") return;
+    if (!window.SyncCode.read()) return;
+    window.clearTimeout(campaignSyncTimer);
+    campaignSyncTimer = window.setTimeout(pushCampaign, 1400);
+  }
+
+  async function pushCampaign() {
+    if (campaignPushInflight) return;
+    if (!window.SyncCode || !window.SyncCode.read() || !window.CampaignState) return;
+    const store = window.CampaignState.readStore();
+    if (!store) return;
+    campaignPushInflight = true;
+    try {
+      /* Merge the cloud copy first so this device's party edit cannot drop a
+         campaign another device added. The local campaign is freshly stamped,
+         so the merge keeps the party that was just typed. */
+      try {
+        const { data } = await window.SyncCode.pull();
+        window.CampaignState.importStore(data, { merge: true });
+      } catch (_) {
+        /* No cloud row yet, or offline: the local store can still be pushed. */
+      }
+      const merged = window.CampaignState.readStore() || store;
+      await window.SyncCode.push(merged);
+    } catch (error) {
+      if (!error || error.code !== "conflict") return;
+      try {
+        const { data } = await window.SyncCode.pull();
+        window.CampaignState.importStore(data, { merge: true });
+        const merged = window.CampaignState.readStore();
+        if (merged) await window.SyncCode.push(merged);
+      } catch (_) {
+        /* The next roster edit tries again. */
+      }
+    } finally {
+      campaignPushInflight = false;
     }
   }
 
@@ -388,7 +514,9 @@
     state.round = Math.max(1, Number(saved.round) || 1);
     state.started =
       Boolean(saved.started) || state.combatants.some((combatant) => combatant.initiative !== null);
-    state.combatants.sort(compareInitiative);
+    /* Before the first roll, the party stays at the top in seat order. Once
+       initiative is live, the saved order is whatever the dice said. */
+    if (state.started) state.combatants.sort(compareInitiative);
     const savedIndex = saved.currentId
       ? activeCombatants().findIndex((combatant) => combatant.id === saved.currentId)
       : -1;
@@ -450,18 +578,14 @@
   }
 
   function makePlayer({ name, maxHp, dex }) {
-    const label =
-      String(name || "")
-        .trim()
-        .replace(/\s+/g, " ")
-        .slice(0, 48) || "Player";
+    const label = normalisePlayerName(name);
     const hp = clamp(Math.round(Number(maxHp)) || PLAYER_HP_DEFAULT, 1, 9999);
     return {
       id: makePlayerId(),
       kind: "player",
       key: null,
       name: label,
-      label,
+      label: label || playerPlaceholder(state.players.length),
       dex: clamp(Math.round(Number(dex)) || 0, -10, 20),
       initiative: null,
       hp,
@@ -521,11 +645,48 @@
   function renderAll() {
     renderSummary();
     renderTurn();
+    renderPartyNudge();
     renderCombatants();
     renderReminders();
     renderStingers();
     renderAudio();
     updateEditLink();
+  }
+
+  function renderPartyNudge() {
+    const nudge = $("#party-nudge");
+    if (!nudge) return;
+    const unnamed = state.players.filter((player) => !player.name).length;
+    nudge.hidden = unnamed === 0;
+    if (!unnamed) return;
+
+    const title = $("#party-nudge-title");
+    const copy = $("#party-nudge-text");
+    const meta = $("#party-nudge-meta");
+    const count = state.players.length;
+
+    if (title) {
+      title.textContent =
+        unnamed === count
+          ? "Name your party"
+          : `${unnamed} player${unnamed === 1 ? "" : "s"} left to name`;
+    }
+    if (copy) {
+      copy.textContent =
+        unnamed === count
+          ? `${count} seat${count === 1 ? "" : "s"} came over from the encounter. Name each card, or keep the placeholders.`
+          : "Name each remaining card, or keep the placeholders.";
+    }
+    if (meta) {
+      if (activeCampaign && window.SyncCode && window.SyncCode.read()) {
+        meta.textContent = `Names save to “${activeCampaign.name}” and follow its sync code.`;
+      } else if (activeCampaign) {
+        meta.textContent = `Names save to “${activeCampaign.name}” on this device.`;
+      } else {
+        meta.textContent =
+          "Names stay in this browser. Start a campaign to carry them between devices.";
+      }
+    }
   }
 
   function renderSummary() {
@@ -537,7 +698,7 @@
     if (monsters) monsters.textContent = active ? String(active) : "—";
     if (party) {
       party.textContent = state.players.length
-        ? `${state.players.length} of ${Math.max(state.party, state.players.length)} tracked`
+        ? `${state.players.length} tracked · L${state.level}`
         : `${state.party} · L${state.level}`;
     }
     if (rules) rules.textContent = `${state.rules} rules`;
@@ -613,6 +774,7 @@
 
   function controlSelector(node) {
     if (node.matches("[data-init]")) return "[data-init]";
+    if (node.matches("[data-name]")) return "[data-name]";
     if (node.matches("[data-rename]")) return "[data-rename]";
     if (node.matches("[data-remove]")) return "[data-remove]";
     if (node.matches("[data-custom]")) return `[data-custom="${node.dataset.custom}"]`;
@@ -774,7 +936,20 @@
 
     const body = el("div", "combatant-body");
     const top = el("div", "combatant-top");
-    top.append(el("h3", "combatant-name", combatant.label));
+    if (isPlayer && !combatant.name) {
+      const nameInput = el("input", "combatant-name-input is-unnamed");
+      nameInput.type = "text";
+      nameInput.maxLength = PLAYER_NAME_MAX;
+      nameInput.value = "";
+      nameInput.placeholder = combatant.label;
+      nameInput.dataset.name = combatant.id;
+      nameInput.setAttribute("aria-label", `Name for ${combatant.label}`);
+      nameInput.autocomplete = "off";
+      nameInput.spellcheck = false;
+      top.append(nameInput);
+    } else {
+      top.append(el("h3", "combatant-name", combatant.label));
+    }
 
     const tags = el("div", "combatant-tags");
     tags.dataset.tags = combatant.id;
@@ -783,11 +958,13 @@
 
     const links = el("div", "combatant-links");
     if (isPlayer) {
-      const rename = el("button", "combatant-link combatant-rename", "Rename");
-      rename.type = "button";
-      rename.dataset.rename = combatant.id;
-      rename.setAttribute("aria-label", `Rename ${combatant.label}`);
-      links.append(rename);
+      if (combatant.name) {
+        const rename = el("button", "combatant-link combatant-rename", "Rename");
+        rename.type = "button";
+        rename.dataset.rename = combatant.id;
+        rename.setAttribute("aria-label", `Rename ${combatant.label}`);
+        links.append(rename);
+      }
     } else {
       const statblock = el("a", "combatant-link", "Statblock");
       statblock.href = `toolkit.html#/creature/${encodeURIComponent(combatant.key)}`;
@@ -1465,9 +1642,8 @@
     const hpInput = $("#player-hp");
     const dexInput = $("#player-dex");
     if (!nameInput || !hpInput || !dexInput) return;
-    const fallback = `Player ${state.players.length + 1}`;
     addPlayer({
-      name: nameInput.value.trim() || fallback,
+      name: nameInput.value,
       maxHp: clamp(
         Math.round(Number(hpInput.value)) || PLAYER_HP_DEFAULT,
         1,
@@ -1485,24 +1661,70 @@
   function addPlayer(details) {
     const hadActive = activeCombatants().length > 0;
     const player = makePlayer(details);
-    // New players enter inline at the top of the initiative list.
-    state.players.unshift(player);
-    state.combatants.unshift(player);
+    /* The party stays together at the top of the list. Appending keeps the
+       placeholder numbers stable for the seats that were already there. */
+    state.players.push(player);
+    let insertAt = 0;
+    state.combatants.forEach((combatant, index) => {
+      if (combatant.kind === "player") insertAt = index + 1;
+    });
+    state.combatants.splice(insertAt, 0, player);
     if (!hadActive) {
       state.started = false;
       state.round = 1;
       state.turn = 0;
     }
     persist();
+    syncPartyToCampaign();
     renderAll();
     announce(`${player.label} added to the party.`);
     const card = $$(".combatant").find((entry) => entry.dataset.id === player.id);
+    const nameInput = card && card.querySelector("[data-name]");
+    if (nameInput) {
+      nameInput.focus({ preventScroll: false });
+      return;
+    }
     if (card) {
       card.scrollIntoView({
         behavior: reducedMotion() ? "auto" : "smooth",
         block: "nearest",
       });
     }
+  }
+
+  function commitPlayerName(id, value, { focusNext = false } = {}) {
+    const player = state.players.find((entry) => entry.id === id);
+    if (!player) return false;
+    const next = normalisePlayerName(value);
+    if (next === player.name) return false;
+    player.name = next;
+    player.label = next || playerPlaceholder(state.players.indexOf(player));
+    renumberPlaceholders();
+    persist();
+    syncPartyToCampaign();
+    renderAll();
+    announce(next ? `${next} named.` : `${player.label} still needs a name.`);
+    if (focusNext) {
+      const nextInput = $("#combatants [data-name]");
+      if (nextInput) nextInput.focus({ preventScroll: true });
+    }
+    return true;
+  }
+
+  function keepPlaceholders() {
+    let changed = false;
+    state.players.forEach((player, index) => {
+      if (!player.name) {
+        player.name = playerPlaceholder(index);
+        player.label = player.name;
+        changed = true;
+      }
+    });
+    if (!changed) return;
+    persist();
+    syncPartyToCampaign();
+    renderAll();
+    announce("Placeholder names kept.");
   }
 
   function startRename(id) {
@@ -1532,6 +1754,7 @@
         combatant.label = next;
         combatant.name = next;
         persist();
+        syncPartyToCampaign();
       }
       const restored = el("h3", "combatant-name", combatant.label);
       input.replaceWith(restored);
@@ -1548,6 +1771,7 @@
         init.setAttribute("aria-label", `Initiative for ${combatant.label}`);
       }
       updateCombatant(combatant.id);
+      renderPartyNudge();
       const current = currentCombatant();
       if (current && current.id === combatant.id) renderTurn();
       if (refocus) {
@@ -1574,6 +1798,7 @@
     combatant.maxHp = next;
     if (combatant.hp > next) combatant.hp = next;
     persist();
+    syncPartyToCampaign();
     renderCombatants();
     renderTurn();
   }
@@ -1589,6 +1814,7 @@
       const currentId = currentCombatant() ? currentCombatant().id : null;
       state.players = state.players.filter((player) => player.id !== id);
       state.combatants = state.combatants.filter((entry) => entry.id !== id);
+      renumberPlaceholders();
       const active = activeCombatants();
       const activeIndex = active.findIndex((entry) => entry.id === currentId);
       state.turn =
@@ -1596,6 +1822,7 @@
           ? activeIndex
           : clamp(state.turn, 0, Math.max(0, active.length - 1));
       persist();
+      syncPartyToCampaign();
       renderAll();
       focusNeighbour(neighbourId);
       announce(`${combatant.label} removed.`);
@@ -1763,6 +1990,11 @@
     const cancelPlayer = $("#cancel-player");
     if (cancelPlayer) cancelPlayer.addEventListener("click", closePlayerForm);
 
+    const keepPlaceholderNames = $("#party-nudge-keep");
+    if (keepPlaceholderNames) {
+      keepPlaceholderNames.addEventListener("click", keepPlaceholders);
+    }
+
     const combatants = $("#combatants");
     if (combatants) {
       combatants.addEventListener("click", (event) => {
@@ -1833,7 +2065,27 @@
         if (remove) removeCombatant(remove.dataset.remove);
       });
 
+      combatants.addEventListener("keydown", (event) => {
+        const input = event.target.closest("[data-name]");
+        if (!input) return;
+        if (event.key === "Enter") {
+          event.preventDefault();
+          input.dataset.committed = "true";
+          commitPlayerName(input.dataset.name, input.value, { focusNext: true });
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          input.value = "";
+          input.blur();
+        }
+      });
+
       combatants.addEventListener("change", (event) => {
+        const nameInput = event.target.closest("[data-name]");
+        if (nameInput) {
+          if (nameInput.dataset.committed === "true") return;
+          commitPlayerName(nameInput.dataset.name, nameInput.value);
+          return;
+        }
         const input = event.target.closest("[data-init]");
         if (!input) return;
         const combatant = state.combatants.find((entry) => entry.id === input.dataset.init);

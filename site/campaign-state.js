@@ -14,6 +14,7 @@
  *   campaign = {
  *     version: 1,
  *     id, name,
+ *     party: [{ id, name, maxHp, dex }],
  *     sessions: [{ id, title, scene, sceneTitle, encounter, notes, status, updatedAt }],
  *     activeSessionId,
  *     createdAt, updatedAt
@@ -34,6 +35,8 @@
   const VERSION = 2;
   const CAMPAIGN_VERSION = 1;
   const STATUSES = ["planned", "next", "played"];
+  const PARTY_LIMIT = 24;
+  const PLAYER_NAME_MAX = 48;
 
   const listeners = new Set();
 
@@ -49,6 +52,32 @@
 
   function text(value, max = 200) {
     return String(value == null ? "" : value).trim().slice(0, max);
+  }
+
+  /* The table party belongs to the campaign, not one session: the same people
+     sit down for the next session, and the runner should know their names. */
+  function normalisePlayer(raw, index) {
+    if (!raw || typeof raw !== "object") return null;
+    const maxHp = Number(raw.maxHp);
+    const dex = Number(raw.dex);
+    return {
+      id: typeof raw.id === "string" && raw.id ? raw.id : `p-${index}-${id()}`,
+      name: text(raw.name, PLAYER_NAME_MAX),
+      maxHp: Number.isFinite(maxHp) ? Math.min(9999, Math.max(1, Math.round(maxHp))) : 10,
+      dex: Number.isFinite(dex) ? Math.min(20, Math.max(-10, Math.round(dex))) : 0,
+    };
+  }
+
+  function normaliseParty(raw) {
+    const seen = new Set();
+    return (Array.isArray(raw) ? raw : [])
+      .map(normalisePlayer)
+      .filter((player) => {
+        if (!player || seen.has(player.id)) return false;
+        seen.add(player.id);
+        return true;
+      })
+      .slice(0, PARTY_LIMIT);
   }
 
   function normaliseSession(raw, index) {
@@ -78,6 +107,7 @@
       version: CAMPAIGN_VERSION,
       id: text(raw.id, 64) || id(),
       name: text(raw.name, 120) || "Untitled campaign",
+      party: normaliseParty(raw.party),
       sessions,
       activeSessionId: active,
       createdAt: Number(raw.createdAt) || Date.now(),
@@ -213,6 +243,27 @@
       ),
     });
     return next ? next.campaigns.find((c) => c.id === campaignId) : null;
+  }
+
+  function updateParty(campaignId, party) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const next = persist({
+      ...store,
+      campaigns: store.campaigns.map((c) =>
+        c.id === campaignId
+          ? normaliseCampaign({ ...c, party: normaliseParty(party), updatedAt: Date.now() })
+          : c
+      ),
+    });
+    return next ? find(next, campaignId) : null;
+  }
+
+  function setActiveParty(party) {
+    const store = readStore();
+    if (!store || !store.activeCampaignId) return null;
+    return updateParty(store.activeCampaignId, party);
   }
 
   function removeCampaign(campaignId) {
@@ -393,6 +444,9 @@
     createCampaign,
     selectCampaign,
     renameCampaign,
+    updateParty,
+    setActiveParty,
+    normaliseParty,
     removeCampaign,
     addSession,
     updateSession,
