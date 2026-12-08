@@ -1409,5 +1409,9 @@ serve at `/bot/privacy.html` and `/bot/terms.html` (the clean `/bot/privacy`
 form is the Pages pretty-URL redirect). The legal pages use no new scripts or
 styles beyond the shared stack.
 
-**Shipped.** Committed and pushed; the Pages run that carries this entry
-publishes both pages. The verification checklist now lists the two live URLs.
+**Shipped.** `0d5c9c6`; Pages run `48082533143` succeeded in 7m36s (the engine
+tests ran because the browser flow changed; audio and toolkit caches hit).
+Live probes: `/bot/privacy` and `/bot/terms` return 200 with the expected titles
+and the 8 December date; the footer links render on `/` and `/blog/`. The
+verification checklist lists the two live URLs and the GitHub issues contact
+until the support server opens.
