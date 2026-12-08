@@ -16,7 +16,10 @@ jobs:
   deploy:
     name: Build and deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The full audio render grows with the scene library. The 76-scene build
+    # needs roughly 40 minutes on a hosted runner; 60 leaves headroom without
+    # letting a hung job run indefinitely.
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
