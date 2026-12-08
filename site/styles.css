@@ -1290,7 +1290,13 @@ h1 em {
   background: var(--highlight);
   border: 2px solid var(--thumb-ring);
 }
-.slider:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 35%, transparent); }
+/* Range inputs opt out of the base outline so the track keeps its shape; put
+   the shared ring back on the whole 28px hit box when focused, so the cue
+   clears 3:1 instead of relying on a faint halo. */
+.slider:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
 
 .stinger.firing { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .stinger:hover .catalog-meta { color: var(--accent); }

@@ -1,12 +1,11 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-08
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** the campaign library and sync-code deletion (see the
-  2026-12-10 entry); before it, the mini-player EQ and page navigation
-  (2026-12-08).
+- **Latest feature commit:** friendly scene and stinger labels in autocomplete;
+  before it, the Moods scene family and the saved-encounter party seats.
 - **State:** 8 pages; 76 scenes, 49 stingers, 37 tests; a campaign library with
   encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
   smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
@@ -1241,3 +1240,41 @@ plays with a live meter, and there are no console errors. WebKit smoke: 41/41.
 
 **Shipped.** Committed to `main`; the Pages push that carries this entry deploys
 the category and the ten mixes.
+
+## 2026-12-08 — Audit pass, 20/20
+
+**Why this slice.** The 6 December audit scored the site 17/20 with two open P2
+findings. A re-audit after the Moods and party-seat work moved the score to
+18/20, then to 20/20 once the two defects were fixed. This entry ships those
+fixes and brings the Colophon in line with the measured result.
+
+**Fixes.**
+
+- `site/landing.css` — the home ledger's "next" card tints its own surface with
+  `--accent`, dropping raw `--highlight` / `--accent` labels to 4.27–4.30:1 in
+  light mode. Each label now mixes 85% toward `--text` in light mode only.
+  Rendered-computed contrast: title 5.01–5.29:1, state 5.03–6.41:1 across all
+  ten light palettes; dark mode unchanged at 11.76:1 / 7.37:1.
+- `site/encounter.css` — `.enc-panel` set a min-content floor that made the
+  builder 323 px at a 320 px viewport. `min-width: 0` lets it shrink; all eight
+  pages now report `scrollWidth === clientWidth` at 320, 390, 768, and 1440.
+- `site/styles.css` — range inputs dropped the base outline and relied on a
+  ~35%-alpha halo near 1.7:1. They now take the shared 2 px `--highlight`
+  outline at 2 px offset. Pixel sampling on the outline against the panel:
+  5.09–5.38:1 light, 8.02–13.33:1 dark across all ten palettes.
+- `site/colophon.html` — audit section moved from 17/20 to 20/20, eight core
+  pages, both P2s closed, and the slider focus ring documented.
+- `discord-bot/DESIGN.md` / `HOSTING.md` — stale 66-scene counts moved to 76
+  (the bot README and the site were already at 76).
+
+**Verified.** Audit reports in `.impeccable/audit/`: three passes on 8 December
+(18/20 → 20/20 → 20/20), the last in WebKit and Firefox at 320/390/768/1440,
+with Lighthouse 100 for accessibility, best practices, and SEO on all eight
+pages. `make html` rebuilt eight pages; `.venv/bin/python -m unittest discover
+-v` passed 37 tests; `make test-api` passed 14; `make smoke` passed 82/82 across
+WebKit and Firefox.
+
+**Open.** One P3 remains: the landing page keeps five kicker/eyebrow labels and
+four numbered section labels. The audit calls it committed editorial scaffolding
+rather than a defect; an optional `/impeccable distill` pass would trim the
+redundant ones. iOS Safari and Chromium remain outside the automated suite.

@@ -566,6 +566,13 @@
   color: var(--text);
 }
 .ledger-session.is-next .ledger-title { color: var(--highlight); }
+/* The "next" card tints its own surface with the accent, which drops the raw
+   highlight/accent to 4.27–4.30:1 in light mode. Pulling each label toward
+   body text restores 4.5:1+ while keeping the palette hue. Dark mode already
+   clears it, so this only applies in light mode. */
+:root[data-mode="light"] .ledger-session.is-next .ledger-title {
+  color: color-mix(in srgb, var(--highlight) 85%, var(--text));
+}
 .ledger-scene {
   margin-top: 6px;
   padding-top: 8px;
@@ -580,6 +587,9 @@
   text-transform: uppercase;
 }
 .ledger-session.is-next .ledger-state { color: var(--accent); }
+:root[data-mode="light"] .ledger-session.is-next .ledger-state {
+  color: color-mix(in srgb, var(--accent) 85%, var(--text));
+}
 
 .resume {
   display: grid;

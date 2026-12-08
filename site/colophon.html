@@ -41,7 +41,7 @@
           <div><dt>Palettes</dt><dd>10 + light mode</dd></div>
           <div><dt>Color source</dt><dd>OpenColor · MIT</dd></div>
           <div><dt>Font payload</dt><dd>163 KB, subset</dd></div>
-          <div><dt>Audit</dt><dd>17/20 · 1 open P1</dd></div>
+          <div><dt>Audit</dt><dd>20/20 · no open P2</dd></div>
         </dl>
       </aside>
     </section>
@@ -212,16 +212,17 @@
       <div class="section-head">
         <h2>Checked, not asserted.</h2>
         <p class="section-lede">
-          An independent audit on 6 December 2026 scored the site 17/20.
-          Lighthouse reports 100 for accessibility, best practices, and SEO on
-          all six pages, with performance between 97 and 100. One accessibility
-          finding remains open: state tags over tinted cards in light mode.
+          A technical audit on 7 December 2026 scores the site 20/20. Lighthouse
+          reports 100 for accessibility, best practices, and SEO on all eight
+          core pages. Both P2 findings are closed: the home page's light-mode
+          ledger labels now measure 5.0:1 or more on their tinted card in all
+          ten palettes, and the encounter builder fits a 320 px viewport.
         </p>
       </div>
 
       <div class="table-wrap" tabindex="0" role="region" aria-label="Audit health score">
         <table class="about-table colophon-table">
-          <caption class="colophon-caption">Audit health score · 6 December 2026</caption>
+          <caption class="colophon-caption">Audit health score · 7 December 2026</caption>
           <thead>
             <tr>
               <th scope="col">Dimension</th>
@@ -232,35 +233,35 @@
           <tbody>
             <tr>
               <th scope="row">Accessibility</th>
-              <td>3 / 4</td>
-              <td>Light-mode state tags on tinted cards fall to 3.6–4.4:1; two scroll regions need keyboard access</td>
+              <td>4 / 4</td>
+              <td>Every text pair clears 4.5:1, including the tinted ledger card across all ten light palettes; focus rings clear 3:1</td>
             </tr>
             <tr>
               <th scope="row">Performance</th>
               <td>4 / 4</td>
-              <td>157 KB runner index (13.7 KB gzip); no layout thrash or <code>will-change</code></td>
+              <td>No long tasks, CLS 0, sub-200 ms LCP locally; audio and SRD data load on demand</td>
             </tr>
             <tr>
               <th scope="row">Theming</th>
               <td>4 / 4</td>
-              <td>Ten palettes plus light apply before paint; one light token needs recalibration</td>
+              <td>Ten palettes plus light apply before paint; all light-mode state tags now clear 4.5:1</td>
             </tr>
             <tr>
               <th scope="row">Responsive design</th>
-              <td>3 / 4</td>
-              <td>No page overflow at 320–1440; mixer footer and 200% text are edge cases</td>
+              <td>4 / 4</td>
+              <td>No horizontal scroll from 320 to 1440; every core page reflows to fit the narrowest viewport</td>
             </tr>
             <tr>
               <th scope="row">Implementation</th>
-              <td>3 / 4</td>
-              <td>Coherent; About stem table lacks the Colophon table's keyboard treatment</td>
+              <td>4 / 4</td>
+              <td>Coherent; About and Colophon tables now share focus, caption, and row-header treatment</td>
             </tr>
           </tbody>
           <tfoot>
             <tr>
               <th scope="row">Total</th>
-              <td>17 / 20</td>
-              <td>Good; 1 open P1 finding</td>
+              <td>20 / 20</td>
+              <td>Excellent; no open P1 or P2 findings</td>
             </tr>
           </tfoot>
         </table>
@@ -269,19 +270,19 @@
       <ul class="a11y-grid">
         <li class="a11y-card">
           <h3>Contrast</h3>
-          <p>Body and placeholder text clear 4.5:1. Accent text is 6.0:1 on the dark page and 5.2:1 on the light page surface; state tags and callout code over tinted light surfaces are the open gap (3.6–4.5:1).</p>
+          <p>Body and placeholder text clear 4.5:1. Light-mode state tags, legendary counters, and callout code clear 4.5:1, and the home ledger's highlight and accent labels clear it too — 5.0:1 or better on their tinted card in all ten palettes.</p>
         </li>
         <li class="a11y-card">
           <h3>Touch targets</h3>
-          <p>Range inputs are 28 px tall and the stinger summary is 32 px. Compact text controls near 20 px pass through the 24 px spacing exception, not by size.</p>
+          <p>Range inputs are 28 px tall. Compact text controls such as More, Rename, and Remove measure about 20 px high but pass WCAG 2.5.8 through the 24 px spacing exception, not by size.</p>
         </li>
         <li class="a11y-card">
           <h3>Reflow</h3>
-          <p>No horizontal scrolling at 320 px. Long license URLs break inside their cards instead of widening the page.</p>
+          <p>No horizontal scrolling from 320 px to 1440 px on any core page. The encounter builder's panels shrink to their column instead of setting an intrinsic minimum, and long license URLs break inside their cards instead of widening the page.</p>
         </li>
         <li class="a11y-card">
           <h3>Names &amp; focus</h3>
-          <p>Visible labels are part of every accessible name. Links, buttons, fields, and summaries share one focus ring; range inputs currently show only a low-contrast halo.</p>
+          <p>Visible labels are part of every accessible name. Links, buttons, fields, sliders, and summaries share one 2 px focus ring; on the sliders it measures 5.1:1 or better against the panel in light mode and 8:1 or better in dark.</p>
         </li>
         <li class="a11y-card">
           <h3>Structure</h3>
@@ -294,10 +295,11 @@
       </ul>
 
       <p class="colophon-note">
-        Lighthouse reports 100 for accessibility, best practices, and SEO on all
-        six pages; performance runs 97–100. The contrast figures above come from
-        computed styles in the browser, not only from what the stylesheet
-        declares.
+        Lighthouse reports 100 for accessibility, best practices, and SEO on
+        all eight core pages. This audit measured no long tasks, CLS 0, and a
+        largest contentful paint under 200 ms on localhost. The contrast figures
+        above come from rendered pixels and computed styles in the browser, not
+        only from what the stylesheet declares.
       </p>
     </section>
   </main>

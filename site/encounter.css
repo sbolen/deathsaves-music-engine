@@ -69,6 +69,9 @@
 }
 
 .enc-panel {
+  /* Panels sit in a grid column; without this, long labels set a min-content
+     floor and push the builder 3px wider than a 320px viewport. */
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
