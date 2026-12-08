@@ -44,6 +44,24 @@ export function sceneCategoryLabel(category?: string): string {
   );
 }
 
+export const STINGER_CATEGORIES = [
+  { key: 'table', label: 'Table' },
+  { key: 'checks', label: 'Checks' },
+  { key: 'combat', label: 'Combat' },
+  { key: 'exploration', label: 'Exploration' },
+  { key: 'magic', label: 'Magic' },
+  { key: 'recovery', label: 'Recovery' },
+  { key: 'social', label: 'Social' },
+  { key: 'villain', label: 'Villain' },
+] as const;
+
+export function stingerCategoryLabel(category?: string): string {
+  return (
+    STINGER_CATEGORIES.find((entry) => entry.key === category)?.label ??
+    titleize(category ?? 'other')
+  );
+}
+
 let scenes: Scene[] = [];
 let stingers: Stinger[] = [];
 

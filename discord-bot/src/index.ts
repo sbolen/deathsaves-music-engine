@@ -16,12 +16,14 @@ import {
   autocompleteScenes,
   autocompleteStingers,
   SCENE_CATEGORIES,
+  STINGER_CATEGORIES,
   getScene,
   loadCatalog,
   resolveScene,
   resolveStinger,
   sceneCategoryLabel,
   sceneLabel,
+  stingerCategoryLabel,
   stingerLabel,
 } from './catalog.js';
 import { config } from './config.js';
@@ -80,6 +82,15 @@ const commands = [
         .setName('name')
         .setDescription('Start typing to search all stingers (25 shown at a time)')
         .setRequired(true)
+        .setAutocomplete(true),
+    ),
+  new SlashCommandBuilder()
+    .setName('stingers')
+    .setDescription('List every stinger, grouped by category')
+    .addStringOption((option) =>
+      option
+        .setName('category')
+        .setDescription('Filter by category')
         .setAutocomplete(true),
     ),
   new SlashCommandBuilder()
@@ -290,6 +301,65 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     return;
   }
 
+  if (interaction.commandName === 'stingers') {
+    const requested = interaction.options.getString('category');
+    const category = requested
+      ? (STINGER_CATEGORIES.find(
+          (entry) =>
+            entry.key === requested || entry.label.toLowerCase() === requested.toLowerCase(),
+        )?.key ?? requested)
+      : undefined;
+
+    const list = category
+      ? allStingers().filter((stinger) => stinger.category === category)
+      : allStingers();
+    if (list.length === 0) {
+      await interaction.reply({
+        content: 'No stingers in that category.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
+    const embed = new EmbedBuilder()
+      .setTitle(
+        category
+          ? `${stingerCategoryLabel(category)} — ${list.length} stingers`
+          : `Stingers — ${list.length}`,
+      )
+      .setDescription(
+        'Discord shows 25 suggestions at a time in `/stinger`. Start typing to filter, or browse the full list below. Pick a name from `/stinger` to fire it.',
+      )
+      .setFooter({ text: 'deathsaves.rip' });
+
+    const groups = category
+      ? [{ key: category, label: stingerCategoryLabel(category) }]
+      : [...STINGER_CATEGORIES];
+    const known = new Set<string>(STINGER_CATEGORIES.map((entry) => entry.key));
+
+    for (const group of groups) {
+      const items = list.filter((stinger) => (stinger.category ?? '') === group.key);
+      if (items.length === 0) continue;
+      const value = items.map((stinger) => stingerLabel(stinger)).join(', ');
+      embed.addFields({
+        name: `${group.label} (${items.length})`,
+        value: value.length > 1024 ? `${value.slice(0, 1023)}…` : value,
+      });
+    }
+
+    const other = list.filter((stinger) => !known.has(stinger.category ?? ''));
+    if (other.length > 0) {
+      const value = other.map((stinger) => stingerLabel(stinger)).join(', ');
+      embed.addFields({
+        name: `Other (${other.length})`,
+        value: value.length > 1024 ? `${value.slice(0, 1023)}…` : value,
+      });
+    }
+
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+    return;
+  }
+
   if (interaction.commandName === 'volume') {
     const percent = interaction.options.getInteger('value', true);
     const volume = percent / 100;
@@ -340,6 +410,7 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
         '`/scene <name>` — join your voice channel and crossfade to a scene',
         '`/scenes` — list every scene by category',
         '`/stinger <name>` — fire a one-shot over the bed',
+        '`/stingers` — list every stinger by category',
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
         '`/stop` — stop and leave the channel',
@@ -448,6 +519,16 @@ async function main(): Promise<void> {
           if (interaction.commandName === 'scenes') {
             const needle = query.trim().toLowerCase();
             const choices = SCENE_CATEGORIES.filter(
+              (category) =>
+                category.key.includes(needle) || category.label.toLowerCase().includes(needle),
+            ).map((category) => ({ name: category.label, value: category.key }));
+            await interaction.respond(choices);
+            return;
+          }
+
+          if (interaction.commandName === 'stingers') {
+            const needle = query.trim().toLowerCase();
+            const choices = STINGER_CATEGORIES.filter(
               (category) =>
                 category.key.includes(needle) || category.label.toLowerCase().includes(needle),
             ).map((category) => ({ name: category.label, value: category.key }));
