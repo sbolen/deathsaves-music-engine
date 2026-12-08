@@ -86,23 +86,23 @@ with a filter chip for each section.
 
 | Scene | Root / scale | Tilt | Rhythm | Character |
 |---|---|---|---|---|
-| `dungeon` | D2 Phrygian | 2.0 kHz, 4th order | slow heartbeat | Cold stone, distant bells. Built to sit under a DM's voice. |
+| `dungeon` | D2 Phrygian | 2.0 kHz, 4th order | catacomb: heartbeat + water + chain + stone | Cold stone with a slow heartbeat: bowed metal, low brass, reed, flute, and bone bells. Built to sit under a DM's voice. |
 | `tavern` | G2 Mixolydian | 2.2 kHz, 4th order | foot stomp + wood click | Warm room, low fire, the odd plucked string. |
 | `night_travel` | E2 Dorian | 1.8 kHz, 4th order | walking hoof | Wide wind, a chime far off the path. |
 | `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
 | `astral_sea` | A2 Aeolian | 2.4 kHz, 4th order | organ arpeggios + clockwork | Interlocking organ arpeggios, low astral drone, steam and clockwork. No bells. |
 | `wildspace` | D2 Lydian | 2.5 kHz, 4th order | string swells + slow breath | Slow string swells, open synth air, a low breathing drone. No bells. |
 | `feywild` | F♯2 Whole-tone | 2.4 kHz, 4th order | crystal chimes + slow breath | Eternal twilight, wild magic, clear moving air: glassy chimes over a shimmering whole-tone drone. |
-| `shadowfell` | D2 Aeolian | 1.9 kHz, 4th order | hollow bells + whispers and ravens | The gray echo of the living world: cold fog, distant ravens, and memories that will not fade. |
+| `shadowfell` | D2 Aeolian | 1.9 kHz, 4th order | bowed metal + reed + whispers and ravens | The gray echo of the living world: cold fog, a low choir, distant ravens, and memories that will not fade. |
 | `eberron` | B♭2 Aeolian | 2.4 kHz, 4th order | synthwave arpeggios + forge pulse | Steampunk synthwave: detuned arpeggios, hammered anvils, venting steam, and arcane machinery. |
 | `marketplace` | G2 Ionian | 2.3 kHz, 4th order | busy footsteps + cart creaks | A market square: plucked strings, wooden stalls, carts, and the bright clutter of a hundred voices. |
-| `temple` | A2 Dorian | 2.4 kHz, 4th order | ritual bells + candle crackle | A quiet temple: choir under stone, candle flame, and a bell that carries too far. |
+| `temple` | A2 Dorian | 2.4 kHz, 4th order | low brass + choir + ritual bells | A quiet temple: low brass and choir under stone, candle flame, and a bell that carries too far. |
 | `forest` | D2 Dorian | 2.4 kHz, 4th order | birdsong + insects | An ancient forest: birds, insects, branch creaks, and a low green hush. |
 | `open_sea` | E2 Mixolydian | 2.5 kHz, 4th order | swells + gull cries | Open sea: long swells, straining rigging, gulls, and no land in any direction. |
 | `ruins` | C2 Aeolian | 2.0 kHz, 4th order | wind through broken stone | A ruined city: dust, distant bells, and the sense that someone was here. |
 | `mountain_pass` | F♯2 Aeolian | 2.1 kHz, 4th order | thin wind + rockfall | A high pass: wind, loose rock, and weather deciding what to do with you. |
 | `jungle` | E2 Mixolydian | 2.4 kHz, 4th order | rain sheets + insects + birds | Dense rainforest: rain, insects, bird calls, and a distant drum. |
-| `underdark` | G1 Locrian | 1.7 kHz, 4th order | drips + alien chimes | Deep dark: water, crystal chimes, and something breathing. |
+| `underdark` | G1 Locrian | 1.7 kHz, 4th order | bowed metal + low brass + drips and chimes | Deep dark: water, bowed metal, low brass, crystal chimes, and something breathing. |
 | `coast` | G2 Dorian | 2.2 kHz, 4th order | surf + wind + gulls | Wind-scoured coast: surf on stone, gulls, and salt air. |
 | `riverlands` | F2 Dorian | 2.3 kHz, 4th order | current + birds | River country: moving water, reeds, and a soft green hush. |
 | `plains` | A2 Mixolydian | 2.1 kHz, 4th order | wide wind + insects + thunder | Open grassland: wind, insects, and distant thunder. |
@@ -113,7 +113,7 @@ with a filter chip for each section.
 | `swamp` | A1 Aeolian | 1.8 kHz, 4th order | water swells + drips | A drowned lowland: water, insects, and a bell that might be a boat. |
 | `arctic` | G2 Aeolian | 1.9 kHz, 4th order | wide wind + ice cracks | A white plain: wind, cracking ice, and a low drone below the horizon. |
 | `village` | C3 Ionian | 2.4 kHz, 4th order | sparse bustle + plucks | A working village: carts, animals, a windmill, and the hour bell. |
-| `forge_hall` | A1 Dorian | 2.1 kHz, 4th order | forge hammers + deep chant | A dwarven forge hall: iron, heat, and choral work songs. |
+| `forge_hall` | A1 Dorian | 2.1 kHz, 4th order | low brass + reed work song + forge hammers | A dwarven forge hall: hammers, low brass, reed work songs, heat, and iron. |
 | `elven_grove` | D3 Lydian | 2.5 kHz, 4th order | woodland + plucked harps | An elven grove: harps, wind chimes, birdsong, and tended calm. |
 | `manor` | D♯2 Aeolian | 2.3 kHz, 4th order | clock + distant strings | A noble manor: fire, a hall clock, and strings behind closed doors. |
 | `monastery` | C2 Dorian | 2.4 kHz, 4th order | chant + mountain breath | A mountain monastery: low chanting, one bell, wind in cold stone. |
@@ -179,7 +179,7 @@ Every scene renders four stable stems:
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, or slow string swells for Wildspace. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, slow string swells for Wildspace, or the layered `bowed_metal` / `low_brass` / `reed` / `flute` ensemble for the dungeon. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, volcanic rumbles, ambush impacts and steel, a chase gallop, duel steel, a doubled boss drum, siege rams and horns, a skirmish kit, or a mood bed: a held clock, a slow heart and chain, investigative knocks, wonder breath and chimes, morning bells, grief breath, urgency ticks, a triumph gong, calm breath, or uneasy whispers. |
 
 ### Instrument palette
@@ -190,14 +190,20 @@ register, density, and processing for them; the voices themselves are shared.
 | Family | Voices |
 |---|---|
 | Struck / pitched resonators | `bell`, `pluck`, `chime`, `gong`, `clang`, `crystal`, `stone`, `ember`, `drop`, `iron`, `bone`, `shadow` |
-| Sustained pitched | `organ`, `strings`, `synth`, `choir`, `pad` |
+| Sustained pitched ensembles | `organ`, `strings`, `synth`, `choir`, `pad` |
+| Sustained players | `bowed_metal` (waterphone), `flute`, `reed`, `low_brass` |
 | Percussive / transient / noise | `thump`, `wood`, `noise_hit`, `noise_swell`, `riser`, `whoosh`, `raven` |
 | Stinger-only | `brass` (plus the voices above) |
 | Beds | `drone` (detuned additive partials + breathing LFO + lowpass) and `air` (pink noise through a scene band + gusting LFO) |
 
 The struck voices are all one inharmonic `bell()` generator with different
 partial tables; `gong` adds a detuned self-beat, and `organ`/`strings`/`synth`/
-`choir` are separate additive or formant-filtered ensembles.
+`choir` are separate additive or formant-filtered ensembles.  The sustained
+players are separate voice functions: `bowed_metal` adds independent partial
+drift and bow noise, `flute` adds a chiff and vibrato, `reed` adds a formant and
+breath noise, and `low_brass` is a dark, slow-attack harmonic stack.  Loops
+reach them through `figure_kind="ensemble"`; the scene's `ensemble_swells` and
+`ensemble_lines` fields choose which voice plays which chord or phrase.
 
 ### Pulse recipes
 
@@ -205,7 +211,7 @@ partial tables; `gong` adds a detuned self-beat, and `organ`/`strings`/`synth`/
 recipes: `heartbeat`, `stomp`, `hoof`, `crackle`, `gong_drum`, `war`,
 `clockwork`, `breath`, `forge`, `gust`, `quake`, `flame`, `tide`, `march`,
 `wild`, `chaos`, `souls`, `storm`, `whisper`, `bustle`, `ritual`, `woodland`,
-`sea`, and `mountain`.
+`sea`, `mountain`, `catacomb`.
 
 Each recipe is a small composition, not a single sample — for example `war`
 uses kick/tom/snare/hat events, `forge` uses kick/snare/anvil/steam, `sea` uses

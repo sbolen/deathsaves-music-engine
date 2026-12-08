@@ -112,6 +112,19 @@ class Scene:
     string_swell_period_s: float = 15.0
     string_swell_duration_s: float = 20.0
 
+    # Ensemble figures: layered sustained voices over slow harmony.  Swell
+    # layers are (voice, chords, period_s, duration_s, gain); line layers are
+    # (voice, notes, period_s) with notes of
+    # (offset_s, degree, octave, duration_s, gain).
+    ensemble_swells: tuple[
+        tuple[str, tuple[tuple[tuple[int, int], ...], ...], float, float, float],
+        ...,
+    ] = ()
+    ensemble_lines: tuple[
+        tuple[str, tuple[tuple[float, int, int, float, float], ...], float],
+        ...,
+    ] = ()
+
     # Synthwave arpeggio figures, used when figure_kind="synthwave".  Voices are
     # (pattern phase offset, octave offset, gain), like the organ voices.
     synth_pattern: tuple[int, ...] = ()
@@ -157,7 +170,9 @@ class Scene:
             raise ValueError(f"{self.name}: unknown bell schedule {self.bell_schedule!r}")
         if self.bell_schedule == "fixed" and not self.bell_times:
             raise ValueError(f"{self.name}: fixed bell schedule needs at least one time")
-        if self.figure_kind not in ("bells", "organ", "strings", "synthwave", "choir"):
+        if self.figure_kind not in (
+            "bells", "organ", "strings", "synthwave", "choir", "ensemble"
+        ):
             raise ValueError(f"{self.name}: unknown figure kind {self.figure_kind!r}")
         if self.figure_kind == "synthwave":
             if not self.synth_pattern or not self.synth_chords or not self.synth_voices:
@@ -178,6 +193,19 @@ class Scene:
                 raise ValueError(f"{self.name}: {self.figure_kind} figures need at least one chord")
             if min(self.string_swell_period_s, self.string_swell_duration_s) <= 0:
                 raise ValueError(f"{self.name}: {self.figure_kind} swell timings must be positive")
+        if self.figure_kind == "ensemble":
+            if not self.ensemble_swells and not self.ensemble_lines:
+                raise ValueError(
+                    f"{self.name}: ensemble figures need a swell or a line layer"
+                )
+            for voice, chords, period, duration, gain in self.ensemble_swells:
+                if not chords or min(period, duration) <= 0 or gain <= 0:
+                    raise ValueError(
+                        f"{self.name}: bad ensemble swell {voice!r}"
+                    )
+            for voice, notes, period in self.ensemble_lines:
+                if not notes or period <= 0:
+                    raise ValueError(f"{self.name}: bad ensemble line {voice!r}")
         if not 0.0 <= self.intensity <= 1.0:
             raise ValueError(f"{self.name}: intensity must be between 0 and 1")
 
@@ -262,6 +290,22 @@ class Scene:
                     "octave": self.synth_octave,
                     "voices": [list(v) for v in self.synth_voices],
                 },
+                "ensemble": {
+                    "swells": [
+                        [
+                            voice,
+                            [[list(n) for n in chord] for chord in chords],
+                            period,
+                            duration,
+                            gain,
+                        ]
+                        for voice, chords, period, duration, gain in self.ensemble_swells
+                    ],
+                    "lines": [
+                        [voice, [list(n) for n in notes], period]
+                        for voice, notes, period in self.ensemble_lines
+                    ],
+                },
             },
             "pulse": {
                 "kind": self.pulse_kind,
@@ -280,35 +324,83 @@ class Scene:
 SCENES: dict[str, Scene] = {
     "dungeon": Scene(
         name="dungeon",
-        description="Cold stone, slow breath, distant bells. Built to sit under a DM's voice.",
+        description=(
+            "Cold stone with a slow heartbeat: bowed metal and low brass in the "
+            "dark, a flute down the corridor, and bone bells. Built to sit under "
+            "a DM's voice."
+        ),
         category="material",
         root=38,
         scale_name="phrygian",
         scale=SCALES["phrygian"],
-        drone_partials=((0, 1.0), (7, 0.55), (12, 0.30), (19, 0.12)),
-        drone_detune_cents=(-4.0, 0.0, 5.0),
-        drone_lowpass_hz=900.0,
-        breathe_period_s=21.0,
-        breathe_phase=0.00,
-        air_band_hz=(120.0, 1400.0),
-        air_period_s=17.0,
-        air_phase=0.19,
-        bell_timbre="bell",
-        bell_duration_s=6.0,
-        bell_density_per_min=12.0,
+        drone_partials=((0, 1.0), (7, 0.52), (12, 0.30), (19, 0.14), (24, 0.06)),
+        drone_detune_cents=(-5.0, 0.0, 6.0),
+        drone_lowpass_hz=850.0,
+        breathe_period_s=23.0,
+        breathe_phase=0.11,
+        air_band_hz=(90.0, 1300.0),
+        air_period_s=19.0,
+        air_phase=0.31,
+        bell_timbre="bone",
+        bell_duration_s=5.0,
+        bell_density_per_min=4.0,
         bell_octaves=(1, 2),
-        bell_degrees=(0, 1, 2, 3, 4, 5, 6),
-        pulse_kind="heartbeat",
-        pulse_period_s=7.5,
-        pulse_density_per_min=8.0,
+        bell_degrees=(0, 1, 3, 4, 6),
+        figure_kind="ensemble",
+        drone_harmonics=((2.0, 0.26), (3.0, 0.13), (4.0, 0.07), (6.0, 0.03)),
+        ensemble_swells=(
+            (
+                "bowed_metal",
+                (
+                    ((0, 1), (4, 1)),
+                    ((0, 1), (1, 1)),
+                    ((0, 1), (6, 1)),
+                ),
+                26.0,
+                18.0,
+                0.24,
+            ),
+            (
+                "low_brass",
+                (
+                    ((0, 0), (4, 0)),
+                    ((0, 0), (3, 0)),
+                ),
+                44.0,
+                26.0,
+                0.30,
+            ),
+        ),
+        ensemble_lines=(
+            (
+                "reed",
+                (
+                    (0.0, 0, 1, 10.0, 0.22),
+                    (11.0, 3, 1, 9.0, 0.16),
+                ),
+                30.0,
+            ),
+            (
+                "flute",
+                (
+                    (0.0, 4, 1, 3.5, 0.16),
+                    (4.5, 6, 1, 3.0, 0.12),
+                    (8.0, 4, 1, 2.5, 0.10),
+                ),
+                34.0,
+            ),
+        ),
+        pulse_kind="catacomb",
+        pulse_period_s=8.0,
+        pulse_density_per_min=6.0,
         tilt_hz=2000.0,
         tilt_order=4,
-        reverb_decay_s=3.4,
-        reverb_wet=0.42,
-        stereo_delay_s=0.011,
+        reverb_decay_s=4.6,
+        reverb_wet=0.48,
+        stereo_delay_s=0.015,
         game_state="exploration",
-        intensity=0.30,
-        stem_targets={"drone": -20.0, "air": -31.0, "bells": -29.0, "pulse": -28.0},
+        intensity=0.35,
+        stem_targets={"drone": -22.0, "air": -33.0, "bells": -24.0, "pulse": -27.0},
     ),
     "tavern": Scene(
         name="tavern",
@@ -535,8 +627,8 @@ SCENES: dict[str, Scene] = {
     "shadowfell": Scene(
         name="shadowfell",
         description=(
-            "The Shadowfell: a gray echo of the living world, cold fog, distant "
-            "ravens, and memories that will not quite fade."
+            "The Shadowfell: a gray echo of the living world, cold fog, a low "
+            "choir, distant ravens, and memories that will not quite fade."
         ),
         category="astral",
         root=38,
@@ -552,11 +644,43 @@ SCENES: dict[str, Scene] = {
         air_phase=0.44,
         bell_timbre="shadow",
         bell_duration_s=7.0,
-        bell_density_per_min=4.0,
+        bell_density_per_min=2.0,
         bell_octaves=(1, 2),
         bell_degrees=(0, 2, 3, 6),
-        figure_kind="bells",
+        figure_kind="ensemble",
         drone_harmonics=((2.0, 0.30), (3.0, 0.16), (4.0, 0.10), (6.0, 0.04)),
+        ensemble_swells=(
+            (
+                "bowed_metal",
+                (
+                    ((0, 1), (2, 1)),
+                    ((0, 1), (5, 1)),
+                ),
+                28.0,
+                20.0,
+                0.22,
+            ),
+            (
+                "choir",
+                (
+                    ((0, 1), (2, 1)),
+                    ((0, 1), (5, 1)),
+                ),
+                34.0,
+                24.0,
+                0.18,
+            ),
+        ),
+        ensemble_lines=(
+            (
+                "reed",
+                (
+                    (0.0, 2, 1, 11.0, 0.16),
+                    (14.0, 5, 1, 9.0, 0.12),
+                ),
+                32.0,
+            ),
+        ),
         pulse_kind="whisper",
         pulse_period_s=11.0,
         pulse_density_per_min=8.0,
@@ -569,7 +693,7 @@ SCENES: dict[str, Scene] = {
         intensity=0.40,
         transition_fade_s=5.5,
         transition_filter=True,
-        stem_targets={"drone": -21.0, "air": -30.0, "bells": -29.0, "pulse": -31.0},
+        stem_targets={"drone": -22.0, "air": -32.0, "bells": -25.0, "pulse": -28.5},
     ),
     "eberron": Scene(
         name="eberron",
@@ -659,7 +783,7 @@ SCENES: dict[str, Scene] = {
     "temple": Scene(
         name="temple",
         description=(
-            "A quiet temple: pipe organ and choir under stone, candle flame, and a "
+            "A quiet temple: low brass and choir under stone, candle flame, and a "
             "bell that carries farther than it should."
         ),
         category="material",
@@ -679,29 +803,55 @@ SCENES: dict[str, Scene] = {
         bell_density_per_min=0.0,
         bell_octaves=(2,),
         bell_degrees=(0,),
-        figure_kind="choir",
-        string_chords=(
-            ((0, 1), (2, 1), (4, 1)),
-            ((3, 1), (5, 1), (0, 2)),
-            ((4, 1), (6, 1), (1, 2)),
-            ((0, 1), (2, 1), (4, 1)),
-        ),
-        string_swell_period_s=16.0,
-        string_swell_duration_s=22.0,
+        figure_kind="ensemble",
         drone_harmonics=((2.0, 0.36), (3.0, 0.20), (4.0, 0.13), (6.0, 0.06)),
+        ensemble_swells=(
+            (
+                "choir",
+                (
+                    ((0, 1), (2, 1), (4, 1)),
+                    ((3, 1), (5, 1), (0, 2)),
+                    ((4, 1), (6, 1), (1, 2)),
+                    ((0, 1), (2, 1), (4, 1)),
+                ),
+                16.0,
+                22.0,
+                0.34,
+            ),
+            (
+                "low_brass",
+                (
+                    ((0, 0), (4, 0)),
+                    ((0, 0), (3, 0)),
+                ),
+                24.0,
+                18.0,
+                0.24,
+            ),
+            (
+                "bowed_metal",
+                (
+                    ((0, 1), (4, 1)),
+                    ((2, 1), (5, 1)),
+                ),
+                30.0,
+                22.0,
+                0.14,
+            ),
+        ),
         pulse_kind="ritual",
         pulse_period_s=13.0,
         pulse_density_per_min=24.0,
         tilt_hz=2400.0,
         tilt_order=4,
-        reverb_decay_s=5.8,
-        reverb_wet=0.58,
+        reverb_decay_s=5.2,
+        reverb_wet=0.52,
         stereo_delay_s=0.020,
         game_state="rest",
         intensity=0.10,
         transition_fade_s=6.0,
         transition_filter=False,
-        stem_targets={"drone": -24.0, "air": -34.0, "bells": -22.0, "pulse": -31.0},
+        stem_targets={"drone": -23.0, "air": -34.0, "bells": -23.0, "pulse": -29.5},
     ),
     "forest": Scene(
         name="forest",
@@ -1018,8 +1168,8 @@ SCENES: dict[str, Scene] = {
     "underdark": Scene(
         name="underdark",
         description=(
-            "The deep Underdark: water in the dark, alien chimes, and something "
-            "large breathing beyond the tunnel."
+            "The deep Underdark: water in the dark, bowed metal and low brass, "
+            "alien chimes, and something large breathing beyond the tunnel."
         ),
         category="material",
         root=31,
@@ -1035,24 +1185,58 @@ SCENES: dict[str, Scene] = {
         air_phase=0.63,
         bell_timbre="crystal",
         bell_duration_s=3.5,
-        bell_density_per_min=2.0,
+        bell_density_per_min=0.0,
         bell_octaves=(2, 3),
         bell_degrees=(0, 1, 3, 6),
-        figure_kind="bells",
+        figure_kind="ensemble",
         drone_harmonics=((2.0, 0.22), (3.0, 0.11), (4.0, 0.06), (6.0, 0.03)),
+        ensemble_swells=(
+            (
+                "bowed_metal",
+                (
+                    ((0, 1), (6, 1)),
+                    ((0, 1), (1, 1)),
+                    ((0, 1), (3, 1)),
+                ),
+                30.0,
+                22.0,
+                0.24,
+            ),
+            (
+                "low_brass",
+                (
+                    ((0, 0), (6, 0)),
+                    ((0, 0), (1, 0)),
+                ),
+                48.0,
+                30.0,
+                0.26,
+            ),
+        ),
+        ensemble_lines=(
+            (
+                "reed",
+                (
+                    (0.0, 1, 1, 12.0, 0.18),
+                    (14.0, 6, 1, 10.0, 0.14),
+                    (27.0, 3, 1, 8.0, 0.12),
+                ),
+                36.0,
+            ),
+        ),
         pulse_kind="underdark",
         pulse_period_s=9.0,
         pulse_density_per_min=6.0,
         tilt_hz=1700.0,
         tilt_order=4,
-        reverb_decay_s=5.9,
-        reverb_wet=0.60,
+        reverb_decay_s=5.4,
+        reverb_wet=0.56,
         stereo_delay_s=0.022,
         game_state="exploration",
         intensity=0.15,
         transition_fade_s=6.0,
         transition_filter=True,
-        stem_targets={"drone": -22.0, "air": -33.0, "bells": -31.0, "pulse": -29.0},
+        stem_targets={"drone": -22.0, "air": -33.0, "bells": -25.0, "pulse": -28.0},
     ),
     "coast": Scene(
         name="coast",
@@ -1330,8 +1514,8 @@ SCENES: dict[str, Scene] = {
     "forge_hall": Scene(
         name="forge_hall",
         description=(
-            "A dwarven forge hall: hammers on anvils, deep chants, and heat "
-            "pressing out of the stone."
+            "A dwarven forge hall: hammers on anvils, low brass and reed work "
+            "songs, and heat pressing out of the stone."
         ),
         category="settlement",
         root=33,
@@ -1350,16 +1534,43 @@ SCENES: dict[str, Scene] = {
         bell_density_per_min=0.0,
         bell_octaves=(1,),
         bell_degrees=(0,),
-        figure_kind="choir",
-        string_chords=(
-            ((0, 1), (2, 1), (4, 1)),
-            ((3, 1), (5, 1), (0, 2)),
-            ((4, 1), (6, 1), (1, 2)),
-            ((0, 1), (2, 1), (4, 1)),
-        ),
-        string_swell_period_s=12.0,
-        string_swell_duration_s=16.0,
+        figure_kind="ensemble",
         drone_harmonics=((2.0, 0.40), (3.0, 0.24), (4.0, 0.15), (5.0, 0.08), (7.0, 0.05)),
+        ensemble_swells=(
+            (
+                "choir",
+                (
+                    ((0, 1), (2, 1), (4, 1)),
+                    ((3, 1), (5, 1), (0, 2)),
+                    ((4, 1), (6, 1), (1, 2)),
+                    ((0, 1), (2, 1), (4, 1)),
+                ),
+                24.0,
+                16.0,
+                0.22,
+            ),
+            (
+                "low_brass",
+                (
+                    ((0, 0), (4, 0)),
+                    ((0, 0), (3, 0)),
+                ),
+                18.0,
+                12.0,
+                0.30,
+            ),
+        ),
+        ensemble_lines=(
+            (
+                "reed",
+                (
+                    (0.0, 0, 1, 6.0, 0.22),
+                    (6.5, 3, 1, 5.0, 0.18),
+                    (11.0, 4, 1, 4.0, 0.14),
+                ),
+                18.0,
+            ),
+        ),
         pulse_kind="forge",
         pulse_period_s=0.90,
         pulse_density_per_min=70.0,

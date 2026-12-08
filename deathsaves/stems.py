@@ -17,12 +17,16 @@ from .dsp import block_ranges, hz, lfo, osc_sin
 from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
 from .instruments import (
     bell,
+    bowed_metal,
     choir,
+    flute,
+    low_brass,
     noise_hit,
     noise_swell,
     organ,
     pad,
     raven,
+    reed,
     strings,
     synth,
     thump,
@@ -226,6 +230,69 @@ def schedule_string_swells(
         t += period
         index += 1
     return events
+
+
+def schedule_ensemble_figures(
+    scene: Scene,
+    total_frames: int,
+    loop_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Layered sustained-voice figures for ``figure_kind="ensemble"``.
+
+    Swell layers are slow overlapping chords (bowed metal, low brass); line
+    layers are sparse phrases (flute, reed).  The sparse bell cloud is kept so
+    the ensemble still has the dungeon's struck punctuation.
+    """
+    if total_frames <= 0 or (
+        not scene.ensemble_swells and not scene.ensemble_lines
+    ):
+        return []
+    total_s = total_frames / SR
+    events: list[Event] = schedule_bells(scene, total_frames, loop_frames, rng)
+
+    for voice, chords, period, duration, gain in scene.ensemble_swells:
+        period = max(float(period), 0.1)
+        dur = max(1, int(round(float(duration) * SR)))
+        t = 0.0
+        index = 0
+        while t < total_s:
+            chord = chords[index % len(chords)]
+            for degree, octave in chord:
+                events.append(
+                    Event(
+                        start=int(round(t * SR)),
+                        dur=dur,
+                        kind=voice,
+                        amp=float(gain),
+                        freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+            index += 1
+
+    for voice, notes, period in scene.ensemble_lines:
+        period = max(float(period), 0.1)
+        t = 0.0
+        while t < total_s:
+            for offset, degree, octave, duration, gain in notes:
+                start = t + float(offset)
+                if start >= total_s:
+                    continue
+                events.append(
+                    Event(
+                        start=int(round(start * SR)),
+                        dur=max(1, int(round(float(duration) * SR))),
+                        kind=voice,
+                        amp=float(gain),
+                        freq=hz(note_midi(scene.root, scene.scale, int(degree), int(octave))),
+                        seed=int(rng.integers(0, 2**31 - 1)),
+                    )
+                )
+            t += period
+
+    return sorted(events, key=lambda e: e.start)
 
 
 def _event(kind: str, start_s: float, dur_s: float, amp: float,
@@ -1558,6 +1625,84 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             index += 1
         return sorted(events, key=lambda e: e.start)
 
+    if kind == "catacomb":
+        # The new dungeon bed: a slow heartbeat, water, a chain, settling
+        # stone, and one enormous gong somewhere out of sight.
+        events = []
+        period = max(scene.pulse_period_s, 5.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.1, 0.85, rng))
+            if rng.random() < 0.35:
+                events.append(_event("heartbeat", t + 0.34, 0.9, 0.45, rng))
+            t += period * float(rng.uniform(0.92, 1.08))
+
+        t = float(rng.uniform(1.5, 6.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="drip",
+                    amp=float(rng.uniform(0.05, 0.12)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale,
+                        int(rng.choice((0, 2, 4, 6))), int(rng.choice((2, 3))),
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(3.5, 11.0))
+
+        t = float(rng.uniform(8.0, 16.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.4 * SR)),
+                    kind="chain",
+                    amp=float(rng.uniform(0.10, 0.18)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale, int(rng.choice((0, 4))), 1
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(18.0, 34.0))
+
+        t = float(rng.uniform(10.0, 20.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="rock",
+                    amp=float(rng.uniform(0.08, 0.16)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale,
+                        int(rng.choice((0, 3, 4, 6))), int(rng.choice((0, 1))),
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(22.0, 40.0))
+
+        t = float(rng.uniform(30.0, 45.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(6.0 * SR)),
+                    kind="gong",
+                    amp=0.10,
+                    freq=hz(note_midi(scene.root, scene.scale, 0, 0)),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(45.0, 70.0))
+
+        return sorted(events, key=lambda e: e.start)
+
     if kind == "calm":
         # Almost no pulse: one breath, one drip, one chime.
         events = []
@@ -1807,6 +1952,23 @@ def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         return event.amp * choir(t, event.freq, event.dur / SR)
     if event.kind == "synth":
         return event.amp * synth(t, event.freq, event.dur / SR)
+    if event.kind == "bowed_metal":
+        return event.amp * bowed_metal(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "flute":
+        return event.amp * flute(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "reed":
+        return event.amp * reed(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "low_brass":
+        return event.amp * low_brass(t, event.freq, event.dur / SR)
     return event.amp * _pulse_signal(event, t, abs_offset)
 
 
@@ -1887,6 +2049,10 @@ def _event_blocks(
             events = schedule_string_swells(scene, total_frames, kind=scene.figure_kind)
         elif scene.figure_kind == "synthwave":
             events = schedule_synth_figures(scene, total_frames, rng)
+        elif scene.figure_kind == "ensemble":
+            events = schedule_ensemble_figures(
+                scene, total_frames, loop_frames, rng
+            )
         else:
             events = schedule_bells(scene, total_frames, loop_frames, rng)
     elif stem == "pulse":

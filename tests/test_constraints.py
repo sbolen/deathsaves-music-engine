@@ -21,6 +21,7 @@ from deathsaves.reverb import StreamingConvolver, make_ir
 from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
 from deathsaves.stems import (
     schedule_bells,
+    schedule_ensemble_figures,
     schedule_pulses,
     schedule_synth_figures,
 )
@@ -160,6 +161,45 @@ class RenderedScene(unittest.TestCase):
         self.assertEqual(scene.pulse_kind, "breath")
         self.assertLessEqual(scene.tilt_hz, 2500.0)
         self.assertTrue(scene.transition_filter)
+
+    def test_dungeon_uses_the_new_voices(self):
+        """The ensemble palette is wired through both the figure and pulse stems."""
+        scene = SCENES["dungeon"]
+        self.assertEqual(scene.category, "material")
+        self.assertEqual(scene.figure_kind, "ensemble")
+        self.assertEqual(scene.pulse_kind, "catacomb")
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+        loop = 120 * SR
+        figures = schedule_ensemble_figures(
+            scene, loop, loop, np.random.default_rng(11)
+        )
+        self.assertTrue(
+            {"bowed_metal", "low_brass", "reed", "flute"}
+            <= {event.kind for event in figures}
+        )
+        pulses = schedule_pulses(scene, loop, np.random.default_rng(11))
+        self.assertTrue(
+            {"heartbeat", "drip", "chain", "rock", "gong"}
+            <= {event.kind for event in pulses}
+        )
+
+    def test_revisited_scenes_use_the_ensemble(self):
+        """Underdark, Shadowfell, Temple, and Forge Hall reuse the new soundbed."""
+        expected = {
+            "underdark": ({"bowed_metal", "low_brass", "reed"}, "underdark"),
+            "shadowfell": ({"bowed_metal", "choir", "reed"}, "whisper"),
+            "temple": ({"choir", "low_brass", "bowed_metal"}, "ritual"),
+            "forge_hall": ({"choir", "low_brass", "reed"}, "forge"),
+        }
+        for name, (voices, pulse_kind) in expected.items():
+            scene = SCENES[name]
+            self.assertEqual(scene.figure_kind, "ensemble", name)
+            self.assertEqual(scene.pulse_kind, pulse_kind, name)
+            loop = 120 * SR
+            figures = schedule_ensemble_figures(
+                scene, loop, loop, np.random.default_rng(11)
+            )
+            self.assertTrue(voices <= {event.kind for event in figures}, name)
 
     def test_scene_catalog_includes_the_new_settings(self):
         for name in (
@@ -429,10 +469,9 @@ class RenderedScene(unittest.TestCase):
             self.assertLessEqual(scene.tilt_hz, 2500.0, name)
             events = schedule_pulses(scene, 60 * SR, np.random.default_rng(11))
             self.assertTrue(events, name)
-        for name in ("forge_hall", "elven_grove", "monastery"):
-            self.assertEqual(SCENES[name].figure_kind,
-                             "choir" if name != "elven_grove" else "bells",
-                             name)
+        self.assertEqual(SCENES["forge_hall"].figure_kind, "ensemble")
+        self.assertEqual(SCENES["elven_grove"].figure_kind, "bells")
+        self.assertEqual(SCENES["monastery"].figure_kind, "choir")
 
     def test_outer_plane_figures_and_pulses(self):
         for name in ("arborea", "elysium", "mount_celestia"):

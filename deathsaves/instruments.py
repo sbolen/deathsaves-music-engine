@@ -303,6 +303,182 @@ def pad(t: np.ndarray, freq: float, duration: float, attack: float = 0.45,
     return sig * env
 
 
+# ---------------------------------------------------------------------------
+# Sustained "player" voices
+# ---------------------------------------------------------------------------
+# The struck voices above are partial tables with a fast attack.  The voices
+# below are players: they have an onset envelope, a breath or bow noise layer,
+# and slow pitch movement.  They are still pure functions of local time, so the
+# streaming/block-boundary guarantees are unchanged.
+
+BOWED_METAL_PARTIALS = (
+    (1.00, 1.00, 0.40),
+    (2.43, 0.58, 0.55),
+    (3.77, 0.36, 0.70),
+    (5.21, 0.24, 0.85),
+    (6.93, 0.14, 1.05),
+    (9.04, 0.08, 1.25),
+)
+
+
+def bowed_metal(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    detune_cents: float = 0.0,
+    attack: float = 0.24,
+    release: float = 0.45,
+    seed: int = 0,
+    offset: int = 0,
+    brightness: float = 0.5,
+) -> np.ndarray:
+    """Bowed metal / waterphone: inharmonic partials, bow noise, slow waver.
+
+    Every partial drifts in amplitude at its own rate.  That independent, slow
+    movement is what separates a waterphone from a detuned bell; the narrow
+    bow-noise band adds the sense of a rosined rod dragging on metal.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    det = 2.0 ** (float(detune_cents) / 1200.0)
+    sig = np.zeros_like(t)
+    for i, (ratio, amp, decay_mult) in enumerate(BOWED_METAL_PARTIALS):
+        rate = 0.35 * decay_mult / duration
+        drift = 1.0 + 0.14 * np.sin(
+            2.0 * np.pi * (0.061 + 0.027 * i) * t + 0.7 * i
+        )
+        sig += amp * drift * np.sin(
+            2.0 * np.pi * freq * ratio * det * t + 0.41 * i
+        ) * np.exp(-t * rate)
+    bow = sosfilt(
+        bandpass_sos(240.0, 2400.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    sig += (0.08 + 0.24 * float(brightness)) * bow
+    return sig * env
+
+
+def flute(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    breath: float = 0.35,
+    vibrato_hz: float = 4.6,
+    vibrato_cents: float = 6.0,
+) -> np.ndarray:
+    """Breathy, soft-attack flute with a chiff and a slow vibrato.
+
+    The fundamental and two weak harmonics carry the pitch; a band-limited
+    noise layer supplies the air.  It is deliberately dark enough to sit under
+    a DM's voice at bed level.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = min(0.18, duration * 0.22)
+    release = min(0.30, duration * 0.30)
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    vib = 2.0 ** (
+        float(vibrato_cents) / 1200.0 * np.sin(2.0 * np.pi * vibrato_hz * t + 0.3)
+    )
+    phase = 2.0 * np.pi * freq * vib * t
+    tone = (
+        np.sin(phase)
+        + 0.16 * np.sin(2.0 * phase + 0.5)
+        + 0.055 * np.sin(3.0 * phase + 1.1)
+    )
+    air = sosfilt(
+        bandpass_sos(500.0, 2200.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    chiff = air * np.exp(-t * 32.0)
+    return (0.85 * tone + float(breath) * air) * env + 0.20 * chiff
+
+
+def reed(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    breath: float = 0.22,
+    brightness: float = 0.62,
+    vibrato_hz: float = 1.1,
+    vibrato_cents: float = 3.5,
+) -> np.ndarray:
+    """Dark single-reed (bass-clarinet-ish) with a formant and breath noise.
+
+    The formant bumps around 520 Hz and 1.15 kHz keep the odd-harmonic stack
+    from reading as a plain saw; the slow vibrato and low register make it a
+    texture rather than a lead line.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = min(0.22, duration * 0.20)
+    release = min(0.28, duration * 0.28)
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    vib = 2.0 ** (
+        float(vibrato_cents) / 1200.0 * np.sin(2.0 * np.pi * vibrato_hz * t + 0.9)
+    )
+    phase = 2.0 * np.pi * freq * vib * t
+    sig = np.zeros_like(t)
+    for k in range(1, 11):
+        partial = float(k) * freq
+        formant = 0.55 * np.exp(-0.5 * ((partial - 520.0) / 260.0) ** 2)
+        formant += 0.30 * np.exp(-0.5 * ((partial - 1150.0) / 420.0) ** 2)
+        sig += (0.35 + 1.3 * formant) / k * brightness ** (k - 1) * np.sin(
+            k * phase + 0.23 * k
+        )
+    air = sosfilt(
+        bandpass_sos(300.0, 1800.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    return (sig / 1.6 + float(breath) * air) * env
+
+
+def low_brass(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    brightness: float = 0.60,
+    attack_frac: float = 0.18,
+    release_frac: float = 0.34,
+    bend_cents: float = -8.0,
+) -> np.ndarray:
+    """Soft low brass swell (trombone/tuba section), built to stay dark.
+
+    A short downward pitch sag at the onset reads as a player finding the note.
+    The harmonic rolloff keeps the energy under the speech band at bed level,
+    so this is a low ensemble swell, not a fanfare.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = max(duration * float(attack_frac), 1e-4)
+    release = max(duration * float(release_frac), 1e-4)
+    env = np.minimum(t / attack, 1.0)
+    env *= np.clip((duration - t) / release, 0.0, 1.0)
+    cents = float(bend_cents) * (1.0 - np.minimum(t / max(duration * 0.35, 1e-4), 1.0))
+    inst = freq * 2.0 ** (cents / 1200.0)
+    phase = 2.0 * np.pi * np.cumsum(inst) / SR
+    sig = np.zeros_like(t)
+    for k in range(1, 17):
+        sig += brightness ** (k - 1) / k * np.sin(k * phase + 0.19 * k)
+    return (sig / 1.8) * env
+
+
 def riser(t: np.ndarray, duration: float, seed: int = 0, offset: int = 0) -> np.ndarray:
     """Bright noise swell for nat-20 / boss-reveal moments."""
     t = np.asarray(t, dtype=np.float64)
