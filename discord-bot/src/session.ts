@@ -26,6 +26,7 @@ export type Session = {
   player: AudioPlayer;
   mixer: GuildMixer;
   playing: boolean;
+  stopping: boolean;
   startedAt: number;
   idleTimer: NodeJS.Timeout | null;
 };
@@ -47,11 +48,6 @@ async function createSession(guild: Guild, channel: VoiceBasedChannel): Promise<
 
   player.on('error', (error) => {
     log('error', 'player error', { guildId: guild.id, error: String(error) });
-  });
-  player.on('stateChange', (_oldState, newState) => {
-    if (newState.status === AudioPlayerStatus.Idle) {
-      log('warn', 'player idle', { guildId: guild.id });
-    }
   });
 
   const connection = joinVoiceChannel({
@@ -80,10 +76,17 @@ async function createSession(guild: Guild, channel: VoiceBasedChannel): Promise<
     player,
     mixer,
     playing: false,
+    stopping: false,
     startedAt: Date.now(),
     idleTimer: null,
   };
   sessions.set(guild.id, session);
+
+  player.on('stateChange', (_oldState, newState) => {
+    if (newState.status === AudioPlayerStatus.Idle && !session.stopping) {
+      log('warn', 'player idle', { guildId: guild.id });
+    }
+  });
 
   try {
     await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
@@ -190,6 +193,7 @@ export function destroySession(guildId: string, removeState = true): void {
   }
 
   if (session.idleTimer) clearTimeout(session.idleTimer);
+  session.stopping = true;
   session.mixer.stop();
   try {
     session.player.stop(true);
