@@ -8,14 +8,15 @@ that. Do not submit until the items below are true.
 
 | Item | Status | Notes |
 |---|---|---|
-| Privacy policy URL | _[publish `PRIVACY.md`]_ | Must be public, without a login. |
-| Terms of service URL | _[publish `TERMS.md`]_ | Same. |
-| Support server or support URL | _[add invite]_ | A real place to get help. |
+| Privacy policy URL | **live** | <https://deathsaves.rip/bot/privacy> |
+| Terms of service URL | **live** | <https://deathsaves.rip/bot/terms> |
+| Support server or support URL | open | GitHub issues today; a support server before the public listing. |
 
-Publish the two Markdown files at stable URLs. The cleanest option is a page on
-`deathsaves.rip` (for example `/bot/privacy` and `/bot/terms`); a public GitHub
-URL is a fallback, not the ideal. Update the links here and in both documents
-once they are live.
+The two pages are built from `site/bot/privacy.html` and
+`site/bot/terms.html`, with the Markdown in `PRIVACY.md` and `TERMS.md` as the
+readable mirror. Keep the copy in sync; update the effective date when the
+material terms change. A clean `/bot/privacy` and `/bot/terms` resolve through
+Cloudflare Pages' pretty URLs.
 
 ## Bot profile
 
@@ -70,11 +71,12 @@ the server volume. It never reads messages or records voice. Commands: `/scene`,
 
 **Command list:** the six commands above, with one-line descriptions.
 
-**Privacy policy:** _[URL]_
+**Privacy policy:** https://deathsaves.rip/bot/privacy
 
-**Terms of service:** _[URL]_
+**Terms of service:** https://deathsaves.rip/bot/terms
 
-**Support:** _[support server invite or URL]_
+**Support:** https://github.com/sbolen/deathsaves-music-engine/issues (support
+server invite to be added before the public listing)
 
 ## Do not
 

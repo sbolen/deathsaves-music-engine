@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — DeathSaves.rip</title>
+  <meta name="description" content="What the DeathSaves Discord bot stores, what it never stores, and how to delete it.">
+  <meta property="og:title" content="Privacy — DeathSaves.rip">
+  <meta property="og:description" content="The DeathSaves Discord bot keeps a server's last scene and volume. It never reads messages or records voice.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="/favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="/fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/theme.js?v=2026-12-05a"></script>
+  <link rel="stylesheet" href="/styles.css?v=2026-12-09c">
+  <link rel="stylesheet" href="/mini-player.css?v=2026-12-08a">
+</head>
+<body>
+  <!-- @include header section="about" page="privacy" -->
+
+  <main id="main">
+    <section class="about-hero" id="top">
+      <div class="about-hero-copy">
+        <h1>Privacy,<br><em>plainly.</em></h1>
+        <p class="lede">
+          The Discord bot keeps a server's last scene and volume so the table can
+          pick up where it left off. It never reads messages and never records
+          voice. This page is the full list.
+        </p>
+      </div>
+
+      <aside class="hero-card about-hero-card" aria-label="Privacy at a glance">
+        <div class="card-glyph" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2>At a glance</h2>
+        <dl class="mini-stats">
+          <div><dt>Scope</dt><dd>Discord bot</dd></div>
+          <div><dt>Stored</dt><dd>server, channel, scene, volume</dd></div>
+          <div><dt>Message content</dt><dd>never</dd></div>
+          <div><dt>Voice audio</dt><dd>never recorded</dd></div>
+          <div><dt>Logs</dt><dd>hashed IDs</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <nav class="about-jump" aria-label="On this page">
+      <a href="#stored">What is stored</a>
+      <a href="#never">What it never does</a>
+      <a href="#logs">Logs and hosting</a>
+      <a href="#choices">Your choices</a>
+    </nav>
+
+    <section class="section" id="stored">
+      <div class="section-head">
+        <h2>A table's last position.</h2>
+        <p class="section-lede">
+          The bot stores server-level state, not people. There is no user
+          profile, no listening history, and no message archive.
+        </p>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Data the bot stores">
+        <table class="about-table">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Why</th>
+              <th scope="col">How long</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Server ID</th>
+              <td>Keys the row for that server.</td>
+              <td>Until overwritten or deleted.</td>
+            </tr>
+            <tr>
+              <th scope="row">Voice channel ID</th>
+              <td>Rejoins the same channel after a restart.</td>
+              <td>Until the next scene or <code>/stop</code>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Last scene</th>
+              <td>Resumes the same ambience.</td>
+              <td>Until the next scene or <code>/stop</code>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Server volume</th>
+              <td>Remembers the level set with <code>/volume</code>.</td>
+              <td>Until changed or deleted.</td>
+            </tr>
+            <tr>
+              <th scope="row">Updated timestamp</th>
+              <td>Orders the resume list.</td>
+              <td>Updated on each scene change.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="legal-copy">
+        <p>
+          State is a SQLite file on the bot host. The data is server-level: it
+          identifies the server and the voice channel, not the people in them.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="never">
+      <div class="section-head">
+        <h2>What it never does.</h2>
+        <p class="section-lede">
+          The bot uses slash commands only. It does not request the message
+          content intent and has no way to read what the table types.
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <ul>
+          <li>No user IDs, usernames, or profiles are stored.</li>
+          <li>No message content, attachments, or reactions are read or kept.</li>
+          <li>No voice audio is recorded, transcribed, or retained.</li>
+          <li>No listening history or per-person volume is kept.</li>
+          <li>No analytics, advertising, or third-party tracking is used.</li>
+        </ul>
+        <p>
+          Rate-limit counters live in memory only. They are not written to the
+          database and are gone when the process restarts.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="logs">
+      <div class="section-head">
+        <h2>Logs and hosting.</h2>
+        <p class="section-lede">
+          Operational logs answer one question: did the bot boot, join, play,
+          and leave cleanly?
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <p>
+          Logs are structured JSON lines for boot, scene changes, stingers,
+          errors, and voice state. Guild and channel IDs are hashed with
+          SHA-256 before they are written. The host rotates logs at 10 MB × 5
+          files and does not send them to a third party.
+        </p>
+        <p>
+          Audio is fetched from <a href="https://deathsaves.rip">deathsaves.rip</a>.
+          That request carries no user data. The bot does not sell, rent, or
+          share data.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="choices">
+      <div class="section-head">
+        <h2>Your choices.</h2>
+        <p class="section-lede">
+          Stop the bot, remove it, or ask for the server row to be deleted.
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <h3>Deletion</h3>
+        <ul>
+          <li><code>/stop</code> clears the active session for that server.</li>
+          <li>Removing the bot from a server stops future collection.</li>
+          <li>
+            To delete a server's stored row and volume, open an issue at
+            <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
+          </li>
+          <li>Host backups are pruned after 14 days, so a deleted row leaves backups within that window.</li>
+        </ul>
+
+        <h3>Children</h3>
+        <p>
+          The bot is not directed at children under 13 (or the minimum age in
+          your country) and does not knowingly collect their data. Discord's own
+          age rules apply.
+        </p>
+
+        <h3>Changes</h3>
+        <p>
+          Material changes will be posted on this page and in the support
+          server when it opens. Continuing to use the bot after a change means
+          you accept the updated policy.
+        </p>
+
+        <h3>Contact</h3>
+        <p>
+          Open an issue at
+          <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
+          A support server invite will be posted there when it opens.
+        </p>
+        <p class="legal-updated">Last updated: 8 December 2026</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include footer section="about" -->
+  <script src="/page-nav.js?v=2026-12-11a" defer></script>
+  <script src="/nav.js?v=2026-12-06b" defer></script>
+  <script src="/table-state.js?v=2026-12-06a" defer></script>
+  <script src="/mini-player.js?v=2026-12-11a" defer></script>
+  <script src="/site-play.js?v=2026-12-06a" defer></script>
+  <script src="/support.js?v=2026-12-08a" defer></script>
+</body>
+</html>

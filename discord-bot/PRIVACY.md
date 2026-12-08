@@ -1,6 +1,7 @@
 # DeathSaves Discord bot — privacy policy
 
-**Draft for review. Not legal advice. Effective when published at a public URL.**
+**Effective 8 December 2026.** Published at
+<https://deathsaves.rip/bot/privacy>.
 
 The DeathSaves Discord bot plays procedurally generated tabletop ambience in a
 Discord voice channel. This policy covers the bot, not the `deathsaves.rip`
@@ -62,7 +63,7 @@ updated policy.
 
 ## Contact
 
-Support server: _[invite link to be added before public listing]_
-Issues: <https://github.com/sbolen/deathsaves-music-engine/issues>
+Open an issue at <https://github.com/sbolen/deathsaves-music-engine/issues>.
+A support server invite will be posted there when it opens.
 
 Last updated: 8 December 2026

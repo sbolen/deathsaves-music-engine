@@ -6,7 +6,8 @@
 - **Branch:** `main`
 - **Latest feature commit:** the Discord bot M4 build (see the 2026-12-08
   entry); before it, the audit pass and the landing distill.
-- **State:** 8 pages; 76 scenes, 49 stingers, 37 Python tests; a campaign library
+- **State:** 10 pages (8 core + bot privacy/terms); 76 scenes, 49 stingers, 37
+  Python tests; a campaign library
   with encrypted sync codes and deletion; D1 database `deathsaves`; a
   cross-browser smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`);
   Discord bot M4 with preflight, health/metrics, a pinned GHCR image, and a
@@ -1373,10 +1374,40 @@ pull/`up` still needs the RackNerd box and the real bot token, which are not in
 this workspace; `./deploy.sh` is the host step.
 
 **M5.** Drafts added: `PRIVACY.md`, `TERMS.md`, `TESTERS.md`, and
-`VERIFICATION.md`. Still owner-side: publish the privacy/terms URLs, create the
-support server, recruit 2–5 then 10 DMs, and submit App Verification at 100
-guilds.
+`VERIFICATION.md`. The privacy and terms pages were published the same day
+(see the next entry); still owner-side: create the support server, recruit 2–5
+then 10 DMs, and submit App Verification at 100 guilds.
 
 **Open.** Filter sweeps are still logged but not applied. `opusscript` remains
 the encoder until stream count justifies native Opus. iOS/Safari and Chromium
 are still outside the site smoke suite; the bot has no physical-device test.
+
+## 2026-12-08 — Bot legal pages
+
+**Why this slice.** Discord App Verification needs public privacy-policy and
+terms URLs. The bot drafts were ready; M5 could not move without somewhere
+stable to point Discord at.
+
+**Pages.** `site/bot/privacy.html` and `site/bot/terms.html` use the existing
+About hero, section, table, and footer vocabulary, so light mode and all ten
+palettes inherit the site's tokens. The privacy page lists the five stored
+fields, the never-stored list, hashed logs, deletion, children, and contact;
+the terms page covers acceptable use, rate limits, availability, liability,
+termination, and the MIT/CC0 split. Both use the GitHub issue tracker as the
+support contact until the support server opens.
+
+**Build.** `scripts/build_site.py` now walks `rglob("*.html")` and prints
+relative paths, so nested routes get the same partial inlining as root pages.
+`styles.css` gains one `.legal-copy` block (72ch measure, serif h3, list and
+code rhythm). The footer's legal line links Privacy and Terms on every page,
+and the Markdown mirrors, runbook, verification checklist, roadmap, and bot
+README point at the live URLs.
+
+**Verified.** `make html` built 10 pages, including `bot/privacy.html` and
+`bot/terms.html`; the partials and template tokens resolved, and the pages
+serve at `/bot/privacy.html` and `/bot/terms.html` (the clean `/bot/privacy`
+form is the Pages pretty-URL redirect). The legal pages use no new scripts or
+styles beyond the shared stack.
+
+**Shipped.** Committed and pushed; the Pages run that carries this entry
+publishes both pages. The verification checklist now lists the two live URLs.

@@ -267,7 +267,8 @@ docker compose stop bot
 
 ## Before a public listing
 
-M5 needs a public privacy policy, terms, a support server, and Discord App
-Verification at 100 guilds. The drafts live in `PRIVACY.md`, `TERMS.md`,
-`TESTERS.md`, and `VERIFICATION.md`. Host the first two at stable public URLs
-before applying.
+The privacy policy and terms are live at
+<https://deathsaves.rip/bot/privacy> and <https://deathsaves.rip/bot/terms>.
+M5 still needs a support server, 2–5 then 10 DMs, and Discord App Verification
+at 100 guilds. The tester and verification checklists live in `TESTERS.md` and
+`VERIFICATION.md`; `PRIVACY.md` and `TERMS.md` mirror the published pages.

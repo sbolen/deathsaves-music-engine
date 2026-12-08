@@ -103,6 +103,21 @@ export async function runFlow({ adapter, baseUrl, report }) {
     }
   }
 
+  // ---- nested legal pages exercise the same partial inliner as root pages
+  for (const [path, label] of [
+    ["/bot/privacy.html", "bot privacy"],
+    ["/bot/terms.html", "bot terms"],
+  ]) {
+    try {
+      await adapter.navigate(`${baseUrl}${path}`);
+      await sleep(600);
+      const state = await adapter.probe();
+      check(`standalone ${label}`, state.url === path && state.title.length > 0 && state.hasMain, state.title);
+    } catch (error) {
+      check(`standalone ${label}`, false, error.message.split("\n")[0]);
+    }
+  }
+
   // ---- the Astro blog is a prefix route, not a .html page. Tier 1 treats the
   // boundary as a normal document load; these checks only prove the pages and
   // chrome stand on their own.

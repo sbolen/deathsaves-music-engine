@@ -200,8 +200,10 @@ trial build is in `discord-bot/`; M5 testers are next.
       deploy/rollback scripts, soak harness, migration runbook — see
       `discord-bot/RUNBOOK.md`
 - [ ] M5 — 10 friendly DMs, then Discord App Verification and public listing.
-      Drafts are in `discord-bot/TESTERS.md` and `discord-bot/VERIFICATION.md`;
-      the public privacy/terms URLs and support server still need the owner.
+      Privacy and terms are live at `/bot/privacy` and `/bot/terms`; the
+      tester and verification checklists are in `discord-bot/TESTERS.md` and
+      `discord-bot/VERIFICATION.md`. The support server, testers, and
+      verification remain owner-side.
 
 Hosting is a VPS or Fly machine, not Cloudflare Pages: the Gateway websocket
 and Discord voice need a long-lived process. `discord-bot/HOSTING.md` sizes it

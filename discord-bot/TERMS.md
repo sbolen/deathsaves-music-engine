@@ -1,6 +1,7 @@
 # DeathSaves Discord bot — terms of service
 
-**Draft for review. Not legal advice. Effective when published at a public URL.**
+**Effective 8 December 2026.** Published at
+<https://deathsaves.rip/bot/terms>.
 
 ## The service
 
@@ -57,7 +58,7 @@ name and wordmark are not licensed as trademarks.
 
 ## Contact
 
-Support server: _[invite link to be added before public listing]_
-Issues: <https://github.com/sbolen/deathsaves-music-engine/issues>
+Open an issue at <https://github.com/sbolen/deathsaves-music-engine/issues>.
+A support server invite will be posted there when it opens.
 
 Last updated: 8 December 2026

@@ -132,8 +132,10 @@ the `bot-data` named volume, rotates logs at 10 MB × 5, and gives the container
 - `/volume` is the bed level; stingers are mixed separately so a quiet bed
   does not hide a crit.
 - No stems, per-listener mixes, recording, or campaign sync.
-- No public listing yet: M5 needs testers, a public privacy policy and terms, a
-  support server, and Discord App Verification. Drafts are in `PRIVACY.md`,
-  `TERMS.md`, `TESTERS.md`, and `VERIFICATION.md`.
+- No public listing yet: M5 needs testers, a support server, and Discord App
+  Verification. The privacy policy and terms are live at
+  <https://deathsaves.rip/bot/privacy> and <https://deathsaves.rip/bot/terms>;
+  the tester and verification checklists are in `TESTERS.md` and
+  `VERIFICATION.md`.
 - The soak covers the audio path, not the gateway/UDP path; run it beside a
   real listening session.

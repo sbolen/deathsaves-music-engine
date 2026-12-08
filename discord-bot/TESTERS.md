@@ -90,10 +90,11 @@ Anything in the last few log lines? (Do not paste the bot token.)
 ```
 
 Open an issue at <https://github.com/sbolen/deathsaves-music-engine/issues> or
-post in the support server. _[Support server link to be added.]_
+post in the support server once its invite is posted. Until then, the issue
+tracker is the support channel.
 
 ## Privacy
 
 The bot stores only a server ID, the last voice channel, the last scene, and the
 server volume. It never reads message content or records voice audio. See
-`PRIVACY.md`.
+<https://deathsaves.rip/bot/privacy>.

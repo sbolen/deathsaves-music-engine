@@ -89,6 +89,8 @@ SECTIONS = {
         "pages": [
             {"id": "overview", "label": "Overview", "href": "/about.html"},
             {"id": "colophon", "label": "Colophon", "href": "/colophon.html"},
+            {"id": "privacy", "label": "Privacy", "href": "/bot/privacy.html"},
+            {"id": "terms", "label": "Terms", "href": "/bot/terms.html"},
         ],
     },
 }
@@ -206,18 +208,21 @@ def main() -> int:
         shutil.rmtree(out)
     shutil.copytree(src, out, ignore=IGNORE)
 
-    pages = sorted(out.glob("*.html"))
+    # rglob keeps nested routes (for example site/bot/privacy.html) in the
+    # same partial inliner as the root pages.
+    pages = sorted(out.rglob("*.html"))
     if not pages:
         raise SystemExit(f"{out}: no HTML pages found")
 
     for path in pages:
-        rendered = inline_includes(path.read_text(encoding="utf-8"), path.name)
+        name = path.relative_to(out).as_posix()
+        rendered = inline_includes(path.read_text(encoding="utf-8"), name)
         if "@include" in rendered:
-            raise SystemExit(f"{path.name}: unresolved @include")
+            raise SystemExit(f"{name}: unresolved @include")
         if "{{" in rendered:
-            raise SystemExit(f"{path.name}: unresolved template token")
+            raise SystemExit(f"{name}: unresolved template token")
         path.write_text(rendered, encoding="utf-8")
-        print(f"  {path.name}")
+        print(f"  {name}")
 
     print(f"Built {len(pages)} pages into {out}")
 
