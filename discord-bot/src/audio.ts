@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 import { sceneUrl, stingerUrl, type Scene, type Stinger } from './catalog.js';
 import { config } from './config.js';
 import { log } from './logger.js';
+import { inc } from './metrics.js';
 import { BYTES_PER_SAMPLE, CHANNELS, FRAME_BYTES, SAMPLE_RATE } from './pcm.js';
 
 const SCENE_CACHE_MAX = 8;
@@ -21,11 +22,13 @@ async function cachedPcm(
 ): Promise<Buffer> {
   const cached = cache.get(key);
   if (cached) {
+    inc('decodeHits');
     cache.delete(key);
     cache.set(key, cached);
     return cached;
   }
 
+  inc('decodeMisses');
   const started = Date.now();
   const decoded = await decodeMp3(url);
   const pcm = decoded.subarray(0, decoded.length - (decoded.length % FRAME_BYTES));
@@ -56,6 +59,14 @@ export async function getStingerPcm(stinger: Stinger): Promise<Buffer> {
     'stinger',
     stinger.name,
   );
+}
+
+export function sceneCacheSize(): number {
+  return sceneCache.size;
+}
+
+export function stingerCacheSize(): number {
+  return stingerCache.size;
 }
 
 function decodeMp3(url: string): Promise<Buffer> {

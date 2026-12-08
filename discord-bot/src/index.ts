@@ -1,4 +1,3 @@
-import { createServer } from 'node:http';
 import {
   Client,
   Events,
@@ -9,8 +8,10 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from 'discord.js';
+import { sceneCacheSize, stingerCacheSize } from './audio.js';
 import {
   allScenes,
+  allStingers,
   autocompleteScenes,
   autocompleteStingers,
   getScene,
@@ -21,7 +22,11 @@ import {
   stingerLabel,
 } from './catalog.js';
 import { config } from './config.js';
+import { startHealthServer, type HealthSnapshot } from './health.js';
 import { log } from './logger.js';
+import { inc } from './metrics.js';
+import { runPreflight, type PreflightResult } from './preflight.js';
+import { allow } from './ratelimit.js';
 import { choiceLabel } from './text.js';
 import {
   destroySession,
@@ -77,6 +82,9 @@ const commands = [
         .setMaxValue(100),
     ),
   new SlashCommandBuilder().setName('now').setDescription('Show what is currently playing'),
+  new SlashCommandBuilder()
+    .setName('help')
+    .setDescription('Show the DeathSaves commands and links'),
 ].map((command) => command.toJSON());
 
 async function registerCommands(): Promise<void> {
@@ -138,7 +146,18 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
     return;
   }
 
+  inc('commands');
+
   if (interaction.commandName === 'scene') {
+    if (!allow(`scene:g:${interaction.guildId}`, config.sceneRateMs)) {
+      inc('rateLimited');
+      await interaction.reply({
+        content: 'Give the last scene a few seconds before changing it again.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
     const name = interaction.options.getString('name', true);
     const scene = resolveScene(name);
     if (!scene) {
@@ -167,6 +186,18 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
   }
 
   if (interaction.commandName === 'stinger') {
+    if (
+      !allow(`stinger:g:${interaction.guildId}`, config.stingerRateMs) ||
+      !allow(`stinger:u:${interaction.guildId}:${interaction.user.id}`, config.stingerRateMs)
+    ) {
+      inc('rateLimited');
+      await interaction.reply({
+        content: 'One stinger per second, so the table can hear it.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+
     const name = interaction.options.getString('name', true);
     const stinger = resolveStinger(name);
     if (!stinger) {
@@ -232,35 +263,52 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
       content: `**${currentLabel}** in <#${session.channelId}> for ${minutes} minute${minutes === 1 ? '' : 's'}. Volume ${volume}%.`,
       flags: MessageFlags.Ephemeral,
     });
+    return;
+  }
+
+  if (interaction.commandName === 'help') {
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: [
+        '**DeathSaves** — procedural tabletop ambience in your voice channel.',
+        '',
+        '`/scene <name>` — join your voice channel and crossfade to a scene',
+        '`/stinger <name>` — fire a one-shot over the bed',
+        '`/volume <0-100>` — set the server ambience level',
+        '`/now` — current scene, time, and volume',
+        '`/stop` — stop and leave the channel',
+        '',
+        `${allScenes().length} scenes and ${allStingers().length} stingers, all synthesized — no samples, no Content ID claims.`,
+        'Full player and toolkit: https://deathsaves.rip',
+      ].join('\n'),
+    });
   }
 }
 
-function startHealthServer(client: Client): void {
-  const server = createServer((request, response) => {
-    if (request.url !== '/health') {
-      response.writeHead(404);
-      response.end('not found');
-      return;
-    }
-    response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(
-      JSON.stringify({
-        ok: true,
-        uptime: Math.round(process.uptime()),
-        guilds: client.guilds.cache.size,
-        sessions: sessionCount(),
-        rss: process.memoryUsage().rss,
-      }),
-    );
-  });
+let preflight: PreflightResult | null = null;
+let gatewayReady = false;
 
-  server.listen(config.port, '0.0.0.0', () => {
-    log('info', 'health server listening', { port: config.port });
-  });
+function healthSnapshot(client: Client): HealthSnapshot {
+  const memory = process.memoryUsage();
+  return {
+    ready: gatewayReady && preflight !== null,
+    gateway: gatewayReady,
+    preflight: preflight !== null,
+    guilds: client.guilds.cache.size,
+    sessions: sessionCount(),
+    uptimeSeconds: Math.round(process.uptime()),
+    rssBytes: memory.rss,
+    heapUsedBytes: memory.heapUsed,
+    catalogScenes: allScenes().length,
+    catalogStingers: allStingers().length,
+    sceneCache: sceneCacheSize(),
+    stingerCache: stingerCacheSize(),
+  };
 }
 
 async function main(): Promise<void> {
   await loadCatalog();
+  preflight = await runPreflight();
 
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
@@ -268,8 +316,23 @@ async function main(): Promise<void> {
 
   client.on(Events.Error, (error) => log('error', 'client error', { error: String(error) }));
   client.on(Events.Warn, (message) => log('warn', 'client warning', { message }));
+  client.on(Events.ShardDisconnect, () => {
+    gatewayReady = false;
+    log('warn', 'gateway disconnected');
+  });
+  client.on(Events.ShardReconnecting, () => {
+    gatewayReady = false;
+  });
+  client.on(Events.ShardResume, () => {
+    gatewayReady = true;
+    log('info', 'gateway resumed');
+  });
+  client.on(Events.ShardReady, () => {
+    gatewayReady = true;
+  });
 
   client.once(Events.ClientReady, (readyClient) => {
+    gatewayReady = true;
     log('info', 'ready', {
       user: readyClient.user.tag,
       appId: readyClient.user.id,
@@ -381,11 +444,24 @@ async function main(): Promise<void> {
     log('info', 'idle timer started', { guildId: guild.id });
   });
 
-  startHealthServer(client);
+  const healthServer = startHealthServer({
+    port: config.port,
+    host: config.healthHost,
+    snapshot: () => healthSnapshot(client),
+    onRequest: (path, status) => log('debug', 'health request', { path, status }),
+  });
+  healthServer.on('listening', () => {
+    log('info', 'health server listening', { port: config.port, host: config.healthHost });
+  });
+  healthServer.on('error', (error) => {
+    log('error', 'health server failed', { error: String(error) });
+    process.exit(1);
+  });
 
   const shutdown = (signal: string): void => {
     log('info', 'shutting down', { signal });
     for (const guildId of sessionIds()) destroySession(guildId, false);
+    healthServer.close();
     closeState();
     client.destroy();
     setTimeout(() => process.exit(0), 100).unref();

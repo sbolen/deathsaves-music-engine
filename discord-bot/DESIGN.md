@@ -1,8 +1,9 @@
 # DeathSaves Discord bot — design sketch
 
-Status: **design sketched, trial host chosen**. Backlog entry:
+Status: **M4 trial build shipped**. Backlog entry:
 `TOOLKIT-ROADMAP.md` → *Later — Discord bot*. Hosting and capacity:
-`HOSTING.md`.
+`HOSTING.md`; host operations: `RUNBOOK.md`; M5 testers and verification:
+`TESTERS.md`, `VERIFICATION.md`.
 
 Trial: 2–5 testers on a RackNerd 6 GB in Chicago. Single process, in-memory
 state, no sharding, no Redis.

@@ -1,0 +1,81 @@
+# Discord App Verification — checklist
+
+Verification is what turns the trial bot into a public listing. Discord
+generally expects it once a bot reaches 100 servers; the trial can run below
+that. Do not submit until the items below are true.
+
+## Required public links
+
+| Item | Status | Notes |
+|---|---|---|
+| Privacy policy URL | _[publish `PRIVACY.md`]_ | Must be public, without a login. |
+| Terms of service URL | _[publish `TERMS.md`]_ | Same. |
+| Support server or support URL | _[add invite]_ | A real place to get help. |
+
+Publish the two Markdown files at stable URLs. The cleanest option is a page on
+`deathsaves.rip` (for example `/bot/privacy` and `/bot/terms`); a public GitHub
+URL is a fallback, not the ideal. Update the links here and in both documents
+once they are live.
+
+## Bot profile
+
+- [ ] Name, short description, and long description match the real product.
+- [ ] Avatar and banner use the project's own assets, not third-party art.
+- [ ] Command list is accurate: `/scene`, `/stinger`, `/volume`, `/now`,
+      `/stop`, `/help`.
+- [ ] No privileged intents are requested. The bot needs only `Guilds` and
+      `GuildVoiceStates`.
+- [ ] The bot does not read message content.
+- [ ] The bot does not record, transcribe, or retain voice audio.
+- [ ] Rate limits are in place (scene 1/3 s per server; stinger 1/s per server
+      and per user).
+- [ ] A data-retention statement exists (`PRIVACY.md`).
+- [ ] The owner has 2FA enabled on the Discord account and the team.
+- [ ] The application is not monetized in v1.
+
+## Operational readiness
+
+- [ ] A pinned image is published and the host runs it.
+- [ ] `/health` is monitored and alerts on a sustained 503.
+- [ ] The six-hour soak passed with no errors and a stable RSS curve.
+- [ ] One host-migration drill is recorded in `RUNBOOK.md`.
+- [ ] Nightly SQLite snapshots exist and one is stored off the host.
+- [ ] The support server has a welcome channel and a bug-report channel.
+- [ ] A rollback image tag is known.
+
+## Application fields (draft)
+
+**Short description:** Procedural tabletop ambience and stingers for your voice
+channel. Loops for hours, no samples, no Content ID claims.
+
+**Long description:** DeathSaves.rip plays loop-safe fantasy ambience inside
+Discord. A DM runs `/scene dungeon`, the table talks over it for three hours,
+and `/stinger nat20` lands when the dice do. Every sound is synthesized from
+oscillators and noise, so streams and recordings are not exposed to Content ID
+claims. The bot stores only a server ID, the last channel, the last scene, and
+the server volume. It never reads messages or records voice. Commands: `/scene`,
+`/stinger`, `/volume`, `/now`, `/stop`, `/help`.
+
+**Command list:** the six commands above, with one-line descriptions.
+
+**Privacy policy:** _[URL]_
+
+**Terms of service:** _[URL]_
+
+**Support:** _[support server invite or URL]_
+
+## Do not
+
+- Do not claim user counts, reviews, benchmarks, or endorsements the project
+  does not have.
+- Do not add a privileged intent to make a feature easier; the current design
+  does not need one.
+- Do not submit with placeholder links.
+
+## References
+
+- Discord Developer Terms of Service
+- Discord Community Guidelines
+- Discord App Verification requirements in the Developer Portal
+
+Last updated: 8 December 2026

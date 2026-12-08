@@ -9,8 +9,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:test": "tsc -p tsconfig.test.json --noEmit",
+    "test": "DISCORD_TOKEN=test DISCORD_APP_ID=test tsx --test test/*.test.ts",
+    "check": "npm run typecheck && npm run typecheck:test && npm test",
     "start": "node --env-file=.env dist/index.js",
-    "dev": "tsx watch --env-file=.env src/index.ts"
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "soak": "node scripts/soak.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",

@@ -187,16 +187,21 @@ credit. The toolkit and encounter builder both do; keep it that way.
 
 The first surface that is not the website. DMs already run games in Discord; a
 slash-command bot that joins a voice channel and plays scenes and stingers puts
-the license-clean, loop-safe audio in the room without a second screen. This
-has real value and is worth doing, but it is not scheduled.
+the license-clean, loop-safe audio in the room without a second screen. The
+trial build is in `discord-bot/`; M5 testers are next.
 
 - [x] Design and hosting sketch — `discord-bot/DESIGN.md`,
       `discord-bot/HOSTING.md`; trial host: RackNerd 6 GB, Chicago, 2–5 testers
-- [ ] M1 — `/scene`, `/stop`, join/leave, one looping scene
-- [ ] M2 — manifest autocomplete, two-deck crossfade matching the site
-- [ ] M3 — `/stinger`, `/volume`, `/now`, rate limits
-- [ ] M4 — Docker, health, logs, deploy, 6-hour soak
-- [ ] M5 — 10 friendly DMs, then Discord App Verification and public listing
+- [x] M1 — `/scene`, `/stop`, join/leave, one looping scene
+- [x] M1.5 — SQLite state, resume on boot, `/now`
+- [x] M2 — manifest autocomplete, two-deck crossfade matching the site
+- [x] M3 — `/stinger`, `/volume`, `/now`, rate limits
+- [x] M4 — Docker, preflight, health/metrics, hashed logs, pinned image,
+      deploy/rollback scripts, soak harness, migration runbook — see
+      `discord-bot/RUNBOOK.md`
+- [ ] M5 — 10 friendly DMs, then Discord App Verification and public listing.
+      Drafts are in `discord-bot/TESTERS.md` and `discord-bot/VERIFICATION.md`;
+      the public privacy/terms URLs and support server still need the owner.
 
 Hosting is a VPS or Fly machine, not Cloudflare Pages: the Gateway websocket
 and Discord voice need a long-lived process. `discord-bot/HOSTING.md` sizes it

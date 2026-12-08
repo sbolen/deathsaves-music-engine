@@ -61,6 +61,10 @@ export function allScenes(): readonly Scene[] {
   return scenes;
 }
 
+export function allStingers(): readonly Stinger[] {
+  return stingers;
+}
+
 const STINGER_LABELS: Record<string, string> = {
   nat20: 'Natural 20',
   crit_fail: 'Critical Failure',

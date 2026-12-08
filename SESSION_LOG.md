@@ -4,12 +4,14 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** friendly scene and stinger labels in autocomplete;
-  before it, the Moods scene family and the saved-encounter party seats.
-- **State:** 8 pages; 76 scenes, 49 stingers, 37 tests; a campaign library with
-  encrypted sync codes and deletion; D1 database `deathsaves`; a cross-browser
-  smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`). Generated
-  `site/data/open5e/` is gitignored and rebuilt with `make toolkit-data`
+- **Latest feature commit:** the Discord bot M4 build (see the 2026-12-08
+  entry); before it, the audit pass and the landing distill.
+- **State:** 8 pages; 76 scenes, 49 stingers, 37 Python tests; a campaign library
+  with encrypted sync codes and deletion; D1 database `deathsaves`; a
+  cross-browser smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`);
+  Discord bot M4 with preflight, health/metrics, a pinned GHCR image, and a
+  soak harness. Generated `site/data/open5e/` is gitignored and rebuilt with
+  `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -1303,3 +1305,70 @@ the site's italic serif H1, and two pre-existing advisories. Screenshots at
 1440 and 390 confirm the section rhythm still reads without the labels.
 `make html` rebuilt eight pages and `make smoke` passed 82/82 across WebKit and
 Firefox.
+
+## 2026-12-08 — Discord bot M4
+
+**Why this slice.** M1–M3 shipped the commands, crossfade, stingers, volume, and
+resume. M4 turns the trial build into something a host can run and watch:
+preflight, readiness, metrics, rate limits, reconnect supervision, a pinned
+image, and a soak harness.
+
+**Runtime.**
+
+- `src/preflight.ts` checks ffmpeg, the data directory, and one real scene
+  decode before login. A broken host fails at boot instead of mid-session.
+- `src/health.ts` serves `/health` (503 until catalog, preflight, and gateway
+  are ready) and `/metrics` (Prometheus text). The Docker healthcheck and the
+  compose healthcheck both use it.
+- `src/metrics.ts` counts commands, scene changes, stingers, rate-limit
+  refusals, decode hits/misses, and reconnects; gauges cover guilds, sessions,
+  uptime, RSS, heap, catalog counts, and cache entries.
+- `src/ratelimit.ts` enforces one scene change per 3 s per guild and one
+  stinger per second per guild and per user.
+- `src/session.ts` adds a reconnect supervisor: discord.js gets 5 s to recover,
+  then the bot performs one clean rejoin; a second disconnect leaves and logs.
+- `src/logger.ts` hashes guild and channel IDs to 10 hex characters by default
+  (`LOG_HASH_IDS=false` opts out).
+- `/help` joins the command set, with counts read from the manifest.
+
+**Host.**
+
+- `Dockerfile` adds labels, `STOPSIGNAL`, `--enable-source-maps`, and a
+  `/health` healthcheck; the image carries `scripts/backup.mjs` and
+  `scripts/soak.mjs`.
+- `docker-compose.yml` uses a named `bot-data` volume, `init`, a 30 s stop
+  grace period, log rotation at 10 MB × 5, and the healthcheck.
+- `deploy.sh` snapshots the database, pulls the pinned image, recreates the
+  container, waits for `healthy`, and rolls back to the previous image on
+  failure. `backup.sh` uses `VACUUM INTO`, copies the snapshot to `./backups`,
+  and prunes after 14 days.
+- `.github/workflows/discord-bot.yml` runs `npm run check`, builds the image,
+  runs a 300 s fast soak inside it, then publishes
+  `ghcr.io/sbolen/deathsaves-discord-bot:sha-<sha>` and `:latest`.
+- `RUNBOOK.md` covers first deploy, updates, the six-hour soak, the
+  host-migration drill, backups/restore, rollback, and troubleshooting.
+
+**Tests.** 24 `node:test` cases over the transition policy, mixer (snap, fade,
+stinger, loop, stop), catalog load/resolve/URL, health readiness/metrics, rate
+limits, labels, and log hashing. `npm run check` passes typecheck, test
+typecheck, and the suite.
+
+**Verified.** `docker build` succeeded; the container preflight loaded 76 scenes
+and 49 stingers, decoded Dungeon (60 s) with ffmpeg 5.1.9, and served `/health`
+before an intentionally invalid token exited. The image's fast soak encoded
+15,000 frames (3.5 MB Opus, 0 errors, RSS 138→152 MB). A 120 s real-time soak
+passed at frameRatio 1.0 with RSS 88→72 MB. The full six-hour soak and the
+migration drill are host checks in `RUNBOOK.md`.
+
+**Deployed.** The image workflow is on `main`; the host pull/`up` needs the
+RackNerd box and the real bot token, which are not in this workspace. CI
+publishes the artifact; `./deploy.sh` is the host step.
+
+**M5.** Drafts added: `PRIVACY.md`, `TERMS.md`, `TESTERS.md`, and
+`VERIFICATION.md`. Still owner-side: publish the privacy/terms URLs, create the
+support server, recruit 2–5 then 10 DMs, and submit App Verification at 100
+guilds.
+
+**Open.** Filter sweeps are still logged but not applied. `opusscript` remains
+the encoder until stream count justifies native Opus. iOS/Safari and Chromium
+are still outside the site smoke suite; the bot has no physical-device test.

@@ -1,7 +1,8 @@
 # Discord bot hosting and capacity
 
-Status: **trial hosting decided**. Prices checked December 2026; re-check
-before committing. Design: `DESIGN.md`.
+Status: **trial hosting decided; M4 image and runbook shipped**. Prices checked
+December 2026; re-check before committing. Design: `DESIGN.md`; operations:
+`RUNBOOK.md`.
 
 ## Decision (2026-12-07)
 
