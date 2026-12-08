@@ -424,13 +424,6 @@
   color: var(--muted);
   font-size: var(--type-copy);
 }
-.lp-card-kicker {
-  color: var(--faint) !important;
-  font-size: var(--type-label) !important;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .lp-facts {
   margin: 4px 0 0;
   padding: 14px 0 0;

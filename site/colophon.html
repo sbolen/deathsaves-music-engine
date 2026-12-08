@@ -14,7 +14,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-09d">
+  <link rel="stylesheet" href="styles.css?v=2026-12-09e">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-08a">
 </head>
 <body>
@@ -41,7 +41,7 @@
           <div><dt>Palettes</dt><dd>10 + light mode</dd></div>
           <div><dt>Color source</dt><dd>OpenColor · MIT</dd></div>
           <div><dt>Font payload</dt><dd>163 KB, subset</dd></div>
-          <div><dt>Audit</dt><dd>20/20 · no open P2</dd></div>
+          <div><dt>Audit</dt><dd>20/20 · no open findings</dd></div>
         </dl>
       </aside>
     </section>
@@ -212,17 +212,19 @@
       <div class="section-head">
         <h2>Checked, not asserted.</h2>
         <p class="section-lede">
-          A technical audit on 7 December 2026 scores the site 20/20. Lighthouse
-          reports 100 for accessibility, best practices, and SEO on all eight
-          core pages. Both P2 findings are closed: the home page's light-mode
-          ledger labels now measure 5.0:1 or more on their tinted card in all
-          ten palettes, and the encounter builder fits a 320 px viewport.
+          A technical audit on 8 December 2026 scores the site 20/20 with no open
+          findings. Lighthouse reports 100 for accessibility, best practices, and
+          SEO on all eight core pages. The earlier P2s are closed — the home
+          page's light-mode ledger labels now measure 5.0:1 or more in all ten
+          palettes, and the encounter builder fits a 320 px viewport — and the
+          last P3 is gone: the handoff cards now lead with their headings, with
+          no kicker repeating the hero.
         </p>
       </div>
 
       <div class="table-wrap" tabindex="0" role="region" aria-label="Audit health score">
         <table class="about-table colophon-table">
-          <caption class="colophon-caption">Audit health score · 7 December 2026</caption>
+          <caption class="colophon-caption">Audit health score · 8 December 2026</caption>
           <thead>
             <tr>
               <th scope="col">Dimension</th>
@@ -254,14 +256,14 @@
             <tr>
               <th scope="row">Implementation</th>
               <td>4 / 4</td>
-              <td>Coherent; About and Colophon tables now share focus, caption, and row-header treatment</td>
+              <td>Coherent; landing sections open on their headings, with no repeated kickers or numbered scaffolding</td>
             </tr>
           </tbody>
           <tfoot>
             <tr>
               <th scope="row">Total</th>
               <td>20 / 20</td>
-              <td>Excellent; no open P1 or P2 findings</td>
+              <td>Excellent; no open findings</td>
             </tr>
           </tfoot>
         </table>
