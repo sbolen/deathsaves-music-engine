@@ -74,7 +74,7 @@ Checks:
 ```bash
 npm run typecheck      # src
 npm run typecheck:test # src + test
-npm test               # 23 unit tests
+npm test               # 24 unit tests
 npm run check          # all of the above
 npm run build          # dist/
 ```
