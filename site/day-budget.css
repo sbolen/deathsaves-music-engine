@@ -1,0 +1,406 @@
+/* Day budget — the shared XP ledger for the campaign and the table runner.
+   One session is one in-game day: a stacked meter of its fights and the daily
+   XP bar they are spending. Loaded after styles.css by both pages. */
+
+.day-budget {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.day-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.day-head-copy { display: grid; gap: 2px; }
+
+.day-kicker {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.day-basis {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-change {
+  flex: none;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--type-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.day-change:hover { color: var(--accent-strong); }
+
+.day-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--soft-1);
+}
+.day-controls[hidden] { display: none; }
+
+.day-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.day-field input,
+.day-field select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.day-field select { appearance: none; padding-right: 30px; cursor: pointer; }
+.day-field input:focus-visible,
+.day-field select:focus-visible { border-color: var(--accent); }
+
+.day-total {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.day-slash {
+  margin: 0 0.28em;
+  color: var(--faint);
+  font-weight: 400;
+}
+.day-unit {
+  margin-left: 0.35em;
+  color: var(--faint);
+  font-family: var(--sans);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.day-remaining {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+.day-remaining.is-over { color: var(--difficulty-deadly); }
+
+.day-meter {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 10px;
+  margin: 6px 0 12px;
+}
+
+.day-bar {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg-3);
+}
+
+.day-seg {
+  flex: 0 0 var(--share, 0%);
+  min-width: 0;
+  background: var(--tone, var(--difficulty-trivial));
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35);
+}
+.day-seg:last-child { box-shadow: none; }
+.day-seg.is-trivial,
+.day-legend-swatch.is-trivial { --tone: var(--difficulty-trivial); }
+.day-seg.is-low,
+.day-legend-swatch.is-low { --tone: var(--difficulty-low); }
+.day-seg.is-moderate,
+.day-legend-swatch.is-moderate { --tone: var(--difficulty-moderate); }
+.day-seg.is-high,
+.day-legend-swatch.is-high { --tone: var(--difficulty-high); }
+.day-seg.is-deadly,
+.day-legend-swatch.is-deadly { --tone: var(--difficulty-deadly); }
+.day-seg.is-pending {
+  background: transparent;
+  border: 1px dashed var(--tone, var(--muted));
+  box-shadow: none;
+  opacity: 0.85;
+}
+
+.day-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--marker, 100%);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--oc-gray-1);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  display: none;
+}
+.day-meter.is-over .day-marker { display: block; }
+
+.day-note {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  line-height: 1.5;
+}
+
+/* The meter key. Labels follow the day's edition (Easy/Medium/Hard/Deadly
+   for 2014, Low/Moderate/High for 2024); the runner adds the pending dash. */
+.day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.02em;
+}
+.day-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.day-legend-swatch {
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tone, var(--difficulty-trivial));
+}
+.day-legend-swatch.is-pending {
+  background: transparent;
+  border: 1px dashed var(--faint);
+}
+
+/* ------------------------------------------------------------------- rows */
+
+.day-list {
+  display: grid;
+  gap: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.day-row:first-child { border-top: 0; }
+.day-row.is-broken .day-row-name { color: var(--difficulty-deadly); }
+
+.day-row-copy { display: grid; gap: 2px; min-width: 0; }
+.day-row-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--type-small);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day-row-meta {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.day-row-xp {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.day-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.day-row-run {
+  color: var(--accent);
+  font-size: var(--type-label);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.day-row-run:hover { text-decoration: underline; text-underline-offset: 3px; }
+.day-row-remove {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.day-row-remove:hover { color: var(--difficulty-deadly); }
+
+.day-empty {
+  margin: 2px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--faint);
+  font-size: var(--type-small);
+}
+
+/* -------------------------------------------------------------------- add */
+
+.day-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.day-field-link { min-width: 0; }
+.day-add-button { white-space: nowrap; }
+
+.day-error {
+  margin: 0;
+  color: var(--error-text);
+  font-size: var(--type-label);
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------- runner panel */
+
+.day-panel-basis {
+  flex: none;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.day-projection {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: var(--type-label);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-pending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 2px;
+}
+.day-pending .day-row-name { color: var(--muted); }
+.day-pending .day-row-meta { color: var(--accent); }
+.day-pending .button { padding: 7px 12px; font-size: var(--type-label); }
+
+.day-in-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.day-in-day-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--faint);
+  font-size: var(--type-label);
+}
+.day-in-day-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--difficulty-low);
+}
+
+.day-preview-line {
+  margin: 10px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: var(--type-label);
+  line-height: 1.5;
+}
+.day-preview-link {
+  display: inline-block;
+  color: var(--accent);
+  font-size: var(--type-label);
+  text-decoration: none;
+}
+.day-preview-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 560px) {
+  .day-pending { grid-template-columns: minmax(0, 1fr) auto; }
+  .day-pending .button { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media (max-width: 560px) {
+  .day-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy xp"
+      "actions actions";
+    row-gap: 6px;
+  }
+  .day-row-copy { grid-area: copy; }
+  .day-row-xp { grid-area: xp; }
+  .day-row-actions { grid-area: actions; justify-content: flex-end; }
+  .day-add { grid-template-columns: minmax(0, 1fr); }
+  .day-add-button { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-seg { transition: none; }
+}

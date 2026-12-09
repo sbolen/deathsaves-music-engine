@@ -387,6 +387,33 @@
   color: var(--faint);
   letter-spacing: 0.1em;
 }
+
+/* The arc reads as a run of days: each card gets a thin version of the
+   session's day meter. */
+.camp-session-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.camp-session-day-bar {
+  display: flex;
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-3);
+}
+.camp-session-day-bar.is-over {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--difficulty-deadly) 50%, transparent);
+}
+.camp-session-day-text {
+  flex: none;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.camp-session-day .day-seg { box-shadow: none; }
 .camp-board-empty {
   margin: 0;
   padding: 22px 0;

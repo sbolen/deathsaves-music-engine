@@ -267,10 +267,13 @@
   }
 
   function signatureFor(current) {
-    const monsters = Array.from(current.monsters, ([key, qty]) => `${key}~${qty}`)
-      .sort()
-      .join(",");
-    return `${current.rules}|${current.party}|${current.level}|${monsters}`;
+    /* Same canonical key the campaign day matches on. */
+    return window.XpBudget.encounterKey({
+      rules: current.rules,
+      party: current.party,
+      level: current.level,
+      monsters: current.monsters,
+    });
   }
 
   function readStore() {
@@ -700,6 +703,247 @@
     };
   }
 
+  /* -------------------------------------------------------------- day ledger */
+
+  function currentDaySession() {
+    if (!activeCampaign || !Array.isArray(activeCampaign.sessions)) return null;
+    return (
+      activeCampaign.sessions.find((session) => session.id === activeCampaign.activeSessionId) ||
+      null
+    );
+  }
+
+  /* The fight on the table, priced the same way the builder prices it. */
+  function currentFight() {
+    if (!window.XpBudget || !state.monsters.size) return null;
+    const result = window.XpBudget.buildEntry({
+      rules: state.rules,
+      party: state.party,
+      level: state.level,
+      monsters: state.monsters,
+      lookup: (key) => byKey.get(key) || null,
+    });
+    return result.entry || null;
+  }
+
+  function daySegment(xp, tone, scale) {
+    const segment = el("span", `day-seg ${tone}`);
+    const share = ((Number(xp) || 0) / (scale || 1)) * 100;
+    segment.style.setProperty("--share", `${share}%`);
+    return segment;
+  }
+
+  function dayMeta(entry) {
+    const count = Number(entry.count) || 0;
+    const monsters = count ? `${count} ${count === 1 ? "monster" : "monsters"}` : "Saved link";
+    return `${monsters} · ${entry.rules} · L${entry.level}`;
+  }
+
+  function addCurrentFight(entry) {
+    const session = currentDaySession();
+    if (!session || !activeCampaign || !entry) return;
+    const updated = window.CampaignState.addEncounter(activeCampaign.id, session.id, {
+      ...entry,
+      addedAt: Date.now(),
+    });
+    if (!updated) return;
+    activeCampaign = updated;
+    scheduleCampaignSync();
+    renderDay();
+    announce("This fight is in the day.");
+  }
+
+  function removeDayFight(encounterId) {
+    const session = currentDaySession();
+    if (!session || !activeCampaign) return;
+    const updated = window.CampaignState.removeEncounter(
+      activeCampaign.id,
+      session.id,
+      encounterId
+    );
+    if (!updated) return;
+    activeCampaign = updated;
+    scheduleCampaignSync();
+    renderDay();
+    announce("Fight removed from the day.");
+  }
+
+  function renderDay() {
+    const body = $("#day-body");
+    const basis = $("#day-basis-inline");
+    const kicker = $("#day-kicker");
+    if (!body || !window.XpBudget) return;
+    const X = window.XpBudget;
+    const session = currentDaySession();
+    const day = X.dayBudget(
+      session ? session.budget : { rules: state.rules, level: state.level, party: state.party }
+    );
+    const entries = session ? session.encounters : [];
+    const fight = currentFight();
+    const inDay = fight && entries.find((entry) => entry.key && entry.key === fight.key);
+    const pending = fight && !inDay ? fight : null;
+    const summary = X.daySummary(entries, day);
+
+    if (kicker) kicker.textContent = activeCampaign ? activeCampaign.name : "No campaign yet";
+    if (basis) basis.textContent = `${day.rules} · ${day.party} PCs · L${day.level}`;
+    body.replaceChildren();
+
+    const total = el("p", "day-total");
+    total.append(
+      el("span", null, X.formatNumber(summary.used)),
+      el("span", "day-slash", "/"),
+      el("span", null, X.formatNumber(summary.total)),
+      el("span", "day-unit", "XP")
+    );
+    body.append(total);
+
+    const remaining = el(
+      "p",
+      "day-remaining",
+      summary.over
+        ? `${X.formatNumber(summary.over)} XP over`
+        : `${X.formatNumber(summary.left)} XP left`
+    );
+    remaining.classList.toggle("is-over", summary.over > 0);
+    body.append(remaining);
+
+    const scale = Math.max(summary.used + (pending ? pending.xp : 0), summary.total) || 1;
+    const meter = el("div", "day-meter");
+    const bar = el("div", "day-bar");
+    if (summary.over > 0) meter.classList.add("is-over");
+    entries.forEach((entry) => {
+      bar.append(daySegment(entry.xp, X.toneForXp(entry.xp, day), scale));
+    });
+    if (pending) {
+      const ghost = daySegment(pending.xp, X.toneForXp(pending.xp, day), scale);
+      ghost.classList.add("is-pending");
+      ghost.title = `${pending.name} · ${X.formatNumber(pending.xp)} XP, not in the day yet`;
+      bar.append(ghost);
+    }
+    meter.append(bar, el("span", "day-marker"));
+    meter.style.setProperty("--marker", `${(summary.total / scale) * 100}%`);
+    meter.setAttribute("role", "img");
+    meter.setAttribute(
+      "aria-label",
+      entries.length
+        ? `${X.formatNumber(summary.used)} of ${X.formatNumber(summary.total)} XP${
+            summary.over ? `, ${X.formatNumber(summary.over)} over` : ""
+          }`
+        : `Daily budget of ${X.formatNumber(summary.total)} XP, no fights yet`
+    );
+    body.append(meter);
+    const mixed = entries.some(
+      (entry) => entry.rules !== day.rules || entry.level !== day.level
+    );
+    body.append(
+      el(
+        "p",
+        "day-note",
+        mixed ? `${day.note} One or more fights use a different basis.` : day.note
+      )
+    );
+
+    const legend = el("ul", "day-legend");
+    legend.setAttribute("aria-label", "Meter key");
+    X.difficultyLegend(day.rules).forEach(({ tone, label }) => {
+      const item = el("li");
+      const swatch = el("span", `day-legend-swatch ${tone}`);
+      swatch.setAttribute("aria-hidden", "true");
+      item.append(swatch, document.createTextNode(label));
+      legend.append(item);
+    });
+    const pendingKey = el("li");
+    const pendingSwatch = el("span", "day-legend-swatch is-pending");
+    pendingSwatch.setAttribute("aria-hidden", "true");
+    pendingKey.append(pendingSwatch, document.createTextNode("Pending"));
+    legend.append(pendingKey);
+    body.append(legend);
+
+    if (!activeCampaign) {
+      const preview = el(
+        "p",
+        "day-preview-line",
+        fight
+          ? `This fight is ${X.formatNumber(fight.xp)} XP. Open a campaign to keep a day.`
+          : "Open a campaign to keep a day."
+      );
+      const link = el("a", "day-preview-link", "Open the campaign →");
+      link.href = "campaign.html";
+      body.append(preview, link);
+      return;
+    }
+
+    if (!session) {
+      const empty = el("p", "day-preview-line", "Add a session on the campaign page to keep a day.");
+      const link = el("a", "day-preview-link", "Open the campaign →");
+      link.href = "campaign.html";
+      body.append(empty, link);
+      return;
+    }
+
+    if (entries.length) {
+      const list = el("ul", "day-list");
+      entries.forEach((entry) => {
+        const row = el("li", "day-row");
+        const copy = el("div", "day-row-copy");
+        copy.append(
+          el("p", "day-row-name", entry.name || "Saved fight"),
+          el("p", "day-row-meta", entry.broken ? "Could not price this link" : dayMeta(entry))
+        );
+        const xp = el("p", "day-row-xp", `${X.formatNumber(entry.xp)} XP`);
+        const actions = el("div", "day-row-actions");
+        const remove = el("button", "day-row-remove", "Remove");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Remove ${entry.name || "this fight"} from the day`);
+        remove.addEventListener("click", () => removeDayFight(entry.id));
+        actions.append(remove);
+        row.append(copy, xp, actions);
+        list.append(row);
+      });
+      body.append(list);
+    }
+
+    if (pending) {
+      const projected = summary.used + pending.xp;
+      const overBy = projected - summary.total;
+      body.append(
+        el(
+          "p",
+          "day-projection",
+          `This fight adds ${X.formatNumber(pending.xp)} XP → ${X.formatNumber(projected)} XP, ${
+            overBy > 0
+              ? `${X.formatNumber(overBy)} XP over`
+              : `${X.formatNumber(summary.total - projected)} XP left`
+          }.`
+        )
+      );
+
+      const row = el("div", "day-pending");
+      const copy = el("div", "day-row-copy");
+      copy.append(
+        el("p", "day-row-name", pending.name),
+        el("p", "day-row-meta", "Not in the day yet")
+      );
+      const add = el("button", "button primary runner-small", "Add this fight");
+      add.type = "button";
+      add.addEventListener("click", () => addCurrentFight(pending));
+      row.append(copy, el("p", "day-row-xp", `${X.formatNumber(pending.xp)} XP`), add);
+      body.append(row);
+    } else if (inDay) {
+      const row = el("div", "day-in-day");
+      row.append(el("span", "day-in-day-label", "In the day"));
+      body.append(row);
+    } else if (!fight) {
+      body.append(
+        el(
+          "p",
+          "day-preview-line",
+          "Open a fight from the builder to add it to the day."
+        )
+      );
+    }
+  }
+
   /* ------------------------------------------------------------------ render */
 
   function renderAll() {
@@ -711,6 +955,7 @@
     renderStingers();
     renderAudio();
     renderLoot();
+    renderDay();
     updateEditLink();
   }
 
@@ -1425,8 +1670,7 @@
   }
 
   function monsterXp(creature) {
-    const xp = Number(creature.xp);
-    return xp > 0 ? xp : 0;
+    return window.XpBudget.monsterXp(creature);
   }
 
   function suggestAudio() {
@@ -2472,6 +2716,15 @@
     });
 
     hold(window, "pagehide", persist);
+
+    /* Another page (or another tab, via sync) changed the day. */
+    if (window.CampaignState && typeof window.CampaignState.subscribe === "function") {
+      const unsubscribe = window.CampaignState.subscribe((next) => {
+        activeCampaign = next;
+        renderDay();
+      });
+      if (window.SiteNav && window.SiteNav.onLeave) window.SiteNav.onLeave(unsubscribe);
+    }
   }
 
   /* Current roster for saved encounters. Read by saved-encounters.js. */

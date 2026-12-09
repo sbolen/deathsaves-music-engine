@@ -56,7 +56,25 @@
     formTitle: $("#editor-title"),
     fTitle: $("#f-title"),
     fScene: $("#f-scene"),
-    fEncounter: $("#f-encounter"),
+    dayBasis: $("#day-basis"),
+    dayChange: $("#day-change"),
+    dayControls: $("#day-controls"),
+    dayRules: $("#day-rules"),
+    dayParty: $("#day-party"),
+    dayLevel: $("#day-level"),
+    dayUsed: $("#day-used"),
+    dayCap: $("#day-cap"),
+    dayRemaining: $("#day-remaining"),
+    dayMeter: $("#day-meter"),
+    dayBar: $("#day-bar"),
+    dayNote: $("#day-note"),
+    dayLegend: $("#day-legend"),
+    dayList: $("#day-list"),
+    dayEmpty: $("#day-empty"),
+    dayAdd: $("#day-add"),
+    dayAddButton: $("#day-add-button"),
+    dayLink: $("#day-link"),
+    dayError: $("#day-error"),
     fNotes: $("#f-notes"),
     fStart: $("#f-start"),
     fDelete: $("#f-delete"),
@@ -101,6 +119,8 @@
   let campaign = null;
   let editingId = null;
   let scenes = new Map();
+  let bestiary = new Map();
+  let bestiaryPromise = null;
   let fieldTimer = null;
   let syncTimer = null;
   let toastTimer = null;
@@ -171,6 +191,61 @@
     return scene ? scene.title : titleCase(key);
   }
 
+  /* ---------------------------------------------------------------- bestiary */
+
+  /* The runner's compact index is enough to price a pasted link. Load it once
+     in the background; the day renders from stored XP until it arrives. */
+  function loadBestiary() {
+    if (bestiaryPromise) return bestiaryPromise;
+    bestiaryPromise = fetch("data/open5e/creatures-runner.json", { cache: "no-cache" })
+      .then((response) => {
+        if (!response.ok) throw new Error(`creatures → ${response.status}`);
+        return response.json();
+      })
+      .then((creatures) => {
+        bestiary = new Map((creatures || []).map((creature) => [creature.key, creature]));
+        return bestiary;
+      })
+      .catch(() => bestiary);
+    return bestiaryPromise;
+  }
+
+  function lookupMonster(key) {
+    return bestiary.get(key) || null;
+  }
+
+  /* Migration leaves a legacy link without an XP value. Once the index is
+     here, price it and write the result back so the bar is stable on reload. */
+  function resolveDay(session) {
+    if (!session || !window.XpBudget || !bestiary.size) return;
+    let changed = false;
+    const encounters = session.encounters.map((entry) => {
+      if (entry.xp !== null) return entry;
+      const parsed = window.XpBudget.parseEncounterLink(entry.url, lookupMonster);
+      changed = true;
+      if (parsed.error) {
+        return { ...entry, xp: 0, count: 0, broken: true };
+      }
+      return {
+        ...entry,
+        name: entry.name || parsed.entry.name,
+        key: entry.key || parsed.entry.key,
+        rules: parsed.entry.rules,
+        party: parsed.entry.party,
+        level: parsed.entry.level,
+        xp: parsed.entry.xp,
+        count: parsed.entry.count,
+        broken: false,
+      };
+    });
+    if (!changed) return;
+    campaign = window.CampaignState.updateSession(campaign.id, session.id, {
+      encounters,
+      /* A legacy link also sets the day's basis, which did not exist yet. */
+      budget: undefined,
+    });
+  }
+
   /* ----------------------------------------------------------------- render */
 
   function render() {
@@ -188,6 +263,9 @@
     if (!campaign.sessions.some((session) => session.id === editingId)) {
       editingId = campaign.activeSessionId || null;
     }
+
+    /* Price any link migrated from the single-encounter era before drawing. */
+    campaign.sessions.forEach((session) => resolveDay(session));
 
     renderLibrary();
     renderHero();
@@ -334,7 +412,7 @@
       button.classList.toggle("is-next", session.status === "next");
       button.classList.toggle("is-played", session.status === "played");
       button.classList.toggle("is-active", session.id === editingId);
-      button.classList.toggle("has-encounter", Boolean(session.encounter));
+      button.classList.toggle("has-encounter", session.encounters.length > 0);
 
       const num = document.createElement("span");
       num.className = "camp-session-num";
@@ -356,6 +434,34 @@
       meta.append(status);
 
       button.append(num, title, scene, meta);
+
+      if (window.XpBudget && session.encounters.length) {
+        const X = window.XpBudget;
+        const day = X.dayBudget(session.budget);
+        const summary = X.daySummary(session.encounters, day);
+        const wrap = document.createElement("span");
+        wrap.className = "camp-session-day";
+        const bar = document.createElement("span");
+        bar.className = "camp-session-day-bar";
+        const scale = Math.max(summary.used, summary.total) || 1;
+        session.encounters.forEach((entry) => {
+          const segment = document.createElement("span");
+          segment.className = `day-seg ${X.toneForXp(entry.xp, day)}`;
+          segment.style.setProperty(
+            "--share",
+            `${((Number(entry.xp) || 0) / scale) * 100}%`
+          );
+          bar.append(segment);
+        });
+        bar.classList.toggle("is-over", summary.over > 0);
+        const text = document.createElement("span");
+        text.className = "camp-session-day-text";
+        text.textContent = `${X.formatNumber(summary.used)}/${X.formatNumber(summary.total)}`;
+        wrap.append(bar, text);
+        wrap.setAttribute("aria-hidden", "true");
+        button.append(wrap);
+      }
+
       button.addEventListener("click", () => {
         editingId = session.id;
         window.CampaignState.setActive(campaign.id, session.id);
@@ -384,7 +490,6 @@
     els.kicker.textContent = `Session ${String(index + 1).padStart(2, "0")}`;
     els.formTitle.textContent = session.title;
     if (document.activeElement !== els.fTitle) els.fTitle.value = session.title;
-    if (document.activeElement !== els.fEncounter) els.fEncounter.value = session.encounter;
     if (document.activeElement !== els.fNotes) els.fNotes.value = session.notes;
     if (document.activeElement !== els.fScene) els.fScene.value = session.scene || "";
     if (!els.fScene.options.length) {
@@ -394,6 +499,163 @@
       button.setAttribute("aria-pressed", String(button.dataset.status === session.status));
     });
     els.fStart.innerHTML = '<span class="icon" aria-hidden="true">▶</span> Start this session';
+    renderDay(session);
+  }
+
+  /* -------------------------------------------------------------- day ledger */
+
+  function dayMeta(entry) {
+    const count = Number(entry.count) || 0;
+    const monsters = count ? plural(count, "monster", "monsters") : "Saved link";
+    return `${monsters} · ${entry.rules} · level ${entry.level}`;
+  }
+
+  function runnerHref(entry) {
+    const url = String(entry.url || "");
+    if (url.includes("encounter.html")) return url.replace("encounter.html", "runner.html");
+    const link = window.XpBudget ? window.XpBudget.parseLink(url) : null;
+    if (!link) return url;
+    return window.XpBudget
+      .buildUrl({
+        rules: link.rules,
+        party: link.party,
+        level: link.level,
+        monsters: link.monsters,
+      })
+      .replace("encounter.html", "runner.html");
+  }
+
+  /* Numbers, meter, and note. Kept separate from the rows so changing the
+     budget basis never rebuilds the list under a click. */
+  function renderDayFigures(session) {
+    if (!session || !window.XpBudget || !els.dayBar) return null;
+    const X = window.XpBudget;
+    const day = X.dayBudget(session.budget);
+    const entries = session.encounters;
+    const summary = X.daySummary(entries, day);
+
+    els.dayBasis.textContent = `${day.rules} · ${plural(
+      day.party,
+      "character",
+      "characters"
+    )} · level ${day.level}`;
+    if (document.activeElement !== els.dayRules) els.dayRules.value = day.rules;
+    if (document.activeElement !== els.dayParty) els.dayParty.value = String(day.party);
+    if (document.activeElement !== els.dayLevel) els.dayLevel.value = String(day.level);
+
+    els.dayUsed.textContent = X.formatNumber(summary.used);
+    els.dayCap.textContent = X.formatNumber(summary.total);
+    els.dayRemaining.textContent = summary.over
+      ? `${X.formatNumber(summary.over)} XP over`
+      : `${X.formatNumber(summary.left)} XP left`;
+    els.dayRemaining.classList.toggle("is-over", summary.over > 0);
+
+    els.dayBar.replaceChildren();
+    const scale = Math.max(summary.used, summary.total) || 1;
+    entries.forEach((entry) => {
+      const segment = document.createElement("span");
+      segment.className = `day-seg ${X.toneForXp(entry.xp, day)}`;
+      const share = ((Number(entry.xp) || 0) / scale) * 100;
+      segment.style.setProperty("--share", `${share}%`);
+      segment.title = `${entry.name || "Fight"} · ${X.formatNumber(entry.xp)} XP`;
+      els.dayBar.append(segment);
+    });
+    els.dayMeter.classList.toggle("is-empty", entries.length === 0);
+    els.dayMeter.classList.toggle("is-over", summary.over > 0);
+    els.dayMeter.style.setProperty("--marker", `${(summary.total / scale) * 100}%`);
+    els.dayMeter.setAttribute(
+      "aria-label",
+      entries.length
+        ? `${X.formatNumber(summary.used)} of ${X.formatNumber(summary.total)} XP${
+            summary.over ? `, ${X.formatNumber(summary.over)} over` : ""
+          }`
+        : `Daily budget of ${X.formatNumber(summary.total)} XP, no fights yet`
+    );
+
+    const mixed = entries.some(
+      (entry) => entry.rules !== day.rules || entry.level !== day.level
+    );
+    els.dayNote.textContent = mixed
+      ? `${day.note} One or more fights use a different basis.`
+      : day.note;
+
+    els.dayLegend.replaceChildren();
+    X.difficultyLegend(day.rules).forEach(({ tone, label }) => {
+      const item = document.createElement("li");
+      const swatch = document.createElement("span");
+      swatch.className = `day-legend-swatch ${tone}`;
+      swatch.setAttribute("aria-hidden", "true");
+      item.append(swatch, document.createTextNode(label));
+      els.dayLegend.append(item);
+    });
+    return day;
+  }
+
+  function renderDay(session) {
+    if (!session || !window.XpBudget || !els.dayBar) return;
+    const day = renderDayFigures(session);
+    if (!day) return;
+    const X = window.XpBudget;
+    const entries = session.encounters;
+
+    els.dayList.replaceChildren();
+    entries.forEach((entry) => {
+      const row = document.createElement("li");
+      row.className = "day-row";
+      if (entry.broken) row.classList.add("is-broken");
+
+      const copy = document.createElement("div");
+      copy.className = "day-row-copy";
+      const name = document.createElement("p");
+      name.className = "day-row-name";
+      name.textContent = entry.name || "Saved fight";
+      const meta = document.createElement("p");
+      meta.className = "day-row-meta";
+      meta.textContent = entry.broken ? "Could not price this link" : dayMeta(entry);
+      copy.append(name, meta);
+
+      const xp = document.createElement("p");
+      xp.className = "day-row-xp";
+      xp.append(document.createTextNode(X.formatNumber(entry.xp)));
+      xp.append(document.createTextNode(" XP"));
+
+      const actions = document.createElement("div");
+      actions.className = "day-row-actions";
+      const run = document.createElement("a");
+      run.className = "day-row-run";
+      run.href = runnerHref(entry);
+      run.textContent = "Run";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "day-row-remove";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${entry.name || "this fight"} from the day`);
+      remove.addEventListener("click", () => {
+        const updated = window.CampaignState.removeEncounter(
+          campaign.id,
+          session.id,
+          entry.id
+        );
+        if (!updated) return;
+        campaign = updated;
+        renderDay(currentSession());
+        renderStrip();
+        renderStatsOnly();
+        maybeSync();
+      });
+      actions.append(run, remove);
+
+      row.append(copy, xp, actions);
+      els.dayList.append(row);
+    });
+
+    els.dayEmpty.hidden = entries.length > 0;
+  }
+
+  function sayDay(message) {
+    if (!els.dayError) return;
+    els.dayError.textContent = message;
+    els.dayError.hidden = !message;
   }
 
   function renderTable() {
@@ -505,7 +767,6 @@
         title: els.fTitle.value,
         scene,
         sceneTitle: sceneTitle(scene),
-        encounter: els.fEncounter.value,
         notes: els.fNotes.value,
       });
       if (!campaign) return;
@@ -960,7 +1221,7 @@
     });
 
     els.form.addEventListener("submit", (event) => event.preventDefault());
-    [els.fTitle, els.fEncounter, els.fNotes].forEach((input) => {
+    [els.fTitle, els.fNotes].forEach((input) => {
       input.addEventListener("input", queueFieldSave);
     });
     els.fScene.addEventListener("change", () => {
@@ -986,6 +1247,86 @@
         render();
         maybeSync();
       });
+    });
+
+    /* ---------------------------------------------------------- day ledger */
+
+    els.dayChange.addEventListener("click", () => {
+      const opening = els.dayControls.hidden;
+      els.dayControls.hidden = !opening;
+      els.dayChange.setAttribute("aria-expanded", String(opening));
+      els.dayChange.textContent = opening ? "Done" : "Change";
+      if (opening) els.dayRules.focus();
+    });
+
+    function commitBudget() {
+      const session = currentSession();
+      if (!session || !campaign) return;
+      campaign = window.CampaignState.setBudget(campaign.id, session.id, {
+        rules: els.dayRules.value,
+        party: els.dayParty.value,
+        level: els.dayLevel.value,
+      });
+      if (!campaign) return;
+      editingId = session.id;
+      /* Update the figures only: a full redraw here would replace the very
+         button the blur that triggered this change is about to click. */
+      renderDayFigures(currentSession());
+      renderStrip();
+      renderStatsOnly();
+      maybeSync();
+    }
+
+    [els.dayRules, els.dayParty, els.dayLevel].forEach((input) => {
+      input.addEventListener("change", commitBudget);
+    });
+
+    els.dayLink.addEventListener("input", () => sayDay(""));
+
+    async function addDayLink() {
+      const session = currentSession();
+      if (!session || !campaign || !window.XpBudget) return;
+      const value = els.dayLink.value.trim();
+      if (!value) {
+        sayDay("Paste an encounter link first.");
+        els.dayLink.focus();
+        return;
+      }
+      if (!bestiary.size) await loadBestiary();
+      const parsed = window.XpBudget.parseEncounterLink(value, lookupMonster);
+      if (parsed.error) {
+        sayDay(parsed.error);
+        els.dayLink.focus();
+        return;
+      }
+      if (session.encounters.some((entry) => entry.key === parsed.entry.key)) {
+        sayDay("That fight is already in the day.");
+        els.dayLink.focus();
+        return;
+      }
+      const updated = window.CampaignState.addEncounter(campaign.id, session.id, {
+        ...parsed.entry,
+        addedAt: Date.now(),
+      });
+      if (!updated) {
+        sayDay("Could not add that fight. Try again.");
+        return;
+      }
+      campaign = updated;
+      els.dayLink.value = "";
+      sayDay("");
+      renderDay(currentSession());
+      renderStrip();
+      renderStatsOnly();
+      maybeSync();
+      els.dayLink.focus();
+    }
+
+    els.dayAddButton.addEventListener("click", addDayLink);
+    els.dayLink.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      addDayLink();
     });
 
     els.fStart.addEventListener("click", () => {
@@ -1074,6 +1415,17 @@
     campaign = store ? window.CampaignState.read() : null;
     editingId = campaign ? campaign.activeSessionId : null;
     render();
+
+    /* Price any link migrated from the single-encounter era without holding
+       up the first paint. Only redraw when a day actually had an unpriced
+       link, so a normal page load does not swap the DOM under the GM. */
+    loadBestiary().then(() => {
+      if (!campaign) return;
+      const needsPricing = campaign.sessions.some((session) =>
+        session.encounters.some((entry) => entry.xp === null)
+      );
+      if (needsPricing) render();
+    });
 
     await initialSync();
   }

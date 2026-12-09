@@ -18,7 +18,8 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-09f">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-12a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-11a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-12b">
+  <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
   <!-- @include header section="campaign" -->
@@ -149,7 +150,7 @@
           <div class="camp-board-head">
             <div>
               <h2 id="arc-title">The arc</h2>
-              <p>Every session keeps its scene and its encounter. One is next.</p>
+              <p>Every session keeps its scene and its day. One is next.</p>
             </div>
             <p class="camp-board-count" id="arc-count">0 sessions</p>
           </div>
@@ -163,7 +164,7 @@
           <div class="camp-editor" id="camp-editor">
             <div class="camp-editor-empty" id="editor-empty">
               <h2>Pick a session.</h2>
-              <p>Choose a card above to edit its scene, encounter, and notes.</p>
+              <p>Choose a card above to edit its scene, day, and notes.</p>
             </div>
 
             <form class="session-form" id="session-form" hidden>
@@ -187,10 +188,64 @@
                 </span>
               </label>
 
-              <label class="field">
-                <span>Encounter link <em>optional</em></span>
-                <input id="f-encounter" maxlength="500" autocomplete="off" placeholder="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=…">
-              </label>
+              <fieldset class="day-budget" id="day-budget">
+                <legend class="sr-only">Daily budget</legend>
+                <div class="day-head">
+                  <div class="day-head-copy">
+                    <p class="day-kicker">Daily budget</p>
+                    <p class="day-basis" id="day-basis">2024 · 4 characters · level 5</p>
+                  </div>
+                  <button class="day-change" id="day-change" type="button" aria-expanded="false" aria-controls="day-controls">Change</button>
+                </div>
+
+                <div class="day-controls" id="day-controls" hidden>
+                  <label class="day-field">
+                    <span>Rules</span>
+                    <span class="select-wrap">
+                      <select id="day-rules">
+                        <option value="2024">2024</option>
+                        <option value="2014">2014</option>
+                      </select>
+                      <span class="chevron" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <label class="day-field">
+                    <span>Characters</span>
+                    <input id="day-party" type="number" min="1" max="10" step="1" inputmode="numeric">
+                  </label>
+                  <label class="day-field">
+                    <span>Level</span>
+                    <input id="day-level" type="number" min="1" max="20" step="1" inputmode="numeric">
+                  </label>
+                </div>
+
+                <p class="day-total">
+                  <span id="day-used">0</span><span class="day-slash" aria-hidden="true">/</span><span id="day-cap">0</span>
+                  <span class="day-unit">XP</span>
+                </p>
+                <p class="day-remaining" id="day-remaining">—</p>
+
+                <div class="day-meter" id="day-meter" role="img" aria-label="Daily XP budget">
+                  <div class="day-bar" id="day-bar"></div>
+                  <span class="day-marker" aria-hidden="true"></span>
+                </div>
+
+                <p class="day-note" id="day-note"></p>
+
+                <ul class="day-legend" id="day-legend" aria-label="Meter key"></ul>
+
+                <ul class="day-list" id="day-list"></ul>
+                <p class="day-empty" id="day-empty">No fights yet. Paste a link below to start the day.</p>
+
+                <div class="day-add" id="day-add">
+                  <label class="day-field day-field-link">
+                    <span>Add an encounter</span>
+                    <input id="day-link" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="day-error" placeholder="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=…">
+                  </label>
+                  <button class="button ghost day-add-button" id="day-add-button" type="button">Add to the day</button>
+                </div>
+                <p class="day-error" id="day-error" role="alert" hidden></p>
+              </fieldset>
 
               <label class="field">
                 <span>Notes</span>
@@ -307,11 +362,12 @@
   <script src="page-nav.js?v=2026-12-11b" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
-  <script src="campaign-state.js?v=2026-12-12a" defer></script>
+  <script src="xp-budget.js?v=2026-12-12d" defer></script>
+  <script src="campaign-state.js?v=2026-12-12b" defer></script>
   <script src="mini-player.js?v=2026-12-12a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-11b" defer></script>
+  <script src="campaign.js?v=2026-12-12c" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

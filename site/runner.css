@@ -929,6 +929,10 @@ button.combatant-link {
 
 /* -------------------------------------------------------------------- print */
 
+/* The runner rail is denser than the campaign editor, so the day note gets a
+   little more air under the meter. */
+#day-body .day-note { margin-top: 4px; }
+
 @media print {
   body::before { display: none; }
 

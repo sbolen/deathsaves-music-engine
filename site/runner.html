@@ -17,8 +17,9 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-09f">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-12a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="runner.css?v=2026-12-12a">
+  <link rel="stylesheet" href="runner.css?v=2026-12-12c">
   <link rel="stylesheet" href="loot.css?v=2026-12-10c">
+  <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
   <!-- @include header section="toolkit" page="runner" -->
@@ -131,6 +132,17 @@
         </div>
 
         <aside class="runner-side">
+          <section class="runner-panel day-panel" id="day-panel" aria-labelledby="day-heading">
+            <div class="panel-head">
+              <div>
+                <p class="status-label" id="day-kicker">The day</p>
+                <h2 id="day-heading">Daily budget</h2>
+              </div>
+              <span class="day-panel-basis" id="day-basis-inline"></span>
+            </div>
+            <div id="day-body"></div>
+          </section>
+
           <section class="runner-panel loot-runner-panel" aria-labelledby="runner-loot-heading">
             <div class="panel-head">
               <div>
@@ -237,11 +249,12 @@
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-12a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
-  <script src="campaign-state.js?v=2026-12-12a" defer></script>
+  <script src="xp-budget.js?v=2026-12-12d" defer></script>
+  <script src="campaign-state.js?v=2026-12-12b" defer></script>
   <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
   <script src="loot.js?v=2026-12-09c" defer></script>
-  <script src="runner.js?v=2026-12-12d" defer></script>
+  <script src="runner.js?v=2026-12-12g" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>

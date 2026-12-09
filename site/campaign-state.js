@@ -15,10 +15,22 @@
  *     version: 1,
  *     id, name,
  *     party: [{ id, name, maxHp, dex }],
- *     sessions: [{ id, title, scene, sceneTitle, encounter, notes, status, updatedAt }],
+ *     sessions: [session, ...],
  *     activeSessionId,
  *     createdAt, updatedAt
  *   }
+ *
+ *   session = {
+ *     id, title, scene, sceneTitle, notes, status, updatedAt,
+ *     encounters: [{ id, name, url, key, rules, party, level, xp, count, addedAt }],
+ *     budget: { rules, level, party },
+ *     encounter   // legacy mirror of encounters[0].url for older readers
+ *   }
+ *
+ * One session is one in-game day: its encounter list is what the party has
+ * fought (or will fight), and its budget is the daily XP bar. A session saved
+ * before the day ledger existed keeps its single `encounter` string; reading
+ * it migrates that link into `encounters[0]`.
  *
  * The v2 store replaced a single campaign under deathsaves.campaign.v1. Reading
  * an old key migrates it into the library and removes the old key. A sync blob
@@ -37,6 +49,7 @@
   const STATUSES = ["planned", "next", "played"];
   const PARTY_LIMIT = 24;
   const PLAYER_NAME_MAX = 48;
+  const ENCOUNTER_LIMIT = 40;
 
   const listeners = new Set();
 
@@ -83,15 +96,133 @@
   function normaliseSession(raw, index) {
     if (!raw || typeof raw !== "object") return null;
     const status = STATUSES.includes(raw.status) ? raw.status : "planned";
+    const encounters = normaliseEncounters(raw);
+    const budget = normaliseBudget(raw.budget, encounters[0]);
     return {
       id: typeof raw.id === "string" && raw.id ? raw.id : sessionId(),
       title: text(raw.title, 120) || `Session ${index + 1}`,
       scene: text(raw.scene, 64),
       sceneTitle: text(raw.sceneTitle, 80),
-      encounter: text(raw.encounter, 500),
+      encounters,
+      /* Older readers still look at the single link. Keep it in step. */
+      encounter: encounters[0] ? encounters[0].url : "",
+      budget,
       notes: text(raw.notes, 2000),
       status,
       updatedAt: Number(raw.updatedAt) || 0,
+    };
+  }
+
+  function clampNumber(value, min, max, fallback) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(number)));
+  }
+
+  /* Small deterministic hash so a migrated link keeps the same id across reads. */
+  function hashText(value) {
+    let hash = 5381;
+    for (let i = 0; i < value.length; i += 1) {
+      hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash).toString(36);
+  }
+
+  function parseLink(url) {
+    const value = text(url, 500);
+    if (!value) return null;
+    const query = value.includes("?") ? value.slice(value.indexOf("?") + 1) : value;
+    const params = new URLSearchParams(query);
+    const packed = params.get("m");
+    if (!packed) return null;
+    const rules = params.get("rules") === "2014" ? "2014" : "2024";
+    const party = clampNumber(params.get("party"), 1, 10, 4);
+    const level = clampNumber(params.get("level"), 1, 20, 5);
+    const slots = new Map();
+    packed.split(",").forEach((chunk) => {
+      const [key, qty] = chunk.split("~");
+      if (!key) return;
+      slots.set(key, clampNumber(qty, 1, 99, 1));
+    });
+    if (!slots.size) return null;
+    const monsters = Array.from(slots, ([key, qty]) => ({ key, qty }));
+    return {
+      rules,
+      party,
+      level,
+      key: `${rules}|${party}|${level}|${monsters
+        .map((entry) => `${entry.key}~${entry.qty}`)
+        .sort()
+        .join(",")}`,
+    };
+  }
+
+  function normaliseEncounter(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const url = text(raw.url, 500);
+    if (!url) return null;
+    const parsed = parseLink(url);
+    const rules = raw.rules === "2014" || raw.rules === "2024"
+      ? raw.rules
+      : parsed
+        ? parsed.rules
+        : "2024";
+    const party = clampNumber(raw.party, 1, 10, parsed ? parsed.party : 4);
+    const level = clampNumber(raw.level, 1, 20, parsed ? parsed.level : 5);
+    const xp = raw.xp === null || raw.xp === undefined || raw.xp === ""
+      ? null
+      : Math.max(0, Number(raw.xp) || 0);
+    const count = raw.count === null || raw.count === undefined || raw.count === ""
+      ? null
+      : Math.max(0, Number(raw.count) || 0);
+    return {
+      id: text(raw.id, 64) || `e-${hashText(url)}`,
+      name: text(raw.name, 100),
+      url,
+      key: text(raw.key, 400) || (parsed ? parsed.key : ""),
+      rules,
+      party,
+      level,
+      xp,
+      count,
+      broken: Boolean(raw.broken),
+      addedAt: Number(raw.addedAt) || 0,
+    };
+  }
+
+  function normaliseEncounters(raw) {
+    const hasList = Array.isArray(raw.encounters);
+    const source = hasList ? raw.encounters : [];
+    const seen = new Set();
+    const encounters = source
+      .map(normaliseEncounter)
+      .filter((entry) => {
+        if (!entry || seen.has(entry.id)) return false;
+        seen.add(entry.id);
+        return true;
+      })
+      .slice(0, ENCOUNTER_LIMIT);
+    /* Only a session saved before the ledger existed has a single string. An
+       explicit empty list must stay empty so the last fight can be removed. */
+    if (hasList || !raw.encounter) return encounters;
+    const legacy = normaliseEncounter({ url: raw.encounter });
+    return legacy ? [legacy] : [];
+  }
+
+  /* The budget always resolves to a usable basis. With no stored budget the
+     first encounter sets the edition, level, and party. */
+  function normaliseBudget(raw, first) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const fallback = first || {};
+    const rules = source.rules === "2014" || source.rules === "2024"
+      ? source.rules
+      : fallback.rules === "2014" || fallback.rules === "2024"
+        ? fallback.rules
+        : "2024";
+    return {
+      rules,
+      level: clampNumber(source.level, 1, 20, fallback.level || 5),
+      party: clampNumber(source.party, 1, 10, fallback.party || 4),
     };
   }
 
@@ -295,6 +426,8 @@
     if (!campaign) return null;
     const sessions = campaign.sessions.slice();
     const isFirst = sessions.length === 0;
+    /* The same table sits down next time: carry the day's basis forward. */
+    const previous = sessions[sessions.length - 1];
     const session = normaliseSession(
       {
         id: sessionId(),
@@ -302,6 +435,8 @@
         scene: patch.scene || "",
         sceneTitle: patch.sceneTitle || "",
         encounter: patch.encounter || "",
+        encounters: patch.encounters,
+        budget: patch.budget || (previous ? previous.budget : null),
         notes: patch.notes || "",
         status: patch.status || (isFirst ? "next" : "planned"),
         updatedAt: Date.now(),
@@ -343,6 +478,76 @@
       nextCampaign.activeSessionId = upcoming ? upcoming.id : sessionIdValue;
     }
     const next = commitCampaign(store, campaignId, nextCampaign);
+    return next ? find(next, campaignId) : null;
+  }
+
+  function writeSession(store, campaign, sessionIdValue, patch) {
+    const index = campaign.sessions.findIndex((session) => session.id === sessionIdValue);
+    if (index < 0) return null;
+    const sessions = campaign.sessions.map((session, at) =>
+      at === index
+        ? normaliseSession({ ...session, ...patch, id: session.id }, index)
+        : session
+    );
+    return commitCampaign(
+      store,
+      campaign.id,
+      normaliseCampaign({ ...campaign, sessions })
+    );
+  }
+
+  /* Append one fight to a day. The same link never counts twice; the caller
+     gets the campaign back either way so it can re-render. */
+  function addEncounter(campaignId, sessionIdValue, raw) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const session = campaign.sessions.find((s) => s.id === sessionIdValue);
+    if (!session) return null;
+    const entry = normaliseEncounter(raw);
+    if (!entry) return null;
+    if (entry.key && session.encounters.some((e) => e.key === entry.key)) {
+      return campaign;
+    }
+    entry.addedAt = entry.addedAt || Date.now();
+    const encounters = [...session.encounters, entry];
+    /* The first fight sets the day's basis; after that the GM owns it. */
+    const budget = session.encounters.length
+      ? session.budget
+      : normaliseBudget({}, entry);
+    const next = writeSession(store, campaign, sessionIdValue, {
+      encounters,
+      budget,
+      updatedAt: Date.now(),
+    });
+    return next ? find(next, campaignId) : null;
+  }
+
+  function removeEncounter(campaignId, sessionIdValue, encounterId) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const session = campaign.sessions.find((s) => s.id === sessionIdValue);
+    if (!session) return null;
+    const encounters = session.encounters.filter((entry) => entry.id !== encounterId);
+    if (encounters.length === session.encounters.length) return campaign;
+    const next = writeSession(store, campaign, sessionIdValue, {
+      encounters,
+      updatedAt: Date.now(),
+    });
+    return next ? find(next, campaignId) : null;
+  }
+
+  function setBudget(campaignId, sessionIdValue, raw) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const session = campaign.sessions.find((s) => s.id === sessionIdValue);
+    if (!session) return null;
+    const next = writeSession(store, campaign, sessionIdValue, {
+      budget: normaliseBudget(raw, session.encounters[0]),
+      updatedAt: Date.now(),
+    });
     return next ? find(next, campaignId) : null;
   }
 
@@ -450,6 +655,10 @@
     removeCampaign,
     addSession,
     updateSession,
+    addEncounter,
+    removeEncounter,
+    setBudget,
+    normaliseBudget,
     removeSession,
     setActive,
     mergeStores,
