@@ -98,6 +98,13 @@
 
   const MULTIPLIERS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
 
+  /* Quick-add slots are keyed `cr:<value>` and never enter the SRD index. They
+     are budget placeholders: they carry a CR and XP, not a statblock. */
+  const GENERIC_PREFIX = "cr:";
+  const CR_STEPS = Object.keys(XP_BY_CR)
+    .map(Number)
+    .sort((a, b) => a - b);
+
   const ABILITIES = [
     ["STR", "strength"],
     ["DEX", "dexterity"],
@@ -122,6 +129,7 @@
     level: 5,
     monsters: new Map(),
     query: "",
+    cr: "",
     notice: "",
     savedId: "",
   };
@@ -210,6 +218,57 @@
     return `srd-${rules}`;
   }
 
+  function crLabel(value) {
+    const cr = Number(value);
+    if (cr === 0.125) return "1/8";
+    if (cr === 0.25) return "1/4";
+    if (cr === 0.5) return "1/2";
+    return String(cr);
+  }
+
+  function genericKeyForCr(cr) {
+    return `${GENERIC_PREFIX}${Number(cr)}`;
+  }
+
+  function genericCrFromKey(key) {
+    if (typeof key !== "string" || !key.startsWith(GENERIC_PREFIX)) return null;
+    if (key.length <= GENERIC_PREFIX.length) return null;
+    const cr = Number(key.slice(GENERIC_PREFIX.length));
+    if (!Number.isFinite(cr) || !CR_STEPS.includes(cr)) return null;
+    return cr;
+  }
+
+  function isGeneric(creature) {
+    return Boolean(creature && creature.generic);
+  }
+
+  function genericCreature(cr) {
+    const value = Number(cr);
+    const label = crLabel(value);
+    return {
+      key: genericKeyForCr(value),
+      name: `CR ${label} monster`,
+      doc: "generic",
+      generic: true,
+      cr: value,
+      crText: label,
+      xp: XP_BY_CR[String(value)] || 0,
+    };
+  }
+
+  function resolveCreature(key) {
+    const known = byKey.get(key);
+    if (known) return known;
+    const cr = genericCrFromKey(key);
+    return cr === null ? null : genericCreature(cr);
+  }
+
+  function genericCount(selected) {
+    return selected
+      .filter(({ creature }) => isGeneric(creature))
+      .reduce((sum, entry) => sum + entry.qty, 0);
+  }
+
   function monsterXp(creature) {
     const xp = Number(creature.xp);
     if (xp > 0) return xp;
@@ -217,6 +276,7 @@
   }
 
   function monsterMeta(creature) {
+    if (isGeneric(creature)) return "Generic slot · budget only";
     const parts = [creature.size, creature.creatureType];
     const meta = parts.filter(Boolean).join(" ");
     const cr = creature.crText ? ` · CR ${creature.crText}` : "";
@@ -254,6 +314,7 @@
       baseSearchRows = searchRows;
       applyHomebrew();
 
+      fillCrSelects();
       loadState();
       bindEvents();
       renderAll();
@@ -291,13 +352,37 @@
     /* A monster deleted in another context must leave the roster too. */
     let removed = 0;
     state.monsters.forEach((_qty, key) => {
-      if (!byKey.has(key)) {
+      if (!resolveCreature(key)) {
         state.monsters.delete(key);
         removed += 1;
       }
     });
     if (removed) persist();
     renderAll();
+  }
+
+  /* Both CR pickers share the same ladder; the quick-add option names the XP
+     so a DM can budget without opening a statblock. */
+  function fillCrSelects() {
+    const filter = $("#cr-filter");
+    const quick = $("#quick-cr-select");
+    if (filter && filter.options.length <= 1) {
+      CR_STEPS.forEach((cr) => {
+        const option = document.createElement("option");
+        option.value = String(cr);
+        option.textContent = `CR ${crLabel(cr)}`;
+        filter.append(option);
+      });
+    }
+    if (quick && !quick.options.length) {
+      CR_STEPS.forEach((cr) => {
+        const option = document.createElement("option");
+        option.value = String(cr);
+        option.textContent = `CR ${crLabel(cr)} (${formatNumber(XP_BY_CR[cr])} XP)`;
+        quick.append(option);
+      });
+      quick.value = "1";
+    }
   }
 
   function showDataError(error) {
@@ -349,8 +434,9 @@
       state.level = clamp(Math.round(Number(saved.level)) || 5, 1, 20);
       (saved.monsters || []).forEach((entry) => {
         if (!entry || !entry.key) return;
-        const creature = byKey.get(entry.key);
-        if (!creature || !eligibleDoc(creature.doc)) return;
+        const creature = resolveCreature(entry.key);
+        if (!creature) return;
+        if (!isGeneric(creature) && !eligibleDoc(creature.doc)) return;
         state.monsters.set(entry.key, clamp(Math.round(Number(entry.qty)) || 1, 1, 99));
       });
     } catch (_) {
@@ -364,8 +450,9 @@
     value.split(",").forEach((chunk) => {
       const [key, qty] = chunk.split("~");
       if (!key) return;
-      const creature = byKey.get(key);
-      if (!creature || !eligibleDoc(creature.doc)) return;
+      const creature = resolveCreature(key);
+      if (!creature) return;
+      if (!isGeneric(creature) && !eligibleDoc(creature.doc)) return;
       state.monsters.set(key, clamp(Math.round(Number(qty)) || 1, 1, 99));
     });
   }
@@ -401,6 +488,22 @@
     }
     const path = relative ? location.pathname : location.href.split("?")[0].split("#")[0];
     return `${path}?${params.toString()}`;
+  }
+
+  /* The runner has no statblock for a generic CR slot, so it only receives the
+     named monsters. The builder URL and saved record keep the full roster. */
+  function buildRunnerQuery() {
+    const params = new URLSearchParams();
+    params.set("rules", state.rules);
+    params.set("party", String(state.party));
+    params.set("level", String(state.level));
+    if (state.savedId) params.set("saved", state.savedId);
+    const named = Array.from(state.monsters, ([key, qty]) => {
+      const creature = resolveCreature(key);
+      return creature && !isGeneric(creature) ? `${key}~${qty}` : "";
+    }).filter(Boolean);
+    if (named.length) params.set("m", named.join(","));
+    return params.toString();
   }
 
   /* ------------------------------------------------------------------ render */
@@ -449,32 +552,51 @@
     const count = $("#search-count");
     if (!container) return;
     const query = state.query.trim().toLowerCase();
-    if (!query) {
+    const cr = state.cr === "" ? null : Number(state.cr);
+    if (!query && cr === null) {
       container.replaceChildren(
-        el("p", "enc-hint", "Type a monster name to search the selected ruleset.")
+        el(
+          "p",
+          "enc-hint",
+          "Type a monster name, filter by challenge rating, or quick-add a generic slot below."
+        )
       );
       if (count) count.textContent = "";
       return;
     }
     const tokens = query.split(/\s+/).filter(Boolean);
     const allMatches = eligibleMonsters()
-      .filter((row) => tokens.every((token) => row.text.includes(token)))
+      .filter((row) => {
+        if (!tokens.every((token) => row.text.includes(token))) return false;
+        if (cr === null) return true;
+        const creature = byKey.get(row.key);
+        return Boolean(creature) && Number(creature.cr) === cr;
+      })
       .sort((a, b) => {
-        const aStarts = a.name.toLowerCase().startsWith(query) ? 0 : 1;
-        const bStarts = b.name.toLowerCase().startsWith(query) ? 0 : 1;
+        const aStarts = query && a.name.toLowerCase().startsWith(query) ? 0 : 1;
+        const bStarts = query && b.name.toLowerCase().startsWith(query) ? 0 : 1;
         if (aStarts !== bStarts) return aStarts - bStarts;
         return a.name.localeCompare(b.name);
       });
-    const matches = allMatches.slice(0, 12);
+    const matches = allMatches.slice(0, cr === null ? 12 : 20);
 
     container.replaceChildren();
     if (count) {
+      const suffix = cr === null ? "" : ` at CR ${crLabel(cr)}`;
       count.textContent = `${formatNumber(allMatches.length)} match${
         allMatches.length === 1 ? "" : "es"
-      }`;
+      }${suffix}`;
     }
     if (!matches.length) {
-      container.append(el("p", "enc-hint", "No monsters match that search."));
+      container.append(
+        el(
+          "p",
+          "enc-hint",
+          cr === null
+            ? "No monsters match that search."
+            : `No monsters match that search at CR ${crLabel(cr)}.`
+        )
+      );
       return;
     }
     matches.forEach((row) => {
@@ -507,13 +629,15 @@
       return;
     }
     state.monsters.forEach((qty, key) => {
-      const creature = byKey.get(key);
+      const creature = resolveCreature(key);
       if (!creature) return;
       const row = el("div", "roster-row");
-      const name = isHomebrew(creature)
-        ? el("span", "roster-name", creature.name)
-        : el("a", "roster-name", creature.name);
-      if (!isHomebrew(creature)) {
+      let name;
+      if (isHomebrew(creature) || isGeneric(creature)) {
+        name = el("span", "roster-name", creature.name);
+        if (isGeneric(creature)) name.classList.add("is-generic");
+      } else {
+        name = el("a", "roster-name", creature.name);
         name.href = `toolkit.html#/creature/${encodeURIComponent(key)}`;
       }
       row.append(name);
@@ -560,7 +684,7 @@
 
   function selectedMonsters() {
     return Array.from(state.monsters, ([key, qty]) => ({
-      creature: byKey.get(key),
+      creature: resolveCreature(key),
       qty,
     })).filter((entry) => entry.creature);
   }
@@ -665,12 +789,15 @@
     if (!pill || !fill || !numbers || !grid || !hint || !meter) return;
 
     const empty = result.count === 0;
+    const genericSlots = genericCount(result.selected);
+    const namedKinds = result.selected.filter(({ creature }) => !isGeneric(creature)).length;
     const run = $("#run-encounter");
     if (run) {
-      run.hidden = empty;
-      if (!empty) {
-        const query = buildUrl(true).split("?")[1] || "";
-        run.href = `runner.html?${query}`;
+      /* Generic slots have no statblock or turn, so there is nothing to seat
+         at the table until a named monster joins them. */
+      run.hidden = empty || namedKinds === 0;
+      if (!empty && namedKinds > 0) {
+        run.href = `runner.html?${buildRunnerQuery()}`;
       }
     }
     const label = empty ? "—" : result.label;
@@ -760,6 +887,13 @@
       hint.textContent =
         "Adjusted XP sets the difficulty; monsters still award their base XP.";
     }
+    if (genericSlots) {
+      hint.textContent += namedKinds
+        ? ` ${genericSlots} generic ${
+            genericSlots === 1 ? "slot stays" : "slots stay"
+          } out of the runner.`
+        : " Add a named monster to run this fight; generic slots are for the budget only.";
+    }
   }
 
   /* ------------------------------------------------------------------ audio */
@@ -838,6 +972,16 @@
     container.replaceChildren();
     if (!result.count) {
       container.append(el("p", "enc-hint", "Add monsters to get a scene suggestion."));
+      return;
+    }
+    if (!result.selected.some(({ creature }) => !isGeneric(creature))) {
+      container.append(
+        el(
+          "p",
+          "enc-hint",
+          "Generic CR slots have no creature type. Add a named monster for a scene suggestion."
+        )
+      );
       return;
     }
     const suggestion = suggestAudio(result.selected);
@@ -940,11 +1084,50 @@
     }
     if (count) {
       const total = selected.reduce((sum, entry) => sum + entry.qty, 0);
-      count.textContent = `${selected.length} kind${selected.length === 1 ? "" : "s"} · ${total} monster${total === 1 ? "" : "s"}`;
+      const genericSlots = genericCount(selected);
+      count.textContent = `${selected.length} kind${selected.length === 1 ? "" : "s"} · ${total} monster${
+        total === 1 ? "" : "s"
+      }${
+        genericSlots
+          ? ` (${genericSlots} generic slot${genericSlots === 1 ? "" : "s"})`
+          : ""
+      }`;
     }
     selected.forEach(({ creature, qty }) => {
-      container.append(renderStatblock(creature, qty));
+      container.append(
+        isGeneric(creature)
+          ? renderGenericStatblock(creature, qty)
+          : renderStatblock(creature, qty)
+      );
     });
+  }
+
+  function renderGenericStatblock(creature, qty) {
+    const card = el("article", "enc-statblock is-generic");
+    const head = el("div", "enc-statblock-head");
+    head.append(el("h3", null, creature.name));
+    const tools = el("div", "enc-statblock-tools");
+    tools.append(el("span", "enc-statblock-tag", "Generic"));
+    tools.append(el("span", "enc-statblock-qty", `×${qty}`));
+    head.append(tools);
+    card.append(head);
+    card.append(el("p", "enc-statblock-meta", "A budget placeholder, not a creature."));
+    card.append(
+      el(
+        "p",
+        "enc-generic-copy",
+        `A generic CR ${creature.crText} slot has no AC, HP, or actions. Add a real CR ${creature.crText} monster from the search when you want a printable statblock.`
+      )
+    );
+    const find = el(
+      "button",
+      "button ghost enc-small enc-generic-find",
+      `Find CR ${creature.crText} monsters`
+    );
+    find.type = "button";
+    find.dataset.findCr = String(creature.cr);
+    card.append(find);
+    return card;
   }
 
   function renderStatblock(creature, qty) {
@@ -1058,7 +1241,7 @@
   /* ---------------------------------------------------------------- actions */
 
   function addMonster(key) {
-    const creature = byKey.get(key);
+    const creature = resolveCreature(key);
     if (!creature) return;
     const next = (state.monsters.get(key) || 0) + 1;
     state.monsters.set(key, clamp(next, 1, 99));
@@ -1069,6 +1252,36 @@
     renderAudio();
     renderStatblocks();
     renderSearch();
+  }
+
+  function addGeneric(cr, qty) {
+    const value = Number(cr);
+    if (!CR_STEPS.includes(value)) return;
+    const key = genericKeyForCr(value);
+    const amount = clamp(Math.round(Number(qty)) || 1, 1, 99);
+    const next = (state.monsters.get(key) || 0) + amount;
+    state.monsters.set(key, clamp(next, 1, 99));
+    state.notice = "";
+    persist();
+    renderRoster();
+    renderSummary();
+    renderAudio();
+    renderStatblocks();
+    renderSearch();
+  }
+
+  /* The placeholder statblock points back at the CR filter so a DM can swap a
+     generic slot for a real monster without retyping a search. */
+  function showCrMonsters(cr) {
+    state.cr = String(cr);
+    state.query = "";
+    const filter = $("#cr-filter");
+    if (filter) filter.value = state.cr;
+    const search = $("#monster-search");
+    if (search) search.value = "";
+    renderSearch();
+    const results = $("#monster-results");
+    if (results) results.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function changeQty(key, delta) {
@@ -1096,13 +1309,14 @@
     const remapped = new Map();
     let dropped = 0;
     state.monsters.forEach((qty, key) => {
-      const current = byKey.get(key);
+      const current = resolveCreature(key);
       if (!current) {
         dropped += 1;
         return;
       }
-      /* Homebrew is ruleset-agnostic, so it never needs a remap. */
-      if (isHomebrew(current)) {
+      /* Homebrew and generic slots are ruleset-agnostic, so neither needs a
+         remap. */
+      if (isHomebrew(current) || isGeneric(current)) {
         remapped.set(key, qty);
         return;
       }
@@ -1236,12 +1450,46 @@
       });
     }
 
+    const crFilter = $("#cr-filter");
+    if (crFilter) {
+      crFilter.addEventListener("change", () => {
+        state.cr = crFilter.value;
+        renderSearch();
+      });
+    }
+
+    const quickAdd = $("#quick-cr-add");
+    const quickQty = $("#quick-cr-qty");
+    const quickSelect = $("#quick-cr-select");
+    if (quickAdd && quickQty && quickSelect) {
+      const commitQuickAdd = () => {
+        if (quickSelect.value === "") return;
+        const amount = clamp(Math.round(Number(quickQty.value)) || 1, 1, 99);
+        quickQty.value = String(amount);
+        addGeneric(quickSelect.value, amount);
+      };
+      quickAdd.addEventListener("click", commitQuickAdd);
+      quickQty.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commitQuickAdd();
+      });
+    }
+
     const roster = $("#roster");
     if (roster) {
       roster.addEventListener("click", (event) => {
         const button = event.target.closest("[data-delta]");
         if (!button) return;
         changeQty(button.dataset.key, Number(button.dataset.delta));
+      });
+    }
+
+    const statblocks = $("#enc-statblocks");
+    if (statblocks) {
+      statblocks.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-find-cr]");
+        if (button) showCrMonsters(Number(button.dataset.findCr));
       });
     }
 
@@ -1265,7 +1513,7 @@
   /* Current roster for saved encounters. Read by saved-encounters.js. */
   function draftLabel() {
     const parts = Array.from(state.monsters, ([key, qty]) => {
-      const creature = byKey.get(key);
+      const creature = resolveCreature(key);
       const name = (creature && creature.name) || key;
       return qty === 1 ? name : `${name} ×${qty}`;
     }).sort();

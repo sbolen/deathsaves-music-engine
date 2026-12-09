@@ -357,10 +357,16 @@
     params.set("rules", item.rules);
     params.set("party", String(item.party));
     params.set("level", String(item.level));
-    if (item.monsters.length) {
+    /* Generic CR slots are builder-only budget placeholders. Loading the
+       builder keeps them; the runner receives only named monsters. */
+    const roster =
+      page === "encounter.html"
+        ? item.monsters
+        : item.monsters.filter(({ key }) => !String(key || "").startsWith("cr:"));
+    if (roster.length) {
       params.set(
         "m",
-        item.monsters.map(({ key, qty }) => `${key}~${qty}`).join(",")
+        roster.map(({ key, qty }) => `${key}~${qty}`).join(",")
       );
     }
     params.set("saved", item.id);

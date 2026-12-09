@@ -118,6 +118,30 @@ test("POST stores an encounter and GET lists it with its roster", async () => {
   ]);
 });
 
+test("POST accepts generic CR slot keys beside SRD monsters", async () => {
+  const env = { DB: d1(makeDb()) };
+  const body = encounterBody({
+    monsters: [
+      { key: "cr:0.5", qty: 4 },
+      { key: "srd-2014_ghoul", qty: 1 },
+    ],
+  });
+
+  const created = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body }),
+    env
+  );
+  assert.equal(created.status, 200);
+
+  const listed = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters", { owner: OWNER_A }),
+    env
+  );
+  assert.deepEqual(listed.body.encounters[0].payload.monsters, body.monsters);
+});
+
 test("POST updates in place and rejects a stale write with 409 conflict", async () => {
   const env = { DB: d1(makeDb()) };
   const post = (body) =>
@@ -365,6 +389,30 @@ test("client: save works offline and reports the sync state", async () => {
   assert.equal(url.searchParams.get("level"), "5");
   assert.equal(url.searchParams.get("m"), "srd-2014_ghoul~6");
   assert.equal(url.searchParams.get("saved"), result.record.id);
+});
+
+test("client: runner URL drops generic CR slots but the builder keeps them", async () => {
+  const env = { DB: d1(makeDb()) };
+  const { client } = await loadClient(env, null);
+
+  const result = await client.save({
+    name: "Ghouls and a generic guard",
+    rules: "2024",
+    party: 4,
+    level: 5,
+    monsters: [
+      { key: "cr:0.5", qty: 4 },
+      { key: "srd-2024_ghoul", qty: 1 },
+    ],
+  });
+
+  const run = new URL(client.url(result.record), "http://localhost/");
+  assert.equal(run.pathname, "/runner.html");
+  assert.equal(run.searchParams.get("m"), "srd-2024_ghoul~1");
+
+  const load = new URL(client.url(result.record, "encounter.html"), "http://localhost/");
+  assert.equal(load.pathname, "/encounter.html");
+  assert.equal(load.searchParams.get("m"), "cr:0.5~4,srd-2024_ghoul~1");
 });
 
 test("client: sync pushes, pulls on a second device, and resolves conflicts", async () => {

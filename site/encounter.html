@@ -14,10 +14,10 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-09e">
+  <link rel="stylesheet" href="styles.css?v=2026-12-09f">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-08a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="encounter.css?v=2026-12-06a">
+  <link rel="stylesheet" href="encounter.css?v=2026-12-09a">
 </head>
 <body>
   <!-- @include header section="toolkit" page="encounter" -->
@@ -72,8 +72,34 @@
               <input id="monster-search" type="search" placeholder="goblin, owlbear, dragon…" autocomplete="off" spellcheck="false">
               <kbd class="toolkit-kbd" aria-hidden="true">↵</kbd>
             </div>
+            <div class="cr-filter-row">
+              <label class="field cr-filter">
+                <span>Challenge rating</span>
+                <select id="cr-filter">
+                  <option value="">Any CR</option>
+                </select>
+              </label>
+              <p class="enc-hint" id="cr-filter-hint">Pick a CR to list every monster at that rating.</p>
+            </div>
             <div class="monster-results" id="monster-results" aria-live="polite">
-              <p class="enc-hint">Type a monster name to search the selected ruleset.</p>
+              <p class="enc-hint">Type a monster name, filter by challenge rating, or quick-add a generic slot below.</p>
+            </div>
+            <div class="cr-quick">
+              <div class="cr-quick-head">
+                <span class="cr-quick-title">Quick add by CR</span>
+                <span class="cr-quick-note">A generic slot for the XP math, with no statblock.</span>
+              </div>
+              <div class="cr-quick-row">
+                <label class="field cr-quick-qty">
+                  <span>Amount</span>
+                  <input id="quick-cr-qty" type="number" min="1" max="99" step="1" value="1" inputmode="numeric">
+                </label>
+                <label class="field cr-quick-select">
+                  <span>Challenge</span>
+                  <select id="quick-cr-select"></select>
+                </label>
+                <button class="button ghost enc-small" id="quick-cr-add" type="button">Add slot</button>
+              </div>
             </div>
           </section>
 
@@ -317,10 +343,10 @@
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-11a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
-  <script src="saved-encounters.js?v=2026-12-11a" defer></script>
+  <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
-  <script src="encounter.js?v=2026-12-07a" defer></script>
-  <script src="saved-encounters-ui.js?v=2026-12-11a" defer></script>
+  <script src="encounter.js?v=2026-12-09a" defer></script>
+  <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="homebrew-ui.js?v=2026-12-07a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>

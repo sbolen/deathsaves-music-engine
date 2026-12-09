@@ -1003,6 +1003,7 @@ h1 em {
 .section-head { max-width: none; margin-bottom: 38px; }
 .section-head h2 {
   font-size: clamp(2rem, 3.8vw, 3.1rem);
+  text-wrap: balance;
 }
 .section-lede {
   color: var(--muted);
@@ -1106,6 +1107,7 @@ h1 em {
   margin: 3px 0 0;
   color: var(--faint);
   font-size: var(--type-small);
+  text-wrap: pretty;
 }
 .scene-group-count {
   color: var(--faint);
@@ -1182,12 +1184,13 @@ h1 em {
 .stinger .card-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
   margin: 2px 0 0;
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.35;
+  text-wrap: pretty;
   overflow: hidden;
 }
 .catalog-meta {
@@ -2345,6 +2348,28 @@ h1 em {
 }
 
 @media (max-width: 720px) {
+  /* Eight filter chips wrap to several rows and push the first scene below
+     the fold. Keep them on one horizontal rail so the list starts in the
+     first viewport; the partial chip at the edge signals the overflow. */
+  .scene-subnav {
+    --nav-gutter: 28px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(var(--nav-gutter) * -1) 24px;
+    padding: 4px var(--nav-gutter);
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--nav-gutter);
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scene-subnav::-webkit-scrollbar { display: none; }
+  .scene-subnav .scene-nav-chip {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 14px;
+    scroll-snap-align: start;
+  }
   .site-header {
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -2414,6 +2439,8 @@ h1 em {
   .site-nav { font-size: var(--type-small); }
   .theme-bar { padding: 12px 18px 0; }
   main { padding: 0 18px; }
+  .scene-subnav { --nav-gutter: 18px; }
+  .scene-subnav .scene-nav-chip { min-height: 44px; }
   .section { padding: 56px 0; }
   .about-hero { padding: 48px 0 36px; }
   .about-hero h1 { font-size: clamp(2.4rem, 11vw, 3.6rem); }
@@ -2434,6 +2461,14 @@ h1 em {
 
 @media (max-width: 400px) {
   .hero h1 { font-size: clamp(2.1rem, 10.5vw, 2.7rem); }
+  /* At 320px even four clamped lines cut a couple of descriptions; showing
+     them whole costs under 50px across the entire list. */
+  .scene-card .card-desc,
+  .stinger .card-desc {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
 }
 
 /* Below this width the 16px select no longer shares a row with its label. */

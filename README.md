@@ -507,7 +507,11 @@ The **encounter builder** (`site/encounter.html`) uses the same snapshot:
 
 - party size and level, with the 2024 Low/Moderate/High XP budgets or the 2014
   Easy/Medium/Hard/Deadly thresholds and monster-count multiplier;
-- monster search, a quantity roster, and combined printable statblocks;
+- monster search with a challenge-rating filter, a quantity roster, and
+  combined printable statblocks;
+- quick-add generic CR slots (for example, 4 × CR 2) for budgeting without a
+  named monster; they count toward the XP total, carry no statblock, and stay
+  out of the runner;
 - a homebrew editor for custom monsters, available in both rulesets and synced
   under the same code as saved encounters;
 - a scene and stinger suggestion derived from the encounter's creature mix;

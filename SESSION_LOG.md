@@ -1444,3 +1444,37 @@ adds no new finding category; the new CTA is plain text and existing tokens.
 probes: `/about` returns 200 with `id="discord"`, the **Join the Discord**
 button, and the footer icon; `/` and `/blog/` each carry the invite once in the
 footer; `styles.css` serves as `2026-12-09d`.
+
+## 2026-12-08 — Encounter builder: challenge-rating add
+
+**Why this slice.** The reference encounter calculator lets a DM add an amount
+and a CR without naming a monster. The builder already had the SRD search, so
+this adds both readings of that request: browse real monsters by CR, and
+quick-add a generic CR slot when only the XP math matters.
+
+**Search.** `encounter.js` gains a `cr` filter beside the name search. The
+select is built from the same XP-by-CR ladder used for budgets, so it includes
+CR 0, 1/8, 1/4, and 1/2. Choosing a rating lists every eligible monster at that
+CR (both rulesets and homebrew), and the count reads "N matches at CR X".
+Search text and the CR filter compose.
+
+**Generic slots.** A quick-add row takes an amount and a CR and stores a
+`cr:<value>` key in the same roster map as real monsters. `resolveCreature`
+synthesizes the XP and label, so generic slots count toward difficulty, appear
+in the roster, share/save URLs, and `localStorage`. They get a dashed
+placeholder instead of a statblock, and the placeholder's **Find CR X
+monsters** button points back at the search filter. **Run this encounter** is
+hidden when the roster is generic-only; when named monsters are present the
+runner URL drops the generic keys.
+
+**Storage.** Generic keys use a colon and a decimal point, so the encounter
+validator now accepts `[A-Za-z0-9_.:-]` in a monster key. Saved encounters that
+mix generic and named slots still sync; the saved-list Run link is omitted for
+generic-only records, and every runner URL carries only the named monsters.
+
+**Verified.** Built `dist/` and checked in WebKit at 1280, 390, and 320 px: the
+CR filter lists only the chosen rating, quick-add resolves 3 × CR 5 to 5,400
+XP, fractional CR 1/2 restores from the URL, the 2014 switch keeps generic
+slots, generic-only rosters hide Run, mixed rosters keep it, and no page
+overflows. `node --test tests/test_encounters_api.mjs` passes 16/16, including
+a new generic-key round trip and a runner-URL filter check.

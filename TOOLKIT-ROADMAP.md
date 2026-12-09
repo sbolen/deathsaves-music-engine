@@ -124,6 +124,8 @@ credit. The toolkit and encounter builder both do; keep it that way.
       (Easy / Medium / Hard / Deadly), clearly labeled
 - [x] 2014 monster-count multiplier with the under-3 / 6+ party adjustment
 - [x] Add monsters from the compendium to a local encounter
+- [x] Filter the monster search by challenge rating
+- [x] Quick-add generic CR slots for XP budgeting, with no-statblock handling
 - [x] Roster with quantity controls and per-monster XP
 - [x] Combined statblock view and print stylesheet
 - [x] Scene and stinger recommendation from the encounter's mix

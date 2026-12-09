@@ -123,7 +123,9 @@ export function normalizeEncounter(body) {
       throw new HttpError(400, "Each monster needs a key and a quantity.");
     }
     const key = String(entry.key || "").trim();
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(key)) {
+    /* SRD/homebrew keys use letters, digits, `_`, and `-`. The builder's
+       generic CR slots add `cr:<value>`, so `:` and `.` are allowed too. */
+    if (!/^[A-Za-z0-9_.:-]{1,80}$/.test(key)) {
       throw new HttpError(400, "That monster key is not valid.");
     }
     if (seen.has(key)) throw new HttpError(400, "Send each monster once.");

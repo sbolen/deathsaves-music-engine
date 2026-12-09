@@ -347,10 +347,19 @@
     const load = link(api.url(record, "encounter.html"), "Load");
     load.className = "saved-link";
     load.setAttribute("aria-label", `Load “${record.name}” into the builder`);
-    const run = link(api.url(record), "Run");
-    run.className = "saved-link";
-    run.setAttribute("aria-label", `Run “${record.name}” at the table`);
-    actions.append(load, run, deleteButton(record));
+    /* Generic CR slots are budget placeholders with no turn to run. A record
+       that only holds those can be loaded, but not seated at the table. */
+    const hasNamed = record.monsters.some(
+      (monster) => !String(monster.key || "").startsWith("cr:")
+    );
+    if (hasNamed) {
+      const run = link(api.url(record), "Run");
+      run.className = "saved-link";
+      run.setAttribute("aria-label", `Run “${record.name}” at the table`);
+      actions.append(load, run, deleteButton(record));
+    } else {
+      actions.append(load, deleteButton(record));
+    }
 
     item.append(name, meta, actions);
     return item;
