@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Encounter Builder — DeathSaves.rip</title>
-  <meta name="description" content="Build a 5e encounter from the SRD, check the XP budget against the 2024 or 2014 rules, and get a scene and stinger suggestion for the fight.">
+  <meta name="description" content="Build a 5e encounter from the SRD, check the XP budget against the 2024 or 2014 rules, and get a scene, stinger, and suggested loot for the fight.">
   <meta property="og:title" content="Encounter Builder — DeathSaves.rip">
-  <meta property="og:description" content="Party, monsters, XP budget, and the scene that fits the fight.">
+  <meta property="og:description" content="Party, monsters, XP budget, suggested loot, and the scene that fits the fight.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-09f">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-12a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="encounter.css?v=2026-12-09a">
+  <link rel="stylesheet" href="encounter.css?v=2026-12-09b">
+  <link rel="stylesheet" href="loot.css?v=2026-12-10c">
 </head>
 <body>
   <!-- @include header section="toolkit" page="encounter" -->
@@ -281,6 +282,38 @@
             <p class="enc-hint" id="summary-hint"></p>
           </section>
 
+          <section class="enc-panel loot-panel" aria-labelledby="loot-title">
+            <div class="enc-panel-head">
+              <div>
+                <h2 id="loot-title">Loot for this fight.</h2>
+              </div>
+              <div class="loot-modes" role="group" aria-label="Loot parcel">
+                <button class="chip loot-mode" type="button" data-loot-mode="auto" aria-pressed="true">Auto</button>
+                <button class="chip loot-mode" type="button" data-loot-mode="purse" aria-pressed="false">Purse</button>
+                <button class="chip loot-mode" type="button" data-loot-mode="hoard" aria-pressed="false">Hoard</button>
+                <button class="chip loot-mode" type="button" data-loot-mode="boss" aria-pressed="false">Boss</button>
+              </div>
+            </div>
+            <p class="loot-meta" id="loot-meta">Add monsters to see what they were carrying.</p>
+            <div class="loot-result" id="loot-result" aria-live="polite"></div>
+            <div class="loot-tools">
+              <label class="loot-gen">
+                <span>Generosity</span>
+                <input id="loot-gen" type="range" min="50" max="200" step="25" value="100" aria-label="Loot generosity">
+                <output id="loot-gen-value" for="loot-gen">1.00×</output>
+              </label>
+              <div class="loot-actions">
+                <button class="button ghost enc-small" id="loot-reroll" type="button">Roll again</button>
+                <button class="button ghost enc-small" id="loot-copy" type="button">Copy</button>
+              </div>
+            </div>
+            <p class="saved-status" id="loot-status" role="status" aria-live="polite" hidden></p>
+            <details class="loot-why">
+              <summary>Why this?</summary>
+              <p id="loot-why-text"></p>
+            </details>
+          </section>
+
           <section class="enc-panel saved-panel" aria-labelledby="saved-title">
             <div class="enc-panel-head">
               <div>
@@ -333,19 +366,23 @@
         DeathSaves.rip is not affiliated with or endorsed by Wizards of the
         Coast.
       </p>
+      <p class="legal-note">
+        This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. The suggested-loot budget is a DeathSaves house table calibrated to that material; magic item text comes from the 5e SRD under CC-BY-4.0. DeathSaves.rip is not affiliated with or endorsed by EN Publishing.
+      </p>
     </section>
   </main>
 
   <!-- @include footer section="toolkit" -->
 
-  <script src="page-nav.js?v=2026-12-11a" defer></script>
+  <script src="page-nav.js?v=2026-12-11b" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-12a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
   <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
-  <script src="encounter.js?v=2026-12-09a" defer></script>
+  <script src="loot.js?v=2026-12-09c" defer></script>
+  <script src="encounter.js?v=2026-12-09e" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="homebrew-ui.js?v=2026-12-07a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>

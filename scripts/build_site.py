@@ -81,6 +81,7 @@ SECTIONS = {
             {"id": "compendium", "label": "Compendium", "href": "/toolkit.html"},
             {"id": "encounter", "label": "Encounter Builder", "href": "/encounter.html"},
             {"id": "runner", "label": "Table Runner", "href": "/runner.html"},
+            {"id": "loot", "label": "Loot Table", "href": "/loot.html"},
         ],
     },
     "about": {
@@ -180,13 +181,22 @@ def inline_includes(html: str, name: str) -> str:
         attrs = dict(ATTR_RE.findall(match.group(2)))
         section = attrs.get("section", "")
         page = attrs.get("page") or None
-        if section not in SECTIONS:
-            raise SystemExit(f"{name}: unknown section {section!r}")
         if partial == "footer":
+            if section not in SECTIONS:
+                raise SystemExit(f"{name}: unknown section {section!r}")
             return render_footer(section)
-        if partial != "header":
+        if partial == "header":
+            if section not in SECTIONS:
+                raise SystemExit(f"{name}: unknown section {section!r}")
+            return render_header(section, page)
+        # A bare include inlines a generated partial, such as the loot-table
+        # rows that scripts/build_loot.py writes. It carries no chrome state.
+        if attrs:
+            raise SystemExit(f"{name}: unexpected attributes on partial {partial!r}")
+        raw = Path(DEFAULT_SRC) / "_partials" / f"{partial}.html"
+        if not raw.is_file():
             raise SystemExit(f"{name}: unknown partial {partial!r}")
-        return render_header(section, page)
+        return raw.read_text(encoding="utf-8")
 
     return INCLUDE_RE.sub(replace, html)
 

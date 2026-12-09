@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test test-api audio site toolkit-data blog blog-install html dist deploy demo clean smoke smoke-setup smoke-safari
+.PHONY: venv test test-api test-loot test-js audio site toolkit-data loot-data blog blog-install html dist deploy demo clean smoke smoke-setup smoke-safari
 
 venv:
 	python3 -m venv .venv
@@ -14,6 +14,11 @@ test:
 test-api:
 	node --test tests/test_encounters_api.mjs
 
+test-loot:
+	node --test tests/test_loot.mjs
+
+test-js: test-api test-loot
+
 # 60 s mixes + stingers, MP3 for the web player
 audio:
 	$(PY) dungeon_ambience.py --all --length 60 --stingers --mp3 --out site/audio --quiet
@@ -25,6 +30,10 @@ site:
 # static SRD snapshot for the toolkit (SRD 5.2 + 5.1, CC-BY-4.0)
 toolkit-data:
 	python3 scripts/sync_open5e.py
+
+# house loot table + compact magic-item index for the builder and runner
+loot-data: toolkit-data
+	python3 scripts/build_loot.py
 
 # Astro blog (see BLOG-PLAN.md). `make dist` includes it; run
 # `make blog-install` once, and again whenever package-lock.json changes.
@@ -40,7 +49,7 @@ html:
 	python3 scripts/build_site.py
 
 # full static build: audio + SRD data + blog + assembled pages
-dist: site toolkit-data blog html
+dist: site loot-data blog html
 	@echo "Built dist/"
 
 # manual fallback: run `npx wrangler login` once, then `make deploy`

@@ -1,0 +1,1638 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T21:43:03Z",
+  "source": {
+    "name": "DeathSaves loot table",
+    "method": "House table calibrated to the A5E SRD Treasure by Level and Random Treasure Tables, cross-checked against Pathfinder 2e's Treasure by Encounter and Pathfinder 1e's Treasure Values per Encounter. No closed 5e DMG tables are reproduced.",
+    "references": [
+      {
+        "name": "A5E System Reference Document (A5ESRD)",
+        "section": "Treasure by Level / Random Treasure Tables",
+        "license": "CC-BY-4.0",
+        "url": "https://a5esrd.com/",
+        "attribution": "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+      },
+      {
+        "name": "Pathfinder 2e GM Core / Treasure Vault",
+        "section": "Treasure by Level; Treasure by Encounter",
+        "license": "ORC",
+        "url": "https://2e.aonprd.com/Rules.aspx?ID=581"
+      },
+      {
+        "name": "Pathfinder 1e Core Rulebook",
+        "section": "Placing Treasure (Tables 12-4, 12-5)",
+        "license": "OGL-1.0a",
+        "url": "https://aonprd.com/Rules.aspx?ID=254"
+      }
+    ],
+    "attribution": "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+  },
+  "calibration": {
+    "partySize": 4,
+    "encountersPerLevel": 6,
+    "parcelShare": {
+      "purse": 0.45,
+      "hoard": 1.0,
+      "boss": 1.5
+    },
+    "coinShare": {
+      "purse": 0.85,
+      "hoard": 0.7,
+      "boss": 0.65
+    },
+    "difficultyWeight": {
+      "trivial": 0.5,
+      "low": 0.75,
+      "easy": 0.75,
+      "moderate": 1.0,
+      "medium": 1.0,
+      "high": 1.35,
+      "hard": 1.35,
+      "deadly": 1.75
+    },
+    "generosity": {
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.25,
+      "default": 1.0
+    }
+  },
+  "parcels": {
+    "purse": {
+      "label": "Purse",
+      "note": "Incidental treasure: pockets, a strongbox, the guard's cut."
+    },
+    "hoard": {
+      "label": "Hoard",
+      "note": "A proper haul: about one sixth of a level's treasure."
+    },
+    "boss": {
+      "label": "Boss hoard",
+      "note": "A lair or a milestone fight: about one third of a level."
+    }
+  },
+  "levels": [
+    {
+      "level": 1,
+      "tier": 1,
+      "partyWealth": 200,
+      "hoardValue": 33.3,
+      "coins": {
+        "cp": 0.25,
+        "sp": 0.5,
+        "gp": 0.25,
+        "pp": 0.0
+      },
+      "valuableBands": [
+        10,
+        25,
+        50
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.55,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.15,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.85,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.45,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.5,
+          "uncommon": 0.5,
+          "rare": 0.0,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.95,
+          "rare": 0.05,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 2,
+      "tier": 1,
+      "partyWealth": 600,
+      "hoardValue": 100.0,
+      "coins": {
+        "cp": 0.25,
+        "sp": 0.5,
+        "gp": 0.25,
+        "pp": 0.0
+      },
+      "valuableBands": [
+        10,
+        25,
+        50
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.55,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.15,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.85,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.45,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.5,
+          "uncommon": 0.5,
+          "rare": 0.0,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.95,
+          "rare": 0.05,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 3,
+      "tier": 1,
+      "partyWealth": 2000,
+      "hoardValue": 333.3,
+      "coins": {
+        "cp": 0.25,
+        "sp": 0.5,
+        "gp": 0.25,
+        "pp": 0.0
+      },
+      "valuableBands": [
+        10,
+        25,
+        50
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.55,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.15,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.85,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.45,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.5,
+          "uncommon": 0.5,
+          "rare": 0.0,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.95,
+          "rare": 0.05,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 4,
+      "tier": 1,
+      "partyWealth": 2400,
+      "hoardValue": 400.0,
+      "coins": {
+        "cp": 0.25,
+        "sp": 0.5,
+        "gp": 0.25,
+        "pp": 0.0
+      },
+      "valuableBands": [
+        10,
+        25,
+        50
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.55,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.15,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.85,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.45,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.5,
+          "uncommon": 0.5,
+          "rare": 0.0,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.95,
+          "rare": 0.05,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 5,
+      "tier": 2,
+      "partyWealth": 3200,
+      "hoardValue": 533.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 6,
+      "tier": 2,
+      "partyWealth": 4000,
+      "hoardValue": 666.7,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 7,
+      "tier": 2,
+      "partyWealth": 6000,
+      "hoardValue": 1000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 8,
+      "tier": 2,
+      "partyWealth": 8000,
+      "hoardValue": 1333.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 9,
+      "tier": 2,
+      "partyWealth": 12000,
+      "hoardValue": 2000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 10,
+      "tier": 2,
+      "partyWealth": 16000,
+      "hoardValue": 2666.7,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.2,
+        "gp": 0.65,
+        "pp": 0.15
+      },
+      "valuableBands": [
+        50,
+        100,
+        250
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.6,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.4,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.9,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.7,
+          "permanentCount": [
+            1,
+            1
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.9,
+          "rare": 0.1,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.7,
+          "rare": 0.3,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 11,
+      "tier": 3,
+      "partyWealth": 20000,
+      "hoardValue": 3333.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 12,
+      "tier": 3,
+      "partyWealth": 24000,
+      "hoardValue": 4000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 13,
+      "tier": 3,
+      "partyWealth": 32000,
+      "hoardValue": 5333.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 14,
+      "tier": 3,
+      "partyWealth": 40000,
+      "hoardValue": 6666.7,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 15,
+      "tier": 3,
+      "partyWealth": 60000,
+      "hoardValue": 10000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 16,
+      "tier": 3,
+      "partyWealth": 80000,
+      "hoardValue": 13333.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.05,
+        "gp": 0.55,
+        "pp": 0.4
+      },
+      "valuableBands": [
+        250,
+        500,
+        1000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.65,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.5,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 0.95,
+          "consumableCount": [
+            1,
+            2
+          ],
+          "permanentChance": 0.8,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.6,
+          "rare": 0.4,
+          "veryRare": 0.0,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.75,
+          "veryRare": 0.25,
+          "legendary": 0.0
+        }
+      }
+    },
+    {
+      "level": 17,
+      "tier": 4,
+      "partyWealth": 120000,
+      "hoardValue": 20000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.0,
+        "gp": 0.25,
+        "pp": 0.75
+      },
+      "valuableBands": [
+        1000,
+        2500,
+        5000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.7,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.6,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 1.0,
+          "consumableCount": [
+            2,
+            2
+          ],
+          "permanentChance": 0.9,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.8,
+          "veryRare": 0.2,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.0,
+          "veryRare": 0.85,
+          "legendary": 0.15
+        }
+      }
+    },
+    {
+      "level": 18,
+      "tier": 4,
+      "partyWealth": 160000,
+      "hoardValue": 26666.7,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.0,
+        "gp": 0.25,
+        "pp": 0.75
+      },
+      "valuableBands": [
+        1000,
+        2500,
+        5000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.7,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.6,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 1.0,
+          "consumableCount": [
+            2,
+            2
+          ],
+          "permanentChance": 0.9,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.8,
+          "veryRare": 0.2,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.0,
+          "veryRare": 0.85,
+          "legendary": 0.15
+        }
+      }
+    },
+    {
+      "level": 19,
+      "tier": 4,
+      "partyWealth": 200000,
+      "hoardValue": 33333.3,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.0,
+        "gp": 0.25,
+        "pp": 0.75
+      },
+      "valuableBands": [
+        1000,
+        2500,
+        5000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.7,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.6,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 1.0,
+          "consumableCount": [
+            2,
+            2
+          ],
+          "permanentChance": 0.9,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.8,
+          "veryRare": 0.2,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.0,
+          "veryRare": 0.85,
+          "legendary": 0.15
+        }
+      }
+    },
+    {
+      "level": 20,
+      "tier": 4,
+      "partyWealth": 240000,
+      "hoardValue": 40000.0,
+      "coins": {
+        "cp": 0.0,
+        "sp": 0.0,
+        "gp": 0.25,
+        "pp": 0.75
+      },
+      "valuableBands": [
+        1000,
+        2500,
+        5000
+      ],
+      "items": {
+        "purse": {
+          "consumableChance": 0.1,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.0,
+          "permanentCount": [
+            0,
+            0
+          ]
+        },
+        "hoard": {
+          "consumableChance": 0.7,
+          "consumableCount": [
+            1,
+            1
+          ],
+          "permanentChance": 0.6,
+          "permanentCount": [
+            1,
+            1
+          ]
+        },
+        "boss": {
+          "consumableChance": 1.0,
+          "consumableCount": [
+            2,
+            2
+          ],
+          "permanentChance": 0.9,
+          "permanentCount": [
+            1,
+            2
+          ]
+        }
+      },
+      "rarity": {
+        "consumable": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.8,
+          "veryRare": 0.2,
+          "legendary": 0.0
+        },
+        "permanent": {
+          "common": 0.0,
+          "uncommon": 0.0,
+          "rare": 0.0,
+          "veryRare": 0.85,
+          "legendary": 0.15
+        }
+      }
+    }
+  ],
+  "valuableNames": {
+    "10": [
+      "a chipped azurite",
+      "a pair of carved bone dice",
+      "a tarnished silver spoon",
+      "a pouch of tiger's eye beads",
+      "a brass locket with a faded portrait"
+    ],
+    "25": [
+      "a bloodstone ring",
+      "a gilt wooden reliquary",
+      "a bolt of embroidered silk",
+      "a hand mirror in a painted frame",
+      "a matched set of jet buttons"
+    ],
+    "50": [
+      "a moonstone pendant",
+      "a silver-chased drinking horn",
+      "a small ivory statuette",
+      "a book of pressed herbs and hand-drawn maps",
+      "a coral-handled knife"
+    ],
+    "100": [
+      "an amethyst-studded bracelet",
+      "a brass astrolabe",
+      "a framed miniature of a forgotten noble",
+      "a cedar box of foreign spices",
+      "a pearl-inlaid comb"
+    ],
+    "250": [
+      "a gold ring set with garnets",
+      "a carved jade figurine",
+      "a silver necklace with a sapphire drop",
+      "a ceremonial bronze mask",
+      "a tapestry of a hunting scene"
+    ],
+    "500": [
+      "a sapphire and silver brooch",
+      "a gold-chased prayer book",
+      "a life-sized falcon cast in bronze",
+      "a set of ivory chess pieces",
+      "an opal-inlaid dagger sheath"
+    ],
+    "1000": [
+      "a black opal",
+      "a ruby the size of a thumb joint",
+      "a gilded reliquary in the shape of a raven",
+      "a crown of hammered electrum",
+      "a dragon-scale cloak clasp"
+    ],
+    "2500": [
+      "a fire opal",
+      "a platinum bracelet set with emeralds",
+      "a masterwork painting in a gilded frame",
+      "a jeweled music box",
+      "a ceremonial mask of beaten gold"
+    ],
+    "5000": [
+      "a flawless diamond",
+      "a ruby-and-gold crown",
+      "a jeweled scepter",
+      "a life-sized gold idol",
+      "a necklace of matched black pearls"
+    ]
+  },
+  "carriers": {
+    "dragon": {
+      "coins": 2.0,
+      "items": 1.5,
+      "note": "sleeps on the hoard"
+    },
+    "giant": {
+      "coins": 1.5,
+      "items": 1.25,
+      "note": "lair wealth"
+    },
+    "fiend": {
+      "coins": 1.25,
+      "items": 1.25,
+      "note": "offerings and trophies"
+    },
+    "celestial": {
+      "coins": 1.25,
+      "items": 1.25,
+      "note": "offerings and relics"
+    },
+    "fey": {
+      "coins": 1.25,
+      "items": 1.25,
+      "note": "keepsakes and bargains"
+    },
+    "humanoid": {
+      "coins": 1.0,
+      "items": 1.0,
+      "note": "pockets and packs"
+    },
+    "undead": {
+      "coins": 1.0,
+      "items": 1.0,
+      "note": "grave goods"
+    },
+    "aberration": {
+      "coins": 1.0,
+      "items": 1.0,
+      "note": "strange collections"
+    },
+    "monstrosity": {
+      "coins": 0.75,
+      "items": 0.75,
+      "note": "lair debris"
+    },
+    "beast": {
+      "coins": 0.5,
+      "items": 0.5,
+      "note": "no pockets; lair debris only"
+    },
+    "elemental": {
+      "coins": 0.5,
+      "items": 0.75,
+      "note": "what the plane left behind"
+    },
+    "construct": {
+      "coins": 0.25,
+      "items": 0.5,
+      "note": "what it was set to guard"
+    },
+    "ooze": {
+      "coins": 0.25,
+      "items": 0.5,
+      "note": "undigested remains"
+    },
+    "plant": {
+      "coins": 0.25,
+      "items": 0.5,
+      "note": "what grew around it"
+    },
+    "default": {
+      "coins": 1.0,
+      "items": 1.0,
+      "note": "carried"
+    }
+  }
+}

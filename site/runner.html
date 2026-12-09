@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Table Runner — DeathSaves.rip</title>
-  <meta name="description" content="Run a 5e encounter at the table: initiative with dexterity tiebreak, HP and temporary HP, conditions, round counter, legendary and lair action reminders, and stinger hotkeys.">
+  <meta name="description" content="Run a 5e encounter at the table: initiative with dexterity tiebreak, HP and temporary HP, conditions, round counter, legendary and lair action reminders, stinger hotkeys, and the suggested loot the fight was carrying.">
   <meta property="og:title" content="Table Runner — DeathSaves.rip">
-  <meta property="og:description" content="Initiative, HP, conditions, and stingers for the encounter you built.">
+  <meta property="og:description" content="Initiative, HP, conditions, stingers, and suggested loot for the encounter you built.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="mini-player.css?v=2026-12-12a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
   <link rel="stylesheet" href="runner.css?v=2026-12-12a">
+  <link rel="stylesheet" href="loot.css?v=2026-12-10c">
 </head>
 <body>
   <!-- @include header section="toolkit" page="runner" -->
@@ -130,6 +131,42 @@
         </div>
 
         <aside class="runner-side">
+          <section class="runner-panel loot-runner-panel" aria-labelledby="runner-loot-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="runner-loot-heading">Suggested loot.</h2>
+              </div>
+            </div>
+            <p class="loot-meta" id="runner-loot-meta"></p>
+            <div class="loot-modes loot-modes-runner" role="group" aria-label="Loot parcel">
+              <button class="chip loot-mode" type="button" data-loot-mode="auto" aria-pressed="true">Auto</button>
+              <button class="chip loot-mode" type="button" data-loot-mode="purse" aria-pressed="false">Purse</button>
+              <button class="chip loot-mode" type="button" data-loot-mode="hoard" aria-pressed="false">Hoard</button>
+              <button class="chip loot-mode" type="button" data-loot-mode="boss" aria-pressed="false">Boss</button>
+            </div>
+            <div id="runner-loot" class="loot-result" aria-live="polite"></div>
+            <div class="loot-tools loot-tools-runner">
+              <label class="loot-gen">
+                <span>Generosity</span>
+                <input id="runner-loot-gen" type="range" min="50" max="200" step="25" value="100" aria-label="Loot generosity">
+                <output id="runner-loot-gen-value" for="runner-loot-gen">1.00×</output>
+              </label>
+              <label class="loot-claim">
+                <input id="runner-loot-claimed" type="checkbox">
+                <span>Awarded</span>
+              </label>
+            </div>
+            <div class="loot-actions loot-actions-runner">
+              <button class="button ghost runner-small" id="runner-loot-reroll" type="button">Roll again</button>
+              <button class="button ghost runner-small" id="runner-loot-copy" type="button">Copy</button>
+            </div>
+            <p class="saved-status" id="runner-loot-status" role="status" aria-live="polite" hidden></p>
+            <details class="loot-why">
+              <summary>Why this?</summary>
+              <p id="runner-loot-why"></p>
+            </details>
+          </section>
+
           <section class="runner-panel" aria-labelledby="reminders-heading">
             <div class="panel-head">
               <div>
@@ -187,12 +224,15 @@
         DeathSaves.rip is not affiliated with or endorsed by Wizards of the
         Coast.
       </p>
+      <p class="legal-note">
+        This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. The suggested-loot budget is a DeathSaves house table calibrated to that material; magic item text comes from the 5e SRD under CC-BY-4.0. DeathSaves.rip is not affiliated with or endorsed by EN Publishing.
+      </p>
     </section>
   </main>
 
   <!-- @include footer section="toolkit" -->
 
-  <script src="page-nav.js?v=2026-12-11a" defer></script>
+  <script src="page-nav.js?v=2026-12-11b" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-06a" defer></script>
   <script src="mini-player.js?v=2026-12-12a" defer></script>
@@ -200,7 +240,8 @@
   <script src="campaign-state.js?v=2026-12-12a" defer></script>
   <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
-  <script src="runner.js?v=2026-12-12a" defer></script>
+  <script src="loot.js?v=2026-12-09c" defer></script>
+  <script src="runner.js?v=2026-12-12d" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-06a" defer></script>

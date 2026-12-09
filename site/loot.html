@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The DeathSaves loot table — DeathSaves.rip</title>
+  <meta name="description" content="The open DeathSaves loot table: per-encounter coins, valuables, and SRD magic items calibrated for 5e by level and difficulty. Download the CSV or JSON.">
+  <meta property="og:title" content="The DeathSaves loot table — DeathSaves.rip">
+  <meta property="og:description" content="What a fight was carrying, by level and difficulty. The full table, the formula, and the open data.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="theme.js?v=2026-12-05a"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-09f">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-12a">
+  <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
+  <link rel="stylesheet" href="loot.css?v=2026-12-10c">
+</head>
+<body>
+  <!-- @include header section="toolkit" page="loot" -->
+
+  <main id="main">
+    <section class="toolkit-hero">
+      <div>
+        <h1>What the fight<br><em>was carrying.</em></h1>
+        <p class="lede">
+          The DeathSaves loot table: a per-encounter purse, hoard, or boss
+          hoard calibrated for 5e, with coins, valuables, and magic items from
+          the SRD. It is a house table, published in the open.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="encounter.html">Build an encounter</a>
+          <a class="button ghost" href="/data/loot.csv" download>Download CSV</a>
+          <a class="button ghost" href="/data/loot.json">JSON</a>
+        </div>
+      </div>
+      <dl class="toolkit-stats loot-page-stats" aria-label="Loot table at a glance">
+        <div><dt>Levels</dt><dd>20</dd></div>
+        <div><dt>Parcels</dt><dd>3</dd></div>
+        <div><dt>Generosity</dt><dd>0.5–2×</dd></div>
+        <div><dt>Items</dt><dd>5e SRD</dd></div>
+      </dl>
+    </section>
+
+    <nav class="about-jump loot-page-jump" aria-label="On this page">
+      <a href="#table">The table</a>
+      <a href="#math">The math</a>
+      <a href="#parcels">Parcels</a>
+      <a href="#items">Coins and items</a>
+      <a href="#examples">Examples</a>
+      <a href="#downloads">Downloads</a>
+    </nav>
+
+    <section class="section" id="table">
+      <div class="section-head">
+        <h2>The table.</h2>
+        <p class="section-lede">
+          Gold pieces for a standard party of four. Party wealth is the
+          level's total; hoard, boss, and purse are the base parcel values
+          before the difficulty and carrier weights.
+        </p>
+      </div>
+
+      <div class="loot-page-table-wrap">
+        <table class="loot-page-table">
+          <caption class="sr-only">
+            DeathSaves loot table. Party wealth, hoard, boss, and purse values
+            by character level.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Level</th>
+              <th scope="col">Party wealth</th>
+              <th scope="col">Hoard</th>
+              <th scope="col">Boss</th>
+              <th scope="col">Purse</th>
+            </tr>
+          </thead>
+          <tbody>
+<!-- @include loot-table -->
+          </tbody>
+        </table>
+      </div>
+      <p class="loot-page-note">
+        A moderate hoard is one sixth of a level's treasure. Six moderate
+        fights, three boss fights, or twelve low fights roughly make a level.
+      </p>
+    </section>
+
+    <section class="section" id="math">
+      <div class="section-head">
+        <h2>The math.</h2>
+        <p class="section-lede">
+          Party level and the encounter's difficulty label set the frame. The
+          carrier and the generosity control move it. Everything is rounded
+          through dice at the table, so treat the number as a budget, not an
+          invoice.
+        </p>
+      </div>
+
+      <div class="loot-page-grid">
+        <article class="loot-page-card">
+          <h3>The budget</h3>
+          <pre class="loot-page-formula"><code>budget = partyWealth
+       × (party / 4) / 6
+       × parcelShare
+       × difficultyWeight
+       × carrier.coins
+       × generosity</code></pre>
+          <p>
+            <code>partyWealth</code> comes from the table above.
+            <code>parcelShare</code> is 0.45 for a purse, 1 for a hoard, and
+            1.5 for a boss. The difficulty label supplies the weight below.
+          </p>
+        </article>
+
+        <article class="loot-page-card">
+          <h3>Difficulty weight</h3>
+          <table class="loot-page-mini">
+            <thead><tr><th>Label</th><th>Weight</th></tr></thead>
+            <tbody>
+              <tr><td>Trivial</td><td>0.50</td></tr>
+              <tr><td>Low / Easy</td><td>0.75</td></tr>
+              <tr><td>Moderate / Medium</td><td>1.00</td></tr>
+              <tr><td>High / Hard</td><td>1.35</td></tr>
+              <tr><td>Deadly</td><td>1.75</td></tr>
+            </tbody>
+          </table>
+          <p>
+            The builder's own XP threshold decides the label. A harder fight
+            is worth more because it consumed more of the party's resources,
+            not because the monsters are richer.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="parcels">
+      <div class="section-head">
+        <h2>Three parcel sizes.</h2>
+        <p class="section-lede">
+          Not every fight should drop a hoard. The default follows the fight;
+          the buttons in the builder and runner let you overrule it.
+        </p>
+      </div>
+
+      <div class="loot-page-grid loot-page-grid-three">
+        <article class="loot-page-card">
+          <h3>Purse</h3>
+          <p class="loot-page-kicker">0.45× a hoard</p>
+          <p>
+            Incidental treasure: pockets, a strongbox, the guard's cut. The
+            default for a Low or Easy encounter. Usually coins and a small
+            valuable, with a 10% chance of one consumable.
+          </p>
+        </article>
+        <article class="loot-page-card">
+          <h3>Hoard</h3>
+          <p class="loot-page-kicker">1× a hoard</p>
+          <p>
+            A proper haul: about one sixth of a level. The default for a
+            Moderate, Medium, High, or Hard encounter. Coins, valuables, and a
+            real chance at a permanent item.
+          </p>
+        </article>
+        <article class="loot-page-card">
+          <h3>Boss hoard</h3>
+          <p class="loot-page-kicker">1.5× a hoard</p>
+          <p>
+            A lair or a milestone fight. The default for a Deadly encounter, a
+            dragon, a legendary monster, or a single monster far above the
+            party. More coins and a higher item chance.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="items">
+      <div class="section-head">
+        <h2>Coins, valuables, and items.</h2>
+        <p class="section-lede">
+          The purse splits by value: 70% coins and 30% valuables for a hoard,
+          85/15 for a purse, 65/35 for a boss. The coin mix shifts from copper
+          and silver at low levels to platinum at high levels. Magic items are
+          drawn separately from the 5e SRD.
+        </p>
+      </div>
+
+      <div class="loot-page-grid">
+        <article class="loot-page-card">
+          <h3>Item chances</h3>
+          <table class="loot-page-mini">
+            <thead>
+              <tr><th>Tier</th><th>Purse</th><th>Hoard</th><th>Boss</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1–4</td><td>10% one consumable</td><td>55% consumable · 15% permanent</td><td>85% 1–2 consumables · 45% permanent</td></tr>
+              <tr><td>5–10</td><td>10% one consumable</td><td>60% consumable · 40% permanent</td><td>90% 1–2 consumables · 70% permanent</td></tr>
+              <tr><td>11–16</td><td>10% one consumable</td><td>65% consumable · 50% permanent</td><td>95% 1–2 consumables · 80% 1–2 permanents</td></tr>
+              <tr><td>17–20</td><td>10% one consumable</td><td>70% consumable · 60% permanent</td><td>100% 2 consumables · 90% 1–2 permanents</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="loot-page-card">
+          <h3>Rarity ladder</h3>
+          <table class="loot-page-mini">
+            <thead><tr><th>Tier</th><th>Consumable</th><th>Permanent</th></tr></thead>
+            <tbody>
+              <tr><td>1–4</td><td>Common 50 · Uncommon 50</td><td>Uncommon 95 · Rare 5</td></tr>
+              <tr><td>5–10</td><td>Uncommon 90 · Rare 10</td><td>Uncommon 70 · Rare 30</td></tr>
+              <tr><td>11–16</td><td>Uncommon 60 · Rare 40</td><td>Rare 75 · Very Rare 25</td></tr>
+              <tr><td>17–20</td><td>Rare 80 · Very Rare 20</td><td>Very Rare 85 · Legendary 15</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Artifacts are excluded. Items are filtered to the active ruleset
+            and link back to the compendium entry.
+          </p>
+        </article>
+      </div>
+
+      <div class="loot-page-grid">
+        <article class="loot-page-card">
+          <h3>Carrier weight</h3>
+          <table class="loot-page-mini">
+            <thead><tr><th>Carrier</th><th>Coins</th><th>Items</th></tr></thead>
+            <tbody>
+              <tr><td>Dragon</td><td>×2.00</td><td>×1.50</td></tr>
+              <tr><td>Giant</td><td>×1.50</td><td>×1.25</td></tr>
+              <tr><td>Fiend, celestial, fey</td><td>×1.25</td><td>×1.25</td></tr>
+              <tr><td>Humanoid, undead, aberration</td><td>×1.00</td><td>×1.00</td></tr>
+              <tr><td>Monstrosity</td><td>×0.75</td><td>×0.75</td></tr>
+              <tr><td>Beast</td><td>×0.50</td><td>×0.50</td></tr>
+              <tr><td>Elemental</td><td>×0.50</td><td>×0.75</td></tr>
+              <tr><td>Construct, ooze, plant</td><td>×0.25</td><td>×0.50</td></tr>
+            </tbody>
+          </table>
+          <p>
+            Weighted by each monster's XP share. A dragon in a mixed fight
+            still dominates the purse.
+          </p>
+        </article>
+
+        <article class="loot-page-card">
+          <h3>Generosity</h3>
+          <p>
+            The builder and runner expose a 0.5×–2.0× control in 0.25 steps.
+            It multiplies the purse and the item chance; at 1.5× and above it
+            can add one extra item. Standard is 1.0×.
+          </p>
+          <p>
+            Generosity is not part of the seed fingerprint, so turning it up
+            scales the same parcel instead of rerolling it.
+          </p>
+          <p class="loot-page-kicker">Lean 0.5× · Standard 1.0× · Generous 1.5× · Monty 2.0×</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <div class="section-head">
+        <h2>Three worked examples.</h2>
+        <p class="section-lede">
+          The table is a starting point. These are the shapes the builder
+          actually produces.
+        </p>
+      </div>
+
+      <div class="loot-page-grid loot-page-grid-three">
+        <article class="loot-page-card">
+          <h3>Level 5, Moderate</h3>
+          <p class="loot-page-kicker">Hoard · 533 gp base</p>
+          <p>
+            Four level-5 characters against a Moderate fight. 533 gp total:
+            about 373 gp in coins, 160 gp in valuables, then 60% one
+            consumable and 40% one permanent item.
+          </p>
+        </article>
+        <article class="loot-page-card">
+          <h3>Level 5, Low</h3>
+          <p class="loot-page-kicker">Purse · 180 gp</p>
+          <p>
+            The same party against a Low fight. 240 gp base × 0.75 for the
+            label. Mostly coins, a small valuable, and a 10% chance of one
+            consumable.
+          </p>
+        </article>
+        <article class="loot-page-card">
+          <h3>Level 10, dragon boss</h3>
+          <p class="loot-page-kicker">Boss · 8,000 gp frame</p>
+          <p>
+            A young red dragon against four level-10 characters. 2,667 gp
+            hoard × 1.5 boss × 2.0 dragon coins. The party sees a frame near
+            8,000 gp before items, then 90% 1–2 consumables and 70% one
+            permanent.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="downloads">
+      <div class="section-head">
+        <h2>Take the table with you.</h2>
+        <p class="section-lede">
+          The data is in the open. Use the CSV in a spreadsheet or the JSON if
+          you want the item chances, rarity weights, and carriers as well.
+        </p>
+      </div>
+      <div class="loot-page-downloads">
+        <a class="button primary" href="/data/loot.csv" download>Download the CSV</a>
+        <a class="button ghost" href="/data/loot.json">Open the JSON</a>
+        <a class="button ghost" href="/blog/what-the-fight-was-carrying/">Read the design notes</a>
+      </div>
+      <p class="loot-page-note">
+        The table, CSV, and JSON are licensed CC-BY-4.0. If you reuse them, credit
+        DeathSaves.rip and the A5E System Reference Document.
+      </p>
+    </section>
+
+    <section class="section toolkit-legal" id="legal">
+      <div class="section-head">
+        <h2>Open content, credited.</h2>
+        <p class="section-lede">
+          The table is a DeathSaves house table calibrated to open,
+          5e-compatible guidance. No closed 5e Dungeon Master's Guide treasure
+          tables are reproduced.
+        </p>
+      </div>
+      <p class="legal-note">
+        This work includes material taken from the A5E System Reference
+        Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based
+        on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The
+        A5ESRD is licensed under the Creative Commons Attribution 4.0
+        International License available at
+        https://creativecommons.org/licenses/by/4.0/legalcode.
+      </p>
+      <p class="legal-note">
+        The method was cross-checked against Pathfinder 2e's Treasure by
+        Encounter (ORC) and Pathfinder 1e's Treasure Values per Encounter
+        (OGL 1.0a). Magic item names and descriptions come from the System
+        Reference Document 5.1 and 5.2 by Wizards of the Coast LLC, licensed
+        under CC-BY-4.0. DeathSaves.rip is not affiliated with or endorsed by
+        EN Publishing or Wizards of the Coast.
+      </p>
+    </section>
+  </main>
+
+  <!-- @include footer section="toolkit" -->
+
+  <script src="page-nav.js?v=2026-12-11b" defer></script>
+  <script src="nav.js?v=2026-12-06b" defer></script>
+  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="mini-player.js?v=2026-12-12a" defer></script>
+  <script src="site-play.js?v=2026-12-06a" defer></script>
+  <script src="support.js?v=2026-12-08a" defer></script>
+</body>
+</html>

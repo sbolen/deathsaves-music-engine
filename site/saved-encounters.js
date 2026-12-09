@@ -41,6 +41,16 @@
       .slice(0, NAME_MAX);
   }
 
+  function cleanLoot(value) {
+    if (!value || typeof value !== "object") return null;
+    const seed = clampNumber(value.seed, 0, 4294967295, 1);
+    const mode = ["auto", "purse", "hoard", "boss"].includes(String(value.mode))
+      ? String(value.mode)
+      : "auto";
+    const gen = clampNumber(value.gen, 50, 200, 100);
+    return { seed, mode, gen, claimed: Boolean(value.claimed) };
+  }
+
   function cleanMonsters(list) {
     const seen = new Set();
     const out = [];
@@ -78,6 +88,7 @@
       party: clampNumber(roster.party, 1, 10, 4),
       level: clampNumber(roster.level, 1, 20, 5),
       monsters: cleanMonsters(roster.monsters),
+      loot: cleanLoot(roster.loot),
       updatedAt: Number(raw.updatedAt) || 0,
       syncedAt: Number(raw.syncedAt) || 0,
       deletedAt: Number(raw.deletedAt) || 0,
@@ -181,6 +192,7 @@
         party: record.party,
         level: record.level,
         monsters: record.monsters,
+        loot: record.loot,
         updatedAt: record.updatedAt,
       }));
     } catch (error) {
@@ -218,6 +230,7 @@
       party: clampNumber(data.party, 1, 10, 4),
       level: clampNumber(data.level, 1, 20, 5),
       monsters: cleanMonsters(data.monsters),
+      loot: cleanLoot(data.loot),
       /* Strictly increasing, so a rename and a roster edit in the same
          millisecond cannot look stale to the conflict check. */
       updatedAt: Math.max(Date.now(), existing ? existing.updatedAt + 1 : 0),
@@ -368,6 +381,11 @@
         "m",
         roster.map(({ key, qty }) => `${key}~${qty}`).join(",")
       );
+    }
+    if (item.loot) {
+      if (item.loot.seed !== 1) params.set("lootSeed", String(item.loot.seed));
+      if (item.loot.mode !== "auto") params.set("lootMode", item.loot.mode);
+      if (item.loot.gen !== 100) params.set("lootGen", String(item.loot.gen));
     }
     params.set("saved", item.id);
     return `${page}?${params.toString()}`;

@@ -465,3 +465,10 @@
     transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .blog-prose table {
+    display: block;
+    overflow-x: auto;
+  }
+}

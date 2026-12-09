@@ -952,6 +952,9 @@
   .encounter-column:first-child,
   .summary-actions,
   .audio-panel,
+  .loot-tools,
+  .loot-why,
+  .loot-modes,
   .enc-generic-find {
     display: none !important;
   }

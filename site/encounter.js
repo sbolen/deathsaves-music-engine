@@ -132,6 +132,7 @@
     cr: "",
     notice: "",
     savedId: "",
+    loot: { seed: 1, mode: "auto", gen: 100 },
   };
 
   let manifest = null;
@@ -142,6 +143,11 @@
   let baseSearchRows = [];
   let audioMap = null;
   let audioManifest = null;
+  let lootData = null;
+  let lootItems = null;
+  let lootPromise = null;
+  let lootFailed = false;
+  let lastLoot = null;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -318,9 +324,33 @@
       loadState();
       bindEvents();
       renderAll();
+      loadLoot();
     } catch (error) {
       showDataError(error);
     }
+  }
+
+  /* Loot data is lazy: the encounter index is the critical path, and the loot
+     item index is only needed once the panel has a fight to describe. */
+  function loadLoot() {
+    if (lootPromise) return lootPromise;
+    lootPromise = Promise.all([
+      fetchJson("data/loot.json"),
+      fetchJson(DATA + "loot-items.json"),
+    ])
+      .then(([loadedLoot, loadedItems]) => {
+        lootData = loadedLoot;
+        lootItems = Array.isArray(loadedItems) ? loadedItems : [];
+        lootFailed = false;
+        renderLoot();
+      })
+      .catch(() => {
+        lootData = null;
+        lootItems = null;
+        lootFailed = true;
+        renderLoot();
+      });
+    return lootPromise;
   }
 
   /* Homebrew is local data, so it is merged after the snapshot loads and again
@@ -422,6 +452,21 @@
     } else if (!hasParams) {
       restoreLocal();
     }
+
+    if (params.has("lootSeed")) {
+      state.loot.seed = clamp(
+        Math.round(Number(params.get("lootSeed")) || 1),
+        0,
+        4294967295
+      );
+    }
+    if (params.has("lootMode")) {
+      const mode = params.get("lootMode");
+      if (window.Loot && Loot.PARCELS.includes(mode)) state.loot.mode = mode;
+    }
+    if (params.has("lootGen")) {
+      state.loot.gen = clamp(Math.round(Number(params.get("lootGen")) || 100), 50, 200);
+    }
   }
 
   function restoreLocal() {
@@ -432,6 +477,13 @@
       if (saved.rules === "2014" || saved.rules === "2024") state.rules = saved.rules;
       state.party = clamp(Math.round(Number(saved.party)) || 4, 1, 10);
       state.level = clamp(Math.round(Number(saved.level)) || 5, 1, 20);
+      if (saved.loot && typeof saved.loot === "object") {
+        state.loot.seed = clamp(Math.round(Number(saved.loot.seed)) || 1, 0, 4294967295);
+        if (window.Loot && Loot.PARCELS.includes(saved.loot.mode)) {
+          state.loot.mode = saved.loot.mode;
+        }
+        state.loot.gen = clamp(Math.round(Number(saved.loot.gen)) || 100, 50, 200);
+      }
       (saved.monsters || []).forEach((entry) => {
         if (!entry || !entry.key) return;
         const creature = resolveCreature(entry.key);
@@ -466,6 +518,7 @@
           party: state.party,
           level: state.level,
           monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+          loot: { ...state.loot },
         })
       );
     } catch (_) {
@@ -486,6 +539,9 @@
         Array.from(state.monsters, ([key, qty]) => `${key}~${qty}`).join(",")
       );
     }
+    if (state.loot.seed !== 1) params.set("lootSeed", String(state.loot.seed));
+    if (state.loot.mode !== "auto") params.set("lootMode", state.loot.mode);
+    if (state.loot.gen !== 100) params.set("lootGen", String(state.loot.gen));
     const path = relative ? location.pathname : location.href.split("?")[0].split("#")[0];
     return `${path}?${params.toString()}`;
   }
@@ -503,6 +559,9 @@
       return creature && !isGeneric(creature) ? `${key}~${qty}` : "";
     }).filter(Boolean);
     if (named.length) params.set("m", named.join(","));
+    if (state.loot.seed !== 1) params.set("lootSeed", String(state.loot.seed));
+    if (state.loot.mode !== "auto") params.set("lootMode", state.loot.mode);
+    if (state.loot.gen !== 100) params.set("lootGen", String(state.loot.gen));
     return params.toString();
   }
 
@@ -521,6 +580,7 @@
     renderRoster();
     renderSummary();
     renderAudio();
+    renderLoot();
     renderStatblocks();
   }
 
@@ -893,6 +953,216 @@
             genericSlots === 1 ? "slot stays" : "slots stay"
           } out of the runner.`
         : " Add a named monster to run this fight; generic slots are for the budget only.";
+    }
+  }
+
+  /* ------------------------------------------------------------------- loot */
+
+  function lootMonsters() {
+    return selectedMonsters().map(({ creature, qty }) => ({
+      key: creature.key,
+      name: creature.name,
+      cr: Number(creature.cr) || 0,
+      xp: monsterXp(creature),
+      qty,
+      creatureType: creature.creatureType,
+      legendary: creature.legendary,
+    }));
+  }
+
+  function lootModeLabel(mode) {
+    switch (mode) {
+      case "purse":
+        return "Purse";
+      case "boss":
+        return "Boss hoard";
+      case "hoard":
+        return "Hoard";
+      default:
+        return "Auto";
+    }
+  }
+
+  function setLootStatus(text, tone) {
+    const node = $("#loot-status");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
+    node.classList.toggle("is-error", tone === "error");
+  }
+
+  function renderLoot() {
+    const meta = $("#loot-meta");
+    const container = $("#loot-result");
+    const reroll = $("#loot-reroll");
+    const copy = $("#loot-copy");
+    const gen = $("#loot-gen");
+    const genValue = $("#loot-gen-value");
+    if (!meta || !container) return;
+
+    if (gen) gen.value = String(state.loot.gen);
+    if (genValue) genValue.textContent = `${(state.loot.gen / 100).toFixed(2)}×`;
+    $$(".loot-mode").forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.lootMode === state.loot.mode)
+      );
+    });
+
+    const result = compute();
+    const empty = !state.monsters.size || result.count === 0;
+    const disabled = empty || !lootData || !lootItems;
+
+    if (reroll) reroll.disabled = disabled;
+    if (copy) copy.disabled = disabled || !lastLoot;
+    if (gen) gen.disabled = empty;
+
+    if (empty) {
+      lastLoot = null;
+      meta.textContent = "Add monsters to see what they were carrying.";
+      container.replaceChildren(
+        el(
+          "p",
+          "loot-empty",
+          "Coins, valuables, and magic items follow the fight's difficulty and the party's level."
+        )
+      );
+      return;
+    }
+
+    if (!window.Loot) {
+      lastLoot = null;
+      meta.textContent = "Loot is unavailable.";
+      container.replaceChildren(
+        el("p", "loot-empty", "The encounter still works without it.")
+      );
+      return;
+    }
+
+    if (!lootData || !lootItems) {
+      meta.textContent = lootFailed
+        ? "Loot data is not built yet. Run `make loot-data`."
+        : "Loading the loot table…";
+      container.replaceChildren(
+        el("p", "loot-empty", lootFailed ? "The encounter still works without it." : "One moment.")
+      );
+      return;
+    }
+
+    const plan = Loot.plan(lootData, {
+      rules: state.rules,
+      party: state.party,
+      level: state.level,
+      label: result.label,
+      monsters: lootMonsters(),
+      parcel: state.loot.mode,
+      generosity: state.loot.gen / 100,
+    });
+    const drop = Loot.roll(plan, Loot.seedFrom(state.loot.seed, plan), lootItems);
+    lastLoot = { plan, drop };
+    if (copy) copy.disabled = false;
+
+    const metaParts = [Loot.summary(plan), `loot CR ${plan.lootCr}`];
+    if (plan.auto) metaParts.push("auto");
+    if (plan.bossish && plan.parcel !== "boss") metaParts.push("boss fight");
+    meta.textContent = metaParts.join(" · ");
+
+    container.replaceChildren();
+
+    if (drop.coins.length) {
+      const group = el("div", "loot-group");
+      const head = el("div", "loot-group-head");
+      head.append(el("span", "loot-group-title", "Coins"));
+      head.append(
+        el(
+          "span",
+          "loot-group-value",
+          `${formatNumber(Math.round(drop.coinGp))} gp · ${formatNumber(
+            Math.round(drop.coinWeightLb)
+          )} lb`
+        )
+      );
+      group.append(head);
+      const line = el("div", "loot-line");
+      drop.coins.forEach((coin, index) => {
+        if (index) line.append(document.createTextNode(" · "));
+        line.append(document.createTextNode(`${formatNumber(coin.count)} ${coin.unit}`));
+      });
+      group.append(line);
+      container.append(group);
+    }
+
+    if (drop.valuables.length) {
+      const group = el("div", "loot-group");
+      const head = el("div", "loot-group-head");
+      head.append(el("span", "loot-group-title", "Valuables"));
+      head.append(
+        el(
+          "span",
+          "loot-group-value",
+          `${formatNumber(Math.round(drop.valuableGp))} gp`
+        )
+      );
+      group.append(head);
+      const groups = new Map();
+      drop.valuables.forEach((item) => {
+        if (!groups.has(item.valueGp)) groups.set(item.valueGp, []);
+        groups.get(item.valueGp).push(item.name);
+      });
+      Array.from(groups)
+        .sort((a, b) => a[0] - b[0])
+        .forEach(([value, names]) => {
+          const line = el("div", "loot-line");
+          line.append(document.createTextNode(`${names.length} × ${formatNumber(value)} gp`));
+          line.append(el("span", "loot-detail", names.join(" · ")));
+          group.append(line);
+        });
+      container.append(group);
+    }
+
+    if (drop.items.length) {
+      const group = el("div", "loot-group");
+      const head = el("div", "loot-group-head");
+      head.append(el("span", "loot-group-title", "Magic items"));
+      head.append(
+        el("span", "loot-group-value", String(drop.items.length))
+      );
+      group.append(head);
+      drop.items.forEach((item) => {
+        const row = el("div", "loot-item");
+        const link = el("a", "loot-item-link", item.name);
+        link.href = `toolkit.html#/magicitem/${encodeURIComponent(item.key)}`;
+        row.append(link);
+        const metaBits = [item.rarity, item.category, item.attunement ? "attunement" : ""]
+          .filter(Boolean)
+          .join(" · ");
+        if (metaBits) row.append(el("span", "loot-item-meta", metaBits));
+        group.append(row);
+      });
+      container.append(group);
+    }
+
+    if (!drop.coins.length && !drop.valuables.length && !drop.items.length) {
+      container.append(
+        el(
+          "p",
+          "loot-empty",
+          "Nothing carried. Try a purse or a hoard, or roll again."
+        )
+      );
+    }
+
+    const why = $("#loot-why-text");
+    if (why) {
+      why.replaceChildren();
+      why.append(
+        document.createTextNode(
+          `${Loot.explain(plan)} The budget is a DeathSaves house table calibrated against open 5e-compatible guidance; magic items come from the 5e SRD. `
+        )
+      );
+      const link = el("a", null, "Read how the table is calibrated.");
+      link.href = "loot.html";
+      why.append(link);
     }
   }
 
@@ -1502,6 +1772,53 @@
     const print = $("#print-encounter");
     if (print) print.addEventListener("click", () => window.print());
 
+    $$(".loot-mode").forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.dataset.lootMode;
+        if (!window.Loot || !Loot.PARCELS.includes(mode)) return;
+        state.loot.mode = mode;
+        persist();
+        renderLoot();
+      });
+    });
+
+    const lootGen = $("#loot-gen");
+    if (lootGen) {
+      lootGen.addEventListener("input", () => {
+        state.loot.gen = clamp(Math.round(Number(lootGen.value)) || 100, 50, 200);
+        renderLoot();
+      });
+      lootGen.addEventListener("change", () => {
+        state.loot.gen = clamp(Math.round(Number(lootGen.value)) || 100, 50, 200);
+        persist();
+        renderLoot();
+      });
+    }
+
+    const lootReroll = $("#loot-reroll");
+    if (lootReroll) {
+      lootReroll.addEventListener("click", () => {
+        state.loot.seed = (state.loot.seed + 1) >>> 0;
+        persist();
+        renderLoot();
+        setLootStatus("Rolled a new parcel.", "ok");
+      });
+    }
+
+    const lootCopy = $("#loot-copy");
+    if (lootCopy) {
+      lootCopy.addEventListener("click", async () => {
+        if (!lastLoot) return;
+        const text = `${Loot.summary(lastLoot.plan)}\n${Loot.format(lastLoot.drop)}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          setLootStatus("Copied the parcel to the clipboard.", "ok");
+        } catch (_) {
+          setLootStatus("Could not copy; select the text instead.", "error");
+        }
+      });
+    }
+
     /* The homebrew editor dispatches this after save, edit, delete, or sync. */
     if (window.SiteNav && typeof window.SiteNav.hold === "function") {
       window.SiteNav.hold(window, "homebrew:change", refreshHomebrew);
@@ -1526,6 +1843,7 @@
     party: state.party,
     level: state.level,
     monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+    loot: { ...state.loot },
     label: draftLabel().slice(0, 80),
   });
 

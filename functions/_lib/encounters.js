@@ -100,6 +100,22 @@ export function checkKind(value) {
   return kind;
 }
 
+const LOOT_MODES = new Set(["auto", "purse", "hoard", "boss"]);
+
+function normalizeLoot(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "object") {
+    throw new HttpError(400, "Send loot as an object.");
+  }
+  const seed = integer(value.seed ?? 1, 0, 4294967295, "Loot seed");
+  const mode = String(value.mode || "auto");
+  if (!LOOT_MODES.has(mode)) {
+    throw new HttpError(400, "Choose auto, purse, hoard, or boss loot.");
+  }
+  const gen = integer(value.gen ?? 100, 50, 200, "Loot generosity");
+  return { seed, mode, gen };
+}
+
 /* Returns { rules, payload }: the canonical roster JSON that gets stored. */
 export function normalizeEncounter(body) {
   if (!body || typeof body !== "object") {
@@ -111,6 +127,7 @@ export function normalizeEncounter(body) {
 
   const party = integer(body.party, 1, 10, "Party size");
   const level = integer(body.level, 1, 20, "Party level");
+  const loot = normalizeLoot(body.loot);
 
   if (!Array.isArray(body.monsters)) throw new HttpError(400, "Send the monster list.");
   if (body.monsters.length > MAX_MONSTERS) {
@@ -133,7 +150,9 @@ export function normalizeEncounter(body) {
     return { key, qty: integer(entry.qty, 1, 99, "Monster quantity") };
   });
 
-  const payload = JSON.stringify({ rules, party, level, monsters });
+  const payloadData = { rules, party, level, monsters };
+  if (loot) payloadData.loot = loot;
+  const payload = JSON.stringify(payloadData);
   if (new TextEncoder().encode(payload).length > MAX_PAYLOAD) {
     throw new HttpError(413, "That encounter is too large to save.");
   }

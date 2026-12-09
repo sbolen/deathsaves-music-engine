@@ -1,0 +1,467 @@
+/* DeathSaves loot panel — shared by the encounter builder and table runner. */
+
+/* ----------------------------------------------------------------- loot */
+
+.loot-panel {
+  border-color: color-mix(in srgb, var(--highlight) 24%, var(--line));
+}
+
+.loot-modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.loot-modes .chip {
+  padding: 4px 8px;
+  font-size: var(--type-micro);
+  border-color: transparent;
+}
+
+.loot-modes .chip[aria-pressed="true"] {
+  border-color: var(--highlight);
+  color: var(--text);
+}
+
+.loot-meta {
+  margin: 0 0 12px;
+  color: var(--faint);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+
+.loot-result {
+  display: grid;
+  gap: 10px;
+}
+
+.loot-group {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.loot-group:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.loot-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.loot-group-title {
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.loot-group-value {
+  color: var(--faint);
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.loot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.loot-line + .loot-line {
+  margin-top: 4px;
+}
+
+.loot-line .loot-detail {
+  color: var(--faint);
+  font-size: var(--type-small);
+}
+
+.loot-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.loot-item:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.loot-item-link {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.loot-item-link:hover {
+  border-bottom-color: var(--highlight);
+}
+
+.loot-item-meta {
+  color: var(--faint);
+  font-size: var(--type-label);
+}
+
+.loot-empty {
+  color: var(--faint);
+  font-size: var(--type-small);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.loot-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.loot-gen {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: var(--type-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.loot-gen input[type="range"] {
+  width: 120px;
+  accent-color: var(--highlight);
+}
+
+.loot-gen output {
+  min-width: 3.5em;
+  color: var(--muted);
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.loot-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.loot-why {
+  margin-top: 12px;
+  color: var(--faint);
+  font-size: var(--type-small);
+}
+
+.loot-why summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.loot-why p {
+  margin: 8px 0 0;
+  line-height: 1.55;
+}
+
+.loot-why a {
+  color: var(--highlight);
+}
+
+@media (max-width: 620px) {
+  .enc-panel-head .loot-modes {
+    justify-content: flex-start;
+  }
+
+  .loot-tools {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .loot-gen input[type="range"] {
+    width: 100%;
+    max-width: 180px;
+  }
+}
+
+
+/* ------------------------------------------------------------ runner panel */
+
+.loot-runner-panel {
+  border-color: color-mix(in srgb, var(--highlight) 22%, var(--line));
+}
+
+.loot-modes-runner {
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+
+.loot-tools-runner {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.loot-actions-runner {
+  margin-top: 8px;
+}
+
+.loot-claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: var(--type-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.loot-claim input {
+  accent-color: var(--highlight);
+}
+
+.loot-result.is-claimed {
+  opacity: 0.55;
+}
+
+.loot-result.is-claimed::before {
+  content: "Awarded — the party has taken this parcel.";
+  color: var(--highlight);
+  font-size: var(--type-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.loot-runner-panel .panel-head {
+  margin-bottom: 6px;
+}
+
+.loot-runner-panel .loot-meta {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 620px) {
+  .loot-panel .enc-panel-head,
+  .loot-runner-panel .panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .loot-panel .loot-modes,
+  .loot-runner-panel .loot-modes {
+    justify-content: flex-start;
+  }
+}
+
+/* ------------------------------------------------------- published table page */
+
+.loot-page-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+
+.loot-page-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.loot-page-table th,
+.loot-page-table td {
+  padding: 9px 14px;
+  text-align: right;
+  border-top: 1px solid var(--line-soft);
+}
+
+.loot-page-table th:first-child,
+.loot-page-table td:first-child {
+  text-align: left;
+}
+
+.loot-page-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-1);
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-top: 0;
+}
+
+.loot-page-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+
+.loot-page-table tbody tr:hover {
+  background: color-mix(in srgb, var(--highlight) 8%, transparent);
+}
+
+.loot-page-note {
+  margin: 12px 0 0;
+  color: var(--faint);
+  font-size: var(--type-small);
+  line-height: 1.55;
+  max-width: 80ch;
+}
+
+.loot-page-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.loot-page-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.loot-page-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 100% at 100% 0%, var(--glow), transparent 60%),
+    linear-gradient(165deg, var(--table-1), var(--table-2));
+  padding: 18px 20px;
+}
+
+.loot-page-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.25rem;
+}
+
+.loot-page-card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.loot-page-kicker {
+  margin: 0 0 8px;
+  color: var(--highlight) !important;
+  font-size: var(--type-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.loot-page-formula {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.loot-page-formula code {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.loot-page-mini {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.loot-page-mini th,
+.loot-page-mini td {
+  padding: 6px 8px;
+  text-align: left;
+  border-top: 1px solid var(--line-soft);
+}
+
+.loot-page-mini thead th {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-top: 0;
+}
+
+.loot-page-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+  .loot-page-grid,
+  .loot-page-grid-three {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .loot-page-card {
+    overflow-x: visible;
+  }
+
+  .loot-page-table-wrap {
+    max-width: 100%;
+  }
+
+  .loot-page-mini {
+    table-layout: fixed;
+    font-size: 0.76rem;
+  }
+
+  .loot-page-mini th,
+  .loot-page-mini td {
+    padding: 5px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .loot-page-mini th:first-child,
+  .loot-page-mini td:first-child {
+    width: 22%;
+  }
+}
+
+/* The on-page jump nav sits below the rule that separates the hero from the
+   reference, not above it. */
+.loot-page-jump {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 16px;
+  padding-bottom: 18px;
+}
+
+.loot-page-jump + .section {
+  border-top: 0;
+  padding-top: 36px;
+}
+
+@media (max-width: 620px) {
+  .loot-page-stats dd {
+    font-size: 1.3rem;
+    white-space: nowrap;
+  }
+}

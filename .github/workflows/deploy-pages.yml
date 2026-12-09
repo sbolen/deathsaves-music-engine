@@ -63,6 +63,9 @@ jobs:
       - name: Check blog types and content schema
         run: npm run check --prefix blog
 
+      - name: Run toolkit tests
+        run: make test-js
+
       - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
@@ -106,6 +109,9 @@ jobs:
         if: steps.data-cache.outputs.cache-hit != 'true'
         run: make toolkit-data
 
+      - name: Build loot data
+        run: python3 scripts/build_loot.py
+
       - name: Build blog
         run: make blog
 
@@ -118,12 +124,16 @@ jobs:
           test -f dist/toolkit.html
           test -f dist/encounter.html
           test -f dist/runner.html
+          test -f dist/loot.html
+          test -f dist/data/loot.csv
+          test -f dist/data/open5e/loot-items.json
           test -f dist/audio/manifest.json
           test -f dist/audio/dungeon/mix.mp3
           test -f dist/audio/stingers/nat20.mp3
           test -f dist/data/open5e/manifest.json
           test -f dist/blog/index.html
           test -f dist/blog/rss.xml
+          test -f dist/blog/what-the-fight-was-carrying/index.html
           test -n "$(find dist/blog -mindepth 2 -maxdepth 3 -name index.html -print -quit)"
           test -n "$(find dist/blog/category -mindepth 2 -maxdepth 2 -name index.html -print -quit)"
           grep -q 'href="/sound.html"' dist/blog/index.html

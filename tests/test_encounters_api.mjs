@@ -118,8 +118,45 @@ test("POST stores an encounter and GET lists it with its roster", async () => {
   ]);
 });
 
-test("POST accepts generic CR slot keys beside SRD monsters", async () => {
+test("POST keeps a loot seed with the encounter and rejects a bad mode", async () => {
   const env = { DB: d1(makeDb()) };
+  const body = encounterBody({
+    loot: { seed: 7, mode: "hoard", gen: 150 },
+  });
+
+  const created = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", { owner: OWNER_A, body }),
+    env
+  );
+  assert.equal(created.status, 200);
+
+  const listed = await call(
+    listGet,
+    makeRequest("GET", "/api/encounters", { owner: OWNER_A }),
+    env
+  );
+  assert.deepEqual(listed.body.encounters[0].payload.loot, {
+    seed: 7,
+    mode: "hoard",
+    gen: 150,
+  });
+
+  const rejected = await call(
+    listPost,
+    makeRequest("POST", "/api/encounters", {
+      owner: OWNER_A,
+      body: encounterBody({
+        id: OTHER_ID,
+        loot: { seed: 7, mode: "jackpot", gen: 150 },
+      }),
+    }),
+    env
+  );
+  assert.equal(rejected.status, 400);
+});
+
+test("POST accepts generic CR slot keys beside SRD monsters", async () => {  const env = { DB: d1(makeDb()) };
   const body = encounterBody({
     monsters: [
       { key: "cr:0.5", qty: 4 },
@@ -376,11 +413,18 @@ test("client: save works offline and reports the sync state", async () => {
     party: 4,
     level: 5,
     monsters: [{ key: "srd-2014_ghoul", qty: 6 }],
+    loot: { seed: 9, mode: "hoard", gen: 125 },
   });
 
   assert.equal(result.sync, "local");
   assert.equal(client.all().length, 1);
   assert.equal(client.status().linked, false);
+  assert.deepEqual(client.find(result.record.id).loot, {
+    seed: 9,
+    mode: "hoard",
+    gen: 125,
+    claimed: false,
+  });
 
   const url = new URL(client.url(result.record), "http://localhost/");
   assert.equal(url.pathname, "/runner.html");
@@ -388,6 +432,9 @@ test("client: save works offline and reports the sync state", async () => {
   assert.equal(url.searchParams.get("party"), "4");
   assert.equal(url.searchParams.get("level"), "5");
   assert.equal(url.searchParams.get("m"), "srd-2014_ghoul~6");
+  assert.equal(url.searchParams.get("lootSeed"), "9");
+  assert.equal(url.searchParams.get("lootMode"), "hoard");
+  assert.equal(url.searchParams.get("lootGen"), "125");
   assert.equal(url.searchParams.get("saved"), result.record.id);
 });
 

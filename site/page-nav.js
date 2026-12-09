@@ -33,7 +33,7 @@
 (() => {
   "use strict";
 
-  const PAGES = new Set(["", "index", "about", "colophon", "campaign", "toolkit", "encounter", "runner"]);
+  const PAGES = new Set(["", "index", "about", "colophon", "campaign", "toolkit", "encounter", "runner", "loot"]);
   /* The Astro blog is a family of routes, not a fixed page list. Any key under
      blog/ (including blog itself) is soft-navigable. */
   const BLOG_ROOT = "blog";
@@ -44,6 +44,7 @@
     "toolkit.css",
     "encounter.css",
     "runner.css",
+    "loot.css",
     "campaign.css",
   ]);
   /* Astro emits hashed stylesheets under /blog/_astro/. They are identified by
