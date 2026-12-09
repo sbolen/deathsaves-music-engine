@@ -1,17 +1,18 @@
 ---
-title: "The day has a budget"
+title: The day has a budget
 description: "A session is now a day: a list of fights and one daily XP bar, shared by the campaign hub and the table runner."
 pubDate: 2026-12-09
 category: Table
 draft: false
-scene: dungeon
-sceneTitle: Dungeon
+scene: underdark
+sceneTitle: Underdark
 ---
 
-The encounter builder has been able to price a fight for a while. It could tell me whether six ghouls were a Low, Moderate, or High encounter for a party of four at level 5. It could not answer the question I actually ask between sessions: how much of the day is left?
+The encounter builder has been able to price a fight for a while. It could tell me whether six ghouls were a Low, Moderate, or High encounter for a party of four at level 5. It could not answer the question [Jonathan, our DM](https://quinternia.com/), asks between sessions: how much of the adventuring day is left?
 
 The campaign hub had the same blind spot. A session held one encounter link, which meant a day with three fights had no home unless I wrote them into the notes. The number that ties those fights together is the daily XP budget, so I built that: a session is now a day.
 
+Jonathan, this feature is for you.
 ## One session is one day
 
 A day is the unit the Dungeon Master's Guide budgets in. A session is the container a table actually plans around. They are close enough that treating them as the same thing keeps the model small: add a session, give it a scene, and fill its day.
