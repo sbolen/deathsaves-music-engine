@@ -13,7 +13,7 @@
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) auto;
   grid-template-areas:
-    "toggle track close"
+    "toggle track actions"
     "eq eq eq"
     "progress progress progress"
     "volume volume open";
@@ -67,9 +67,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mini-player-close {
-  grid-area: close;
+.mini-player-actions {
+  grid-area: actions;
   align-self: start;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mini-player-close {
   width: 26px;
   height: 26px;
   border: 1px solid transparent;
@@ -106,20 +112,137 @@
   text-transform: uppercase;
 }
 .mini-player-volume-range { max-width: 110px; }
+.mini-player-open,
+.mini-player-minimize {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+  white-space: nowrap;
+}
 .mini-player-open {
   grid-area: open;
   justify-self: end;
-  color: var(--muted);
-  font-size: var(--type-label);
-  text-decoration: none;
-  white-space: nowrap;
 }
-.mini-player-open:hover { color: var(--accent); }
+.mini-player-open:hover,
+.mini-player-open:focus-visible,
+.mini-player-minimize:hover,
+.mini-player-minimize:focus-visible { color: var(--accent); }
+.mini-player-minimize { display: none; }
+.mini-player-open[hidden],
+.mini-player-minimize[hidden] { display: none; }
+
+/* ------------------------------------------------------------------------
+   Expanded
+   The same player as a docked bottom bar. The root spans the viewport edge to
+   edge; the padding keeps its controls on the page's content grid, so on a
+   wide screen the transport lines up with the article rather than the glass.
+   --------------------------------------------------------------------- */
+.mini-player.is-expanded {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  padding: 14px max(28px, calc((100vw - 1180px) / 2 + 28px))
+    calc(14px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: 46px minmax(150px, 0.9fr) minmax(120px, 1.5fr) minmax(180px, 2fr) minmax(110px, 0.7fr) auto;
+  grid-template-areas: "toggle track eq progress volume actions";
+  gap: 14px 22px;
+  align-items: center;
+  box-shadow: 0 -18px 60px var(--shadow-bar);
+  animation: mini-player-rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes mini-player-rise {
+  from { opacity: 0.6; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.mini-player.is-expanded .mini-player-toggle {
+  width: 46px;
+  height: 46px;
+}
+.mini-player.is-expanded .mini-player-title { font-size: 1.15rem; }
+.mini-player.is-expanded .mini-player-eq { height: 42px; }
+.mini-player.is-expanded .mini-player-progress { min-width: 0; }
+.mini-player.is-expanded .mini-player-volume-range { width: 100%; max-width: 130px; }
+.mini-player.is-expanded .mini-player-actions { align-self: center; }
+.mini-player.is-expanded .mini-player-open { display: none; }
+.mini-player.is-expanded .mini-player-minimize {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.mini-player.is-expanded .mini-player-minimize:hover,
+.mini-player.is-expanded .mini-player-minimize:focus-visible {
+  border-color: var(--line);
+  color: var(--text);
+}
+/* A one-shot has no position; let the bar close up around the meter. */
+.mini-player[data-kind="stinger"].is-expanded {
+  grid-template-areas: "toggle track eq volume actions";
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-player.is-expanded { animation: none; }
+}
 /* A one-shot has no position to seek; drop the row instead of leaving a hole
    between the meter and the volume. */
 .mini-player[data-kind="stinger"] .mini-player-progress { display: none; }
 /* Clear the panel plus its offset so scrolled content never hides under it. */
 body.has-mini-player { padding-bottom: 212px; }
+/* The expanded bar is shorter than the card; keep only its own height clear. */
+body.has-mini-player.player-expanded {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Tablet: one row cannot hold every control, so the seek and volume take a
+   second row under the transport. The bar stays docked and full-width. */
+@media (max-width: 980px) {
+  .mini-player.is-expanded {
+    grid-template-columns: 46px minmax(140px, 0.9fr) minmax(120px, 1.2fr) auto;
+    grid-template-areas:
+      "toggle track eq actions"
+      "progress progress volume volume";
+    gap: 10px 14px;
+    padding-inline: 28px;
+  }
+  .mini-player.is-expanded .mini-player-eq { height: 36px; }
+  .mini-player[data-kind="stinger"].is-expanded {
+    grid-template-areas:
+      "toggle track eq actions"
+      "volume volume volume volume";
+  }
+  body.has-mini-player.player-expanded {
+    padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Phone: every control gets its own row. */
+@media (max-width: 700px) {
+  .mini-player.is-expanded {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "toggle track actions"
+      "eq eq eq"
+      "progress progress progress"
+      "volume volume volume";
+  }
+  .mini-player.is-expanded .mini-player-eq { height: 30px; }
+  .mini-player[data-kind="stinger"].is-expanded {
+    grid-template-areas:
+      "toggle track actions"
+      "eq eq eq"
+      "volume volume volume";
+  }
+  body.has-mini-player.player-expanded {
+    padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 @media (max-width: 620px) {
   .mini-player {
@@ -128,5 +251,9 @@ body.has-mini-player { padding-bottom: 212px; }
     bottom: 12px;
     width: auto;
   }
+  .mini-player.is-expanded { padding-inline: 18px; }
   body.has-mini-player { padding-bottom: 204px; }
+  body.has-mini-player.player-expanded {
+    padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
+  }
 }

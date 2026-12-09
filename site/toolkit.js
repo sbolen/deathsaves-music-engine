@@ -1166,7 +1166,7 @@
       el(
         "p",
         "audio-suggest-note",
-        "Plays in the mini player and keeps going as you browse. Open the full player for the full scene and the stem mixer."
+        "Plays in the player and keeps going as you browse. Open the full player for bigger controls, or visit Sound for the stem mixer."
       )
     );
     return box;

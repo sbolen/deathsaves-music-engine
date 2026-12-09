@@ -207,9 +207,20 @@ npx wrangler pages dev dist --port 8788 --d1 DB=<database-id>
 ## Mini player
 
 `mini-player.js` injects one `<audio>`-backed player at the bottom-right of
-every page except `sound.html`, which keeps the full player bar. Clicking an
-audio suggestion loads it there and animates the chip's play dot. Scenes loop;
-stingers do not.
+every page except `sound.html`, which keeps the sound hub's full player bar.
+Clicking an audio suggestion loads it there and animates the chip's play dot.
+Scenes loop; stingers do not.
+
+**Open full player** expands that same player into a bar docked across the
+bottom of the current page. It is a view change, not a navigation: the scene
+keeps playing, the page stays put, and neither the scene nor its position
+changes. **Minimize** — or Escape from the bar — returns it to the corner
+card. The expanded view is written to `localStorage` under
+`deathsaves-mini-view`, so it survives soft navigation, reloads, new tabs, and
+any scene change until the visitor picks the other view. The card's transport,
+meter, seek, and volume are the same controls in both views; the expanded bar
+aligns them to the page's content grid and clears the page bottom with a
+`player-expanded` body class.
 
 The panel carries a 32-band EQ across its own row, between the title and the
 seek bar. It reads real data: the first play (or the first click anywhere on the
@@ -290,7 +301,8 @@ conditions, classes, species, backgrounds, feats) for SRD 5.2 and 5.1.
   desktop the search and filters dock to the top of the viewport and the results
   and detail panes fill the screen beneath them.
 - Audio chips play `audio/{scene}/mix.mp3` and `audio/stingers/*.mp3` in the
-  persistent mini player; the full player opens from `sound.html?scene=<key>`.
+  persistent mini player, which expands in place for the bigger controls. The
+  scene browser and stem mixer stay on `sound.html`.
 - The legal section renders the CC-BY-4.0 attribution from the manifest. Do not
   add OGL-only content without the corresponding notices.
 - `_headers` caches `/data/open5e/*` and `/data/audio-map.json` for an hour;

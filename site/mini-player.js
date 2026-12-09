@@ -1,11 +1,14 @@
-/* Persistent mini player for every page except the sound hub.
+/* Persistent player for every page except the sound hub.
  *
- * One <audio> element lives at the bottom-right of the page. Playback state is
- * written to sessionStorage, so a scene keeps its place when you move between
- * pages in the same tab. The active scene, its position, and the volume are
- * also written to TableState (localStorage), so the next visit can restore the
- * scene paused with one click. If the browser's autoplay policy refuses a
- * gesture-less resume it lands paused with the play button ready.
+ * One <audio> element lives in a corner card at first. "Open full player"
+ * expands the same card into a docked bottom bar without navigating; Minimize
+ * returns it. Playback state is written to sessionStorage, so a scene keeps its
+ * place when you move between pages in the same tab. The active scene, its
+ * position, and the volume are also written to TableState (localStorage), so
+ * the next visit can restore the scene paused with one click. If the browser's
+ * autoplay policy refuses a gesture-less resume it lands paused with the play
+ * button ready. The expanded view is kept separately and survives scene
+ * changes and page swaps until the visitor minimizes it.
  *
  * The page scripts call window.MiniPlayer.toggleFromButton(button); the button
  * carries data-preview (file), data-title, data-kind, and data-key. The header
@@ -17,6 +20,7 @@
 
   const STATE_KEY = "deathsaves-mini-player";
   const VOLUME_KEY = "deathsaves-mini-volume";
+  const VIEW_KEY = "deathsaves-mini-view";
   const DEFAULT_VOLUME = 0.8;
   const DEFAULT_SCENE = { src: "/audio/dungeon/mix.mp3", title: "Dungeon", key: "dungeon" };
   const SAVE_EVERY_MS = 1500;
@@ -41,6 +45,9 @@
   let tapBusy = false;
   let tapBlocked = false;
   let eq = null;
+  /* Expanded is a view, not playback: it survives scene changes, page swaps,
+     and visits, and only the visitor's own expand/minimize control changes it. */
+  let expanded = false;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -72,6 +79,45 @@
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
+    }
+  }
+
+  function readView() {
+    try {
+      return window.localStorage.getItem(VIEW_KEY) === "expanded";
+    } catch {
+      return false;
+    }
+  }
+
+  function saveView() {
+    try {
+      window.localStorage.setItem(VIEW_KEY, expanded ? "expanded" : "compact");
+    } catch {
+      // Storage can be unavailable; the current view still holds in memory.
+    }
+  }
+
+  /* Expanding never touches playback. The bar and the corner card are the same
+     player; this only changes how much of it the visitor can see. */
+  function setExpanded(next, options = {}) {
+    if (!ui) return;
+    const value = Boolean(next);
+    const previousFocus = document.activeElement;
+    expanded = value;
+    ui.root.classList.toggle("is-expanded", value);
+    document.body.classList.toggle("player-expanded", value && !ui.root.hidden);
+    ui.open.hidden = value;
+    ui.minimize.hidden = !value;
+    ui.open.setAttribute("aria-expanded", String(value));
+    ui.minimize.setAttribute("aria-expanded", String(value));
+    if (options.persist !== false) saveView();
+    measureEq();
+    /* The control that was pressed disappears; keep keyboard focus on its
+       replacement instead of dropping it back to the top of the document. */
+    if (options.focus !== false && (previousFocus === ui.open || previousFocus === ui.minimize)) {
+      const target = value ? ui.minimize : ui.open;
+      target.focus({ preventScroll: true });
     }
   }
 
@@ -191,13 +237,7 @@
     ui.toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
     ui.toggle.setAttribute("aria-pressed", String(playing));
 
-    if (state.kind === "scene" && state.key) {
-      ui.open.href = `/sound.html?scene=${encodeURIComponent(state.key)}`;
-      ui.open.textContent = "Open full player →";
-    } else {
-      ui.open.href = "/sound.html#stingers";
-      ui.open.textContent = "Open the player →";
-    }
+    ui.open.textContent = "Open full player";
 
     updateProgress();
     updateMediaSession();
@@ -208,12 +248,14 @@
     if (!ui) return;
     ui.root.hidden = false;
     document.body.classList.add("has-mini-player");
+    document.body.classList.toggle("player-expanded", expanded);
   }
 
   function hide() {
     if (!ui) return;
     ui.root.hidden = true;
     document.body.classList.remove("has-mini-player");
+    document.body.classList.remove("player-expanded");
   }
 
   function syncButtons() {
@@ -729,7 +771,10 @@
         <span class="mini-player-eyebrow">Scene</span>
         <strong class="mini-player-title">—</strong>
       </div>
-      <button class="mini-player-close" type="button" aria-label="Close player">×</button>
+      <div class="mini-player-actions">
+        <button class="mini-player-minimize" type="button" aria-label="Minimize player" aria-expanded="true" hidden>Minimize</button>
+        <button class="mini-player-close" type="button" aria-label="Close player">×</button>
+      </div>
       <canvas class="mini-player-eq" width="0" height="0" aria-hidden="true"></canvas>
       <div class="mini-player-progress">
         <input class="slider mini-player-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek">
@@ -739,7 +784,7 @@
         <span aria-hidden="true">Vol</span>
         <input class="slider mini-player-volume-range" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
       </label>
-      <a class="mini-player-open" href="/sound.html">Open full player →</a>
+      <button class="mini-player-open" type="button" aria-expanded="false" aria-controls="mini-player">Open full player</button>
     `;
     document.body.append(root);
 
@@ -752,6 +797,7 @@
       time: root.querySelector(".mini-player-time"),
       volume: root.querySelector(".mini-player-volume-range"),
       open: root.querySelector(".mini-player-open"),
+      minimize: root.querySelector(".mini-player-minimize"),
       close: root.querySelector(".mini-player-close"),
       eq: root.querySelector(".mini-player-eq"),
     };
@@ -779,6 +825,13 @@
 
     ui.volume.value = String(readVolume());
     ui.toggle.addEventListener("click", toggle);
+    ui.open.addEventListener("click", () => setExpanded(true));
+    ui.minimize.addEventListener("click", () => setExpanded(false));
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !expanded) return;
+      event.stopPropagation();
+      setExpanded(false);
+    });
     /* Any press on the panel is a chance to build the audio tap for browsers
        that restore a scene without a gesture. */
     root.addEventListener("pointerdown", ensureTap);
@@ -832,6 +885,8 @@
 
   function init() {
     createUI();
+    expanded = readView();
+    setExpanded(expanded, { persist: false, focus: false });
     restore();
     watchButtons();
     syncButtons();
