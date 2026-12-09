@@ -4,9 +4,47 @@ import test from "node:test";
 import Loot from "../site/loot.js";
 
 const data = JSON.parse(readFileSync(new URL("../site/data/loot.json", import.meta.url)));
-const items = JSON.parse(
-  readFileSync(new URL("../site/data/open5e/loot-items.json", import.meta.url))
-);
+
+/* A small, committed fixture. The full item index is generated from the SRD
+   snapshot and is intentionally not in git, so the unit tests must not need
+   it; the build and browser checks cover the real catalog. */
+const RARITY_RANK = {
+  Common: 1,
+  Uncommon: 2,
+  Rare: 3,
+  "Very Rare": 4,
+  Legendary: 5,
+  Artifact: 6,
+};
+const items = [];
+function item(doc, rarity, category, name, attunement = false) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  items.push({
+    key: `${doc}_${slug}`,
+    name,
+    doc,
+    rarity,
+    rarityRank: RARITY_RANK[rarity],
+    category,
+    attunement,
+  });
+}
+
+for (const doc of ["srd-2014", "srd-2024"]) {
+  item(doc, "Common", "Potion", "Potion of Climbing");
+  item(doc, "Uncommon", "Potion", "Potion of Healing");
+  item(doc, "Uncommon", "Wondrous Item", "Bag of Holding");
+  item(doc, "Uncommon", "Wand", "Wand of Magic Detection", true);
+  item(doc, "Rare", "Weapon", "Sword of Wounding", true);
+  item(doc, "Rare", "Armor", "Armor of Resistance", true);
+  item(doc, "Rare", "Potion", "Potion of Clairvoyance");
+  item(doc, "Very Rare", "Weapon", "Greatsword of Sharpness", true);
+  item(doc, "Very Rare", "Armor", "Demon Leather Armor", true);
+  item(doc, "Very Rare", "Potion", "Potion of Flying");
+  item(doc, "Legendary", "Weapon", "Holy Avenger", true);
+  item(doc, "Legendary", "Wondrous Item", "Apparatus of the Crab");
+  item(doc, "Artifact", "Wondrous Item", "Orb of Dragonkind");
+}
 
 const ghouls = [
   { key: "ghoul", name: "Ghoul", cr: 1, xp: 200, qty: 4, creatureType: "Undead" },
