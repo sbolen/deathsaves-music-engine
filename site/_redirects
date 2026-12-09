@@ -2,6 +2,10 @@
 # project for this to apply; if you prefer www, reverse these two hosts.
 https://www.deathsaves.rip/* https://deathsaves.rip/:splat 301!
 
+# The post used to live at /blog/how-we-built-the-blog/. Keep old links working.
+/blog/how-we-built-the-blog /blog/how-the-blog-was-built/ 301
+/blog/how-we-built-the-blog/* /blog/how-the-blog-was-built/:splat 301
+
 # Cloudflare Pages already rewrites /page.html to /page. Do not add
 # /toolkit or /encounter rewrites here: they conflict with that automatic
 # redirect and produce a self-redirect loop.

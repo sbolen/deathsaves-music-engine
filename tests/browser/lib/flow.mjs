@@ -123,7 +123,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
   // chrome stand on their own.
   for (const [path, label] of [
     ["/blog/", "/blog/"],
-    ["/blog/how-we-built-the-blog/", "blog post"],
+    ["/blog/how-the-blog-was-built/", "blog post"],
     ["/blog/category/devlog/", "blog category"],
   ]) {
     try {
@@ -138,7 +138,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
 
   // ---- the end-of-post scene chip starts the post's scene in the mini player
   try {
-    await adapter.navigate(`${baseUrl}/blog/how-we-built-the-blog/`);
+    await adapter.navigate(`${baseUrl}/blog/how-the-blog-was-built/`);
     await sleep(900);
     await adapter.instrument();
     await adapter.click("[data-scene-chip]");

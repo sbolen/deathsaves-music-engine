@@ -8,4 +8,6 @@ draft: true
 # sceneTitle: "Dungeon"
 ---
 
+<!-- Voice: first person singular (I, me, my). This is a solo project; do not use the editorial "we". -->
+
 Open with the thing the reader came for.

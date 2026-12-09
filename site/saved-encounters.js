@@ -302,7 +302,7 @@
 
       if (!row) {
         if (item.deletedAt || item.syncedAt) {
-          /* Gone on the server: either our delete landed or another device
+          /* Gone on the server: either the delete landed or another device
              removed it. Nothing left to keep locally. */
           return;
         }

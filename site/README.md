@@ -44,6 +44,12 @@ hub is a one-line change.
 `make dist` runs the full pipeline in order: audio, SRD data, then the page
 assembly. `make deploy` builds `dist/` and deploys it.
 
+## Copy voice
+
+The site is written by Stephen Bolen, solo. Use first person singular ("I",
+"me", "my") for the maker's voice. Do not use the editorial "we" for the
+project; keep a plural "we" only when it literally means a group in a story.
+
 ## Run locally
 
 Fetch and Web Audio need HTTP, not `file://`. Serve the assembled output:

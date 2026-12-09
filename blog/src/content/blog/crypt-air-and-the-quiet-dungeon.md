@@ -18,7 +18,7 @@ water, a chain, settling stone, and a gong. Every layer was sparse on its own.
 Together they filled the low-mid and kept the ear moving from one event to the
 next. A DM describing a crawl had to talk over it.
 
-So we did the uncomfortable thing and auditioned three quieter directions:
+So I did the uncomfortable thing and auditioned three quieter directions:
 Crypt Air, Dripping Dark, and Something Breathing. The result is two scenes. The
 Dungeon is now **Something Breathing** — a quiet heartbeat every eighteen
 seconds, one low reed note every minute, and water between the beats. **Crypt
@@ -107,8 +107,8 @@ sound of a room that is not trying to be music.
 ## The honest part
 
 The first version of the Dungeon was not wrong as a demo. It was wrong for the
-table. We kept the dense palette in the four revisited scenes and in the stems,
-because it is a useful tool; we just stopped making it the default.
+table. I kept the dense palette in the four revisited scenes and in the stems,
+because it is a useful tool; I just stopped making it the default.
 
 The constraints have not moved. The audio is synthesized from oscillators and
 noise, with no samples and no models. Rendered audio is CC0; the code is MIT.
@@ -116,7 +116,7 @@ Every scene is a seamless 60-second loop with four stems. The test suite is at
 40 tests, including the loop seam, the speech-band rolloff, the stem sum, and
 byte-identical re-renders.
 
-The test we care about most is simpler: can the DM talk over it? Crypt Air is the
+The test I care about most is simpler: can the DM talk over it? Crypt Air is the
 clearest yes. The Dungeon is the version that still has a pulse but knows when to
 stop.
 

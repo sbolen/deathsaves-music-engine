@@ -54,6 +54,14 @@ Opening that folder keeps templates, attachments, and drafts together, and keeps
 4. Write in standard Markdown. Headings, lists, tables, code blocks, blockquotes,
    and links all render.
 
+## Voice
+
+DeathSaves.rip is written by Stephen Bolen, solo. Use first person singular:
+"I", "me", "my". Do not use the editorial "we" for the project or the maker.
+Keep a plural "we" only when it is literally a group in the story (for example,
+friends at a table), and make the group explicit when it could be mistaken for
+the project voice.
+
 ## Preview
 
 From the repository root:

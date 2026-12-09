@@ -1,6 +1,6 @@
 ---
 title: "A DeathSaves bot for Discord"
-description: "The scenes and stingers now run as slash commands inside a Discord voice channel. We are testing with a handful of tables first, and there is no public rollout yet."
+description: "The scenes and stingers now run as slash commands inside a Discord voice channel. I am testing with a handful of tables first, and there is no public rollout yet."
 pubDate: 2026-12-07
 category: Devlog
 draft: false
@@ -13,7 +13,7 @@ table. The ambience has usually been somewhere else: a browser tab, a music
 bot, a playlist someone remembered to start. Switching apps to change a scene
 is a small annoyance that happens at exactly the wrong moment.
 
-So we built the thing we wanted at our own table: a DeathSaves bot that joins
+So I built the thing I wanted at my own table: a DeathSaves bot that joins
 the voice channel and plays the same scenes and stingers, with slash commands
 instead of a second screen. It is real, it is running, and it is **not open to
 the public yet**. This post is the status, the shape of the test, and the honest
@@ -26,7 +26,7 @@ and plays the rendered DeathSaves audio. The commands are deliberately small:
 
 | Command | What it does |
 |---|---|
-| `/scene <name>` | Join your voice channel and play a scene, or crossfade to a new one. Autocomplete covers all 76 scenes. |
+| `/scene <name>` | Join your voice channel and play a scene, or crossfade to a new one. Autocomplete covers all 77 scenes. |
 | `/stinger <name>` | Fire a one-shot over the current bed. Autocomplete covers all 49 stingers by name, event, and category. |
 | `/volume <0-100>` | Set the ambience bed level for the server. Stingers stay audible when the bed is turned down. |
 | `/now` | Show the current scene, how long it has been playing, and the volume. |
@@ -66,7 +66,7 @@ bed. The first fire of a stinger decodes it; later fires are instant. The bot
 speaks Opus to Discord through the voice connection and keeps its state in a
 small SQLite file: last scene, channel, and per-server volume.
 
-## What we have actually run
+## What I have actually run
 
 The trial build is deployed on a small VPS in Chicago and has been tested in one
 server. In that test:
@@ -85,10 +85,10 @@ reliability claim. The next step is a small group of real tables.
 This is the part that matters if you are reading this hoping for an invite.
 
 - **There is no public invite link, App Directory listing, or signup.** The bot
-  is installed only in servers we are actively testing.
+  is installed only in servers I am actively testing.
 - **One server can have one active voice connection at a time.** If two groups
   want to play at once, they need separate Discord servers. That is a Discord
-  constraint, not a bug we can fade around.
+  constraint, not a bug I can fade around.
 - **Stems are not carried into Discord.** The bot plays one stereo mix per
   server. Per-listener stem mixing is a browser feature.
 - **The optional filter sweep from the site is not applied yet.** The crossfade
@@ -97,7 +97,7 @@ This is the part that matters if you are reading this hoping for an invite.
 - **No public privacy policy, terms, or support process yet.** Those arrive
   before a public launch, along with Discord App Verification if the bot
   approaches 100 servers.
-- **No date for a public rollout.** We are not announcing availability. We are
+- **No date for a public rollout.** I am not announcing availability. I am
   announcing that testing is starting.
 
 ## The test plan
@@ -126,7 +126,7 @@ directly. There is no waiting list to join yet.
 Ready does not mean every feature on the site. It means a DM can run a normal
 session without thinking about the bot: it joins quickly, the loop disappears,
 scene changes land, a crit gets a stinger, and a restart does not require
-re-running everything. It also means we can explain what data it stores, who
+re-running everything. It also means I can explain what data it stores, who
 can use it, and what happens when it fails.
 
 Until then, the site remains the dependable way to play the scenes. The bot is

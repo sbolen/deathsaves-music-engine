@@ -352,7 +352,7 @@ Complete on branch `feat/blog`.
 
 Deferred to Phase 1: the real chrome (the spike header/footer are placeholders using site classes), `_headers`, the `SECTIONS` entry, and root-absolute partials.
 
-Cleanup: the Phase 0 scaffolding post (`a-new-room.md`) was replaced by the launch post, `how-we-built-the-blog.md`.
+Cleanup: the Phase 0 scaffolding post (`a-new-room.md`) was replaced by the launch post, `how-the-blog-was-built.md`.
 
 ## Phase 1 result (2026-12-07)
 
