@@ -162,26 +162,38 @@ class RenderedScene(unittest.TestCase):
         self.assertLessEqual(scene.tilt_hz, 2500.0)
         self.assertTrue(scene.transition_filter)
 
-    def test_dungeon_uses_the_new_voices(self):
-        """The ensemble palette is wired through both the figure and pulse stems."""
+    def test_dungeon_is_sparse_and_breathing(self):
+        """The Dungeon is a quiet bed: one reed line, a slow heart, and water."""
         scene = SCENES["dungeon"]
         self.assertEqual(scene.category, "material")
         self.assertEqual(scene.figure_kind, "ensemble")
-        self.assertEqual(scene.pulse_kind, "catacomb")
+        self.assertEqual(scene.pulse_kind, "crawl_heart")
         self.assertLessEqual(scene.tilt_hz, 2500.0)
         loop = 120 * SR
         figures = schedule_ensemble_figures(
             scene, loop, loop, np.random.default_rng(11)
         )
-        self.assertTrue(
-            {"bowed_metal", "low_brass", "reed", "flute"}
-            <= {event.kind for event in figures}
-        )
+        self.assertEqual({event.kind for event in figures}, {"reed"})
         pulses = schedule_pulses(scene, loop, np.random.default_rng(11))
-        self.assertTrue(
-            {"heartbeat", "drip", "chain", "rock", "gong"}
-            <= {event.kind for event in pulses}
+        kinds = {event.kind for event in pulses}
+        self.assertTrue({"heartbeat", "drip"} <= kinds)
+        self.assertFalse({"chain", "gong", "war_kick"} & kinds)
+        self.assertLessEqual(len(pulses), 20)
+
+    def test_crypt_air_is_room_tone_with_one_bell(self):
+        """Crypt Air is drone, air, and one fixed stone bell; no pulse at all."""
+        scene = SCENES["crypt_air"]
+        self.assertEqual(scene.category, "material")
+        self.assertEqual(scene.figure_kind, "bells")
+        self.assertEqual(scene.pulse_kind, "none")
+        self.assertLessEqual(scene.tilt_hz, 2500.0)
+        loop = 60 * SR
+        bells = schedule_bells(
+            scene, loop + int(6 * SR), loop, np.random.default_rng(11)
         )
+        self.assertEqual(len(bells), 1)
+        pulses = schedule_pulses(scene, 120 * SR, np.random.default_rng(11))
+        self.assertEqual(pulses, [])
 
     def test_revisited_scenes_use_the_ensemble(self):
         """Underdark, Shadowfell, Temple, and Forge Hall reuse the new soundbed."""
@@ -203,6 +215,7 @@ class RenderedScene(unittest.TestCase):
 
     def test_scene_catalog_includes_the_new_settings(self):
         for name in (
+            "crypt_air",
             "eberron",
             "elemental_air",
             "elemental_earth",
@@ -241,7 +254,7 @@ class RenderedScene(unittest.TestCase):
             "unease",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 76)
+        self.assertEqual(len(SCENES), 77)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -283,9 +296,9 @@ class RenderedScene(unittest.TestCase):
         """Every scene belongs to one of the site's five browser sections."""
         expected = {
             "material": {
-                "dungeon", "tavern", "night_travel", "camp", "eberron",
-                "marketplace", "temple", "forest", "open_sea", "ruins",
-                "mountain_pass", "desert", "swamp", "arctic", "jungle",
+                "dungeon", "crypt_air", "tavern", "night_travel", "camp",
+                "eberron", "marketplace", "temple", "forest", "open_sea",
+                "ruins", "mountain_pass", "desert", "swamp", "arctic", "jungle",
                 "underdark", "coast", "riverlands", "plains", "crossroads",
                 "canyon", "volcano",
             },
@@ -530,6 +543,7 @@ class RenderedScene(unittest.TestCase):
     def test_new_scenes_render_loop_safe(self):
         """The new schedulers and voices must survive the real render path."""
         for name in (
+            "crypt_air",
             "eberron",
             "elemental_air",
             "elemental_earth",

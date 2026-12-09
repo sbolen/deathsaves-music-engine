@@ -312,6 +312,9 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
     kind = scene.pulse_kind
     events: list[Event] = []
 
+    if kind == "none":
+        return []
+
     if kind == "crackle":
         density = max(scene.pulse_density_per_min, 1.0) / 60.0
         t = float(rng.exponential(1.0 / density))
@@ -1701,6 +1704,89 @@ def schedule_pulses(scene: Scene, total_frames: int, rng: np.random.Generator) -
             )
             t += float(rng.uniform(45.0, 70.0))
 
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "crawl":
+        # Sparse water, settling stone, and one chain far enough away to be a
+        # rumor.  No heartbeat and no gong: the room is the rhythm.
+        events = []
+        t = float(rng.uniform(2.0, 6.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="drip",
+                    amp=float(rng.uniform(0.04, 0.10)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale,
+                        int(rng.choice((0, 2, 4, 6))), int(rng.choice((2, 3))),
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(6.0, 14.0))
+
+        t = float(rng.uniform(20.0, 35.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.6 * SR)),
+                    kind="rock",
+                    amp=float(rng.uniform(0.05, 0.10)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale,
+                        int(rng.choice((0, 3, 4))), int(rng.choice((0, 1))),
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(40.0, 60.0))
+
+        t = float(rng.uniform(35.0, 50.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.4 * SR)),
+                    kind="chain",
+                    amp=float(rng.uniform(0.06, 0.10)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale, int(rng.choice((0, 4))), 1
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(50.0, 70.0))
+        return sorted(events, key=lambda e: e.start)
+
+    if kind == "crawl_heart":
+        # A slow, quiet heartbeat with water between the beats.  Used when the
+        # crawl needs a pulse but not a drum.
+        events = []
+        period = max(scene.pulse_period_s, 12.0)
+        t = float(rng.uniform(0.0, period))
+        while t < total_s:
+            events.append(_event("heartbeat", t, 1.1, 0.55, rng))
+            t += period * float(rng.uniform(0.90, 1.10))
+
+        t = float(rng.uniform(3.0, 8.0))
+        while t < total_s:
+            events.append(
+                Event(
+                    start=int(round(t * SR)),
+                    dur=int(round(1.5 * SR)),
+                    kind="drip",
+                    amp=float(rng.uniform(0.03, 0.08)),
+                    freq=hz(note_midi(
+                        scene.root, scene.scale,
+                        int(rng.choice((0, 2, 4))), int(rng.choice((2, 3))),
+                    )),
+                    seed=int(rng.integers(0, 2**31 - 1)),
+                )
+            )
+            t += float(rng.uniform(8.0, 16.0))
         return sorted(events, key=lambda e: e.start)
 
     if kind == "calm":

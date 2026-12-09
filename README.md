@@ -75,7 +75,7 @@ so the delivered file is exactly `length` seconds. Minimum length is 12 s.
 
 ## Scenes
 
-One engine, seventy-six parameter sets. Root/scale, drone partials, LFO periods, air
+One engine, seventy-seven parameter sets. Root/scale, drone partials, LFO periods, air
 band, bell/figure controls, pulse pattern, spectral tilt, reverb, and per-stem
 RMS targets all live in `deathsaves/scenes.py`. Scenes also carry `game_state`,
 `intensity`, and optional `transition` hints used by the site player; they do
@@ -86,7 +86,8 @@ with a filter chip for each section.
 
 | Scene | Root / scale | Tilt | Rhythm | Character |
 |---|---|---|---|---|
-| `dungeon` | D2 Phrygian | 2.0 kHz, 4th order | catacomb: heartbeat + water + chain + stone | Cold stone with a slow heartbeat: bowed metal, low brass, reed, flute, and bone bells. Built to sit under a DM's voice. |
+| `dungeon` | D2 Phrygian | 1.8 kHz, 4th order | slow heartbeat + water | Something breathing: a quiet heartbeat, one low reed note every minute, and water between the beats. Built to sit under a DM's voice. |
+| `crypt_air` | D2 Phrygian | 1.7 kHz, 4th order | no pulse; one stone bell | Crypt air: a low drone, cold stone air, and one distant bell every minute. Room tone for a DM's voice. |
 | `tavern` | G2 Mixolydian | 2.2 kHz, 4th order | foot stomp + wood click | Warm room, low fire, the odd plucked string. |
 | `night_travel` | E2 Dorian | 1.8 kHz, 4th order | walking hoof | Wide wind, a chime far off the path. |
 | `camp` | C2 Ionian | 2.3 kHz, 4th order | fire crackle | A safe fire, wood settling. |
@@ -179,7 +180,7 @@ Every scene renders four stable stems:
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, slow string swells for Wildspace, or the layered `bowed_metal` / `low_brass` / `reed` / `flute` ensemble for the dungeon. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, slow string swells for Wildspace, a sparse reed line for the dungeon, the four-voice ensembles in Underdark, Shadowfell, Temple, and Forge Hall, or one fixed stone bell in Crypt Air. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, volcanic rumbles, ambush impacts and steel, a chase gallop, duel steel, a doubled boss drum, siege rams and horns, a skirmish kit, or a mood bed: a held clock, a slow heart and chain, investigative knocks, wonder breath and chimes, morning bells, grief breath, urgency ticks, a triumph gong, calm breath, or uneasy whispers. |
 
 ### Instrument palette
@@ -211,7 +212,7 @@ reach them through `figure_kind="ensemble"`; the scene's `ensemble_swells` and
 recipes: `heartbeat`, `stomp`, `hoof`, `crackle`, `gong_drum`, `war`,
 `clockwork`, `breath`, `forge`, `gust`, `quake`, `flame`, `tide`, `march`,
 `wild`, `chaos`, `souls`, `storm`, `whisper`, `bustle`, `ritual`, `woodland`,
-`sea`, `mountain`, `catacomb`.
+`sea`, `mountain`, `catacomb`, `crawl`, `crawl_heart`.
 
 Each recipe is a small composition, not a single sample — for example `war`
 uses kick/tom/snare/hat events, `forge` uses kick/snare/anvil/steam, `sea` uses
@@ -221,7 +222,7 @@ The one-shot event recipes are in `_pulse_signal()` in `deathsaves/stems.py`.
 ### Where the full lists live
 
 - `README.md` — this section and the scene tables above.
-- `deathsaves/scenes.py` — canonical list of all 76 scene parameter sets.
+- `deathsaves/scenes.py` — canonical list of all 77 scene parameter sets.
 - `deathsaves/instruments.py` — canonical `VOICES` table and voice functions.
 - `deathsaves/stems.py` — canonical `schedule_pulses()` and `_pulse_signal()`.
 - `dungeon_ambience.py --list` — scene names and summaries from the CLI.

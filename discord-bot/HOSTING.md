@@ -72,7 +72,7 @@ Rules of thumb behind the CPU and RAM columns:
   1 per 25 so a crossfade, a burst of stingers, or a noisy neighbor does not
   show up as a dropout.
 - **15–25 MB per active stream**, plus 1–2 GB of Node and process overhead, plus
-  the shared PCM cache (about 11.5 MB per 60 s scene; 76 scenes ≈ 874 MB if all
+  the shared PCM cache (about 11.5 MB per 60 s scene; 77 scenes ≈ 886 MB if all
   resident, so LRU 6–10 hot scenes per node).
 - Shared-vCPU plans vary. Measure on the actual host with 10 simulated
   connections before trusting any table.

@@ -28,7 +28,7 @@ One public bot. Slash commands only. Voice playback. No message content intent.
 
 | Command | Behavior |
 |---|---|
-| `/scene <name>` | Join the caller's voice channel and play a scene, or crossfade to it. Autocomplete over all 76 scenes. |
+| `/scene <name>` | Join the caller's voice channel and play a scene, or crossfade to it. Autocomplete over all 77 scenes. |
 | `/stop` | Stop playback and leave the channel. |
 | `/stinger <name>` | Fire a one-shot over the bed. Autocomplete by event and name. |
 | `/now` | Ephemeral reply: scene, transition state, volume, uptime. |
@@ -67,7 +67,7 @@ delay and padding, so looping the MP3 file is where a seam would appear.
 
 The bot should decode each scene **once per node** to a 48 kHz stereo PCM ring
 and loop the ring. That removes the MP3 seam and the per-guild `ffmpeg`
-process. A 60 s stereo scene is about 11.5 MB of 16-bit PCM; all 76 scenes is
+process. A 60 s stereo scene is about 11.5 MB of 16-bit PCM; all 77 scenes is
 about 530 MB, so keep an LRU of the 6–10 hot scenes per node.
 
 A single `ffmpeg -stream_loop -1` per guild is acceptable for a 1–10 user
@@ -117,7 +117,7 @@ stinger per second.
   review until 10,000 users, which this design should never need.
 - **Commands:** register globally in production; use `GUILD_ID` for instant
   registration while developing. Discord returns at most 25 autocomplete
-  choices per response, so filter all 76 scenes as the user types rather than
+  choices per response, so filter all 77 scenes as the user types rather than
   trying to send the whole list.
 - **Voice join:** require the caller to be in a voice channel; join it with
   `selfDeaf: true`. If the bot is connected elsewhere, move to the caller's
@@ -147,7 +147,7 @@ stinger per second.
 ## Catalog
 
 Read the deployed `manifest.json` at boot — the same contract the site uses.
-Do not duplicate the 76 scene names or 49 stinger names in bot code.
+Do not duplicate the 77 scene names or 49 stinger names in bot code.
 
 - Scene: `name`, `description`, `category`, `game_state`, `intensity`,
   `transition`, `mix`.
@@ -235,7 +235,7 @@ The bot should be a replaceable container, not a pet.
 - Discord identity is the bot token. There is no DNS entry, IP allowlist, or
   host-specific callback to move. The same token works on any host.
 - Audio comes from the site/CDN (`AUDIO_BASE_URL`), not from the host's disk.
-  The 76 scene mixes and 49 stingers do not need to move with the bot.
+  The 77 scene mixes and 49 stingers do not need to move with the bot.
 - Config is environment-only: token, app ID, optional guild ID, audio base URL,
   log level, port. Nothing host-specific in code.
 - State lives in SQLite on a Docker volume and is backed up nightly to R2, so a
