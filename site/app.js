@@ -72,11 +72,6 @@ function noteName(midi) {
   return `${NOTE_NAMES[n]}${Math.floor(Number(midi) / 12) - 1}`;
 }
 
-function formatTime(seconds) {
-  const s = Math.max(0, Math.floor(Number(seconds) || 0));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -88,22 +83,14 @@ function el(tag, className, text) {
 // Bed player: two streaming decks + equal-power crossfade
 // ---------------------------------------------------------------------------
 
-const playerBar = $("#player-bar");
-const bedToggle = $("#bed-toggle");
-const bedTitle = $("#bed-title");
-const bedMeta = $("#bed-meta");
-const bedSeek = $("#bed-seek");
-const bedTime = $("#bed-time");
-const bedVolume = $("#bed-volume");
-
 let selectedScene = null;
+let defaultScene = null;
 let bedMaster = null;
-let bedMasterLevel = Number(bedVolume.value);
+let bedMasterLevel = 0.8;
 if (window.TableState) {
   const savedVolume = Number(window.TableState.read().volume);
   if (Number.isFinite(savedVolume)) {
     bedMasterLevel = Math.min(1, Math.max(0, savedVolume));
-    bedVolume.value = String(bedMasterLevel);
   }
 }
 let deckA = null;
@@ -112,6 +99,9 @@ let activeDeck = null;
 let transitionState = null;
 let transitionToken = 0;
 let sceneRequestToken = 0;
+let bedNote = "";
+let bedShown = false;
+const sceneIndex = new Map();
 
 function activeCard(name) {
   $$(".scene-card").forEach((card) => {
@@ -121,15 +111,35 @@ function activeCard(name) {
   });
 }
 
+/* The shared mini player paints this engine. Each change answers one
+   snapshot, so the UI never reaches into the decks or the Web Audio graph. */
+function playerSnapshot() {
+  const deck = activeDeck;
+  const liveDuration = deck && Number.isFinite(deck.audio.duration) && deck.audio.duration > 0
+    ? deck.audio.duration
+    : 0;
+  const fallbackDuration = selectedScene ? Number(selectedScene.length_seconds) || 0 : 0;
+  const meta = selectedScene
+    ? `${noteName(selectedScene.root_midi)} ${titleCase(selectedScene.scale)} · `
+      + `${Math.round(Number(selectedScene.length_seconds) || 0)}s loop`
+    : "";
+  return {
+    title: selectedScene ? titleCase(selectedScene.name) : "Dungeon",
+    eyebrow: bedNote || meta,
+    kind: "scene",
+    playing: Boolean(deck && !deck.audio.paused && !deck.audio.ended),
+    currentTime: deck ? deck.audio.currentTime : 0,
+    duration: liveDuration || fallbackDuration,
+  };
+}
+
+function publishPlayer() {
+  if (!selectedScene || !window.MiniPlayer || !window.MiniPlayer.refresh) return;
+  window.MiniPlayer.refresh(playerSnapshot());
+}
+
 function updateBedButton() {
-  const playing = Boolean(activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended);
-  bedToggle.textContent = playing ? "❚❚" : "▶";
-  bedToggle.setAttribute("aria-label", playing ? "Pause" : "Play");
-  try {
-    window.dispatchEvent(new CustomEvent("deathsaves:playerchange", { detail: { playing } }));
-  } catch (_) {
-    /* The header button reads the state again on load if this is unsupported. */
-  }
+  publishPlayer();
 }
 
 /* The bed player is the sound hub's copy of the table scene. Writing it here
@@ -146,23 +156,23 @@ function rememberScene(scene) {
   });
 }
 
+/* A first visit opens the full bar, because the hub is the player page. Once
+   the visitor has picked a view — here or anywhere else — their choice holds,
+   exactly as on every other page. */
 function showBed() {
-  playerBar.hidden = false;
-  measureVisualizer();
+  if (!window.MiniPlayer) return;
+  if (!bedShown) {
+    bedShown = true;
+    if (!window.MiniPlayer.hasViewChoice || !window.MiniPlayer.hasViewChoice()) {
+      window.MiniPlayer.expand();
+    }
+  }
+  window.MiniPlayer.show();
+  publishPlayer();
 }
 
 function updateBedProgress(deck) {
-  const duration = deck.audio.duration || (selectedScene ? selectedScene.length_seconds : 0);
-  if (duration > 0 && Number.isFinite(duration)) {
-    bedSeek.value = String(Math.round((deck.audio.currentTime / duration) * 1000));
-    bedSeek.setAttribute(
-      "aria-valuetext",
-      `${formatTime(deck.audio.currentTime)} of ${formatTime(duration)}`
-    );
-  } else {
-    bedSeek.removeAttribute("aria-valuetext");
-  }
-  bedTime.textContent = formatTime(deck.audio.currentTime);
+  if (deck === activeDeck) publishPlayer();
 }
 
 function makeDeck(ctx) {
@@ -185,11 +195,11 @@ function makeDeck(ctx) {
     if (deck === activeDeck) updateBedProgress(deck);
   });
   audio.addEventListener("loadedmetadata", () => {
-    if (deck === activeDeck) bedTime.textContent = formatTime(0);
+    if (deck === activeDeck) publishPlayer();
   });
   audio.addEventListener("play", () => {
     if (deck === activeDeck) updateBedButton();
-    startVisualizer();
+    if (window.MiniPlayer && window.MiniPlayer.pulse) window.MiniPlayer.pulse();
   });
   audio.addEventListener("pause", () => {
     if (deck === activeDeck) updateBedButton();
@@ -211,6 +221,101 @@ function initBedGraph(ctx) {
   limiter.connect(masterAnalyser);
   deckA = makeDeck(ctx);
   deckB = makeDeck(ctx);
+}
+
+/* ------------------------------------------------------------------------
+   Shared-player bridge
+
+   The sound hub keeps its crossfading decks and stem mixer; the UI is the
+   same mini player every other page uses. These methods are what its controls
+   call, and snapshot() is what the bar and its meter read.
+   --------------------------------------------------------------------- */
+
+function toggleBed() {
+  if (!selectedScene || !activeDeck) return;
+  if (transitionState) finishTransition();
+  if (activeDeck.audio.paused) {
+    stopStems(); // one bed at a time
+    // A deck loaded by a deep link may still be waiting on a suspended graph.
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    activeDeck.audio.play().catch(() => {});
+  } else {
+    activeDeck.audio.pause();
+  }
+  updateBedButton();
+}
+
+function seekBed(seconds) {
+  if (!activeDeck || !Number.isFinite(activeDeck.audio.duration) || !activeDeck.audio.duration) return;
+  activeDeck.audio.currentTime = Math.min(
+    activeDeck.audio.duration,
+    Math.max(0, Number(seconds) || 0)
+  );
+  publishPlayer();
+}
+
+function setBedVolume(level) {
+  bedMasterLevel = Math.min(1, Math.max(0, Number(level) || 0));
+  if (bedMaster && audioCtx) {
+    bedMaster.gain.setTargetAtTime(bedMasterLevel, audioCtx.currentTime, 0.03);
+  }
+  if (window.TableState) window.TableState.setVolume(bedMasterLevel);
+}
+
+/* Header Play on the hub: toggle what is loaded, restore the table's scene,
+   or start the dungeon. Always a click, so the context resumes. */
+function launchBed() {
+  if (selectedScene && activeDeck) {
+    toggleBed();
+    return;
+  }
+  const saved = window.TableState && window.TableState.read().scene;
+  const restored = saved && saved.key ? sceneIndex.get(saved.key) : null;
+  if (restored) {
+    playScene(restored);
+    return;
+  }
+  if (defaultScene) playScene(defaultScene);
+}
+
+function stopBed() {
+  sceneRequestToken += 1;
+  pauseBed();
+  stopStems();
+  [deckA, deckB].forEach((deck) => {
+    if (!deck) return;
+    deck.audio.pause();
+    deck.audio.removeAttribute("src");
+    deck.audio.load();
+  });
+  if (activeDeck) {
+    activeDeck.gain.gain.cancelScheduledValues(audioCtx ? audioCtx.currentTime : 0);
+    activeDeck.gain.gain.value = 0;
+  }
+  activeDeck = null;
+  selectedScene = null;
+  bedNote = "";
+  activeCard(null);
+  if (window.TableState) window.TableState.setScene(null);
+  if (window.MiniPlayer) window.MiniPlayer.hide();
+}
+
+if (window.MiniPlayer && window.MiniPlayer.setEngine) {
+  window.MiniPlayer.setEngine({
+    toggle: toggleBed,
+    launch: launchBed,
+    seek: seekBed,
+    setVolume: setBedVolume,
+    stop: stopBed,
+    snapshot: playerSnapshot,
+    analyser: () => (audioCtx && masterAnalyser)
+      ? { node: masterAnalyser, rate: audioCtx.sampleRate }
+      : null,
+    volume: () => bedMasterLevel,
+    pause: () => {
+      if (activeDeck && !activeDeck.audio.paused) activeDeck.audio.pause();
+    },
+  });
 }
 
 function scenePitchClasses(scene) {
@@ -365,14 +470,16 @@ function pauseBed() {
 
 async function playScene(scene) {
   const ctx = ensureContext();
-  if (ctx.state === "suspended") {
-    try { await ctx.resume(); } catch (_) { /* gesture failure is silent */ }
-  }
+  /* A deep link (?scene=…) runs before any gesture. Wait for the context only
+     inside the play attempt: the player still opens, paused, and a press on
+     its transport resumes the graph. */
+  const resumed = ctx.state === "suspended" ? ctx.resume().catch(() => {}) : null;
 
   if (selectedScene && selectedScene.name === scene.name && activeDeck) {
     finishTransition();
     if (activeDeck.audio.paused) {
       stopStems();
+      if (resumed) await resumed;
       try { await activeDeck.audio.play(); } catch (_) { /* gesture failure is silent */ }
     } else {
       activeDeck.audio.pause();
@@ -405,17 +512,14 @@ async function playScene(scene) {
   incoming.gain.gain.value = 0;
   incoming.filter.frequency.value = 20000;
 
+  bedNote = "";
   activeCard(scene.name);
   showBed();
-  bedTitle.textContent = titleCase(scene.name);
-  bedMeta.textContent = `${noteName(scene.root_midi)} ${titleCase(scene.scale)} · ${Math.round(scene.length_seconds)}s loop`;
-  bedSeek.value = "0";
-  bedSeek.removeAttribute("aria-valuetext");
-  bedTime.textContent = "0:00";
   rememberScene(scene);
   updateBedButton();
 
   try {
+    if (resumed) await resumed;
     await incoming.audio.play();
     if (request !== sceneRequestToken) return;
     const policy = transitionPolicy(previousScene, scene);
@@ -436,201 +540,17 @@ async function playScene(scene) {
       selectedScene = previousScene;
       activeDeck = previousDeck;
       activeCard(previousScene.name);
-      bedTitle.textContent = titleCase(previousScene.name);
-      bedMeta.textContent = `${noteName(previousScene.root_midi)} ${titleCase(previousScene.scale)} · ${Math.round(previousScene.length_seconds)}s loop`;
     } else {
       // Keep the first selection audible if the browser blocked the initial
-      // play(); the player-bar button can retry from a clean gain.
+      // play(); the shared player's button can retry from a clean gain.
       incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
       incoming.gain.gain.value = 1;
-      bedMeta.textContent = `${noteName(scene.root_midi)} ${titleCase(scene.scale)} · press play`;
+      bedNote = "Press play to start";
     }
     updateBedButton();
   }
 }
 
-bedToggle.addEventListener("click", () => {
-  if (!selectedScene || !activeDeck) return;
-  if (transitionState) finishTransition();
-  if (activeDeck.audio.paused) {
-    stopStems(); // one bed at a time
-    activeDeck.audio.play().catch(() => {});
-  } else {
-    activeDeck.audio.pause();
-  }
-  updateBedButton();
-});
-
-bedSeek.addEventListener("input", () => {
-  if (activeDeck && activeDeck.audio.duration && Number.isFinite(activeDeck.audio.duration)) {
-    activeDeck.audio.currentTime = (Number(bedSeek.value) / 1000) * activeDeck.audio.duration;
-  }
-});
-
-bedVolume.addEventListener("input", () => {
-  bedMasterLevel = Number(bedVolume.value);
-  if (bedMaster && audioCtx) {
-    bedMaster.gain.setTargetAtTime(bedMasterLevel, audioCtx.currentTime, 0.03);
-  }
-  if (window.TableState) window.TableState.setVolume(bedMasterLevel);
-});
-
-// ---------------------------------------------------------------------------
-// EQ visualizer — passive spectrum tap on the master output
-// ---------------------------------------------------------------------------
-
-const vizCanvas = $("#bed-visualizer");
-const vizCtx = vizCanvas ? vizCanvas.getContext("2d") : null;
-const VIZ_BARS = 28;
-const VIZ_MIN_HZ = 45;
-const VIZ_MAX_HZ = 14000;
-const vizLevels = new Float32Array(VIZ_BARS);
-const vizMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-let vizData = null;
-let vizRAF = 0;
-let vizLastFrame = 0;
-let vizPaletteCache = null;
-let vizWidth = 0;
-let vizHeight = 0;
-let vizDpr = 1;
-
-// Measure on layout changes instead of every animation frame. Reading
-// clientWidth/clientHeight per frame forced style work under the fixed bar.
-function measureVisualizer() {
-  if (!vizCanvas) return;
-  vizWidth = vizCanvas.clientWidth;
-  vizHeight = vizCanvas.clientHeight;
-  vizDpr = Math.min(window.devicePixelRatio || 1, 2);
-  if (!vizWidth || !vizHeight) return;
-  const pixelWidth = Math.round(vizWidth * vizDpr);
-  const pixelHeight = Math.round(vizHeight * vizDpr);
-  if (vizCanvas.width !== pixelWidth || vizCanvas.height !== pixelHeight) {
-    vizCanvas.width = pixelWidth;
-    vizCanvas.height = pixelHeight;
-  }
-  startVisualizer();
-}
-
-function vizPalette() {
-  if (!vizPaletteCache) {
-    const styles = getComputedStyle(document.documentElement);
-    vizPaletteCache = {
-      low: styles.getPropertyValue("--viz-low").trim() || "#f76707", /* orange-7 */
-      mid: styles.getPropertyValue("--viz-mid").trim() || "#ff922b", /* orange-5 */
-      high: styles.getPropertyValue("--viz-high").trim() || "#ffd43b", /* yellow-4 */
-    };
-  }
-  return vizPaletteCache;
-}
-
-// theme.js dispatches these after switching palettes or color mode. Drop the
-// cached canvas colors and repaint once so the resting meter updates even
-// when playback (and therefore the animation loop) is stopped.
-function refreshVisualizerPalette() {
-  vizPaletteCache = null;
-  startVisualizer();
-}
-document.addEventListener("themechange", refreshVisualizerPalette);
-document.addEventListener("modechange", refreshVisualizerPalette);
-
-function visualizationActive() {
-  return Boolean(
-    stemPlaying
-    || performance.now() < visualizerHoldUntil
-    || (activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended)
-  );
-}
-
-function startVisualizer() {
-  if (!vizCtx || vizRAF) return;
-  vizRAF = requestAnimationFrame(drawVisualizer);
-}
-
-function drawVisualizer(now) {
-  vizRAF = 0;
-  if (!vizCtx) return;
-
-  // Respect reduced motion by updating the meter a few times a second
-  // instead of every frame.
-  if (vizMotionQuery.matches && now - vizLastFrame < 160) {
-    vizRAF = requestAnimationFrame(drawVisualizer);
-    return;
-  }
-  vizLastFrame = now;
-
-  const width = vizWidth;
-  const height = vizHeight;
-  if (!width || !height) return; // player bar is hidden
-  vizCtx.setTransform(vizDpr, 0, 0, vizDpr, 0, 0);
-  vizCtx.clearRect(0, 0, width, height);
-
-  if (masterAnalyser) {
-    if (!vizData || vizData.length !== masterAnalyser.frequencyBinCount) {
-      vizData = new Uint8Array(masterAnalyser.frequencyBinCount);
-    }
-    masterAnalyser.getByteFrequencyData(vizData);
-  }
-
-  const nyquist = audioCtx ? audioCtx.sampleRate / 2 : 24000;
-  const span = VIZ_MAX_HZ / VIZ_MIN_HZ;
-  const palette = vizPalette();
-  const slot = width / VIZ_BARS;
-  const barWidth = Math.max(1.5, slot * 0.62);
-  const radius = Math.min(barWidth / 2, 2.5);
-
-  const gradient = vizCtx.createLinearGradient(0, height, 0, 0);
-  gradient.addColorStop(0, palette.low);
-  gradient.addColorStop(0.6, palette.mid);
-  gradient.addColorStop(1, palette.high);
-  vizCtx.fillStyle = gradient;
-
-  let peak = 0;
-  for (let i = 0; i < VIZ_BARS; i += 1) {
-    const f0 = VIZ_MIN_HZ * Math.pow(span, i / VIZ_BARS);
-    const f1 = VIZ_MIN_HZ * Math.pow(span, (i + 1) / VIZ_BARS);
-    let target = 0;
-    if (vizData) {
-      const lastBin = vizData.length - 1;
-      const lo = Math.max(1, Math.min(lastBin, Math.round((f0 / nyquist) * lastBin)));
-      const hi = Math.max(lo, Math.min(lastBin, Math.round((f1 / nyquist) * lastBin)));
-      let value = 0;
-      for (let bin = lo; bin <= hi; bin += 1) value = Math.max(value, vizData[bin]);
-      // The bed is dark by design, so lift the upper bands a little.
-      target = Math.min(1, (value / 255) * (1 + (i / VIZ_BARS) * 0.8));
-    }
-
-    const smoothing = target > vizLevels[i] ? 0.55 : 0.16;
-    vizLevels[i] += (target - vizLevels[i]) * smoothing;
-    if (vizLevels[i] < 0.001) vizLevels[i] = 0;
-    peak = Math.max(peak, vizLevels[i]);
-
-    const x = i * slot + (slot - barWidth) / 2;
-    const barHeight = Math.max(1.5, vizLevels[i] * (height - 3));
-    vizCtx.globalAlpha = vizLevels[i] > 0.001 ? 1 : 0.35;
-    vizCtx.beginPath();
-    if (typeof vizCtx.roundRect === "function") {
-      vizCtx.roundRect(x, height - barHeight, barWidth, barHeight, radius);
-    } else {
-      vizCtx.rect(x, height - barHeight, barWidth, barHeight);
-    }
-    vizCtx.fill();
-  }
-  vizCtx.globalAlpha = 1;
-
-  // Idle down to a quiet rest state (levels are zeroed below 0.001), then
-  // stop scheduling frames.
-  if (visualizationActive() || peak > 0) {
-    vizRAF = requestAnimationFrame(drawVisualizer);
-  }
-}
-
-window.addEventListener("resize", measureVisualizer);
-if (typeof ResizeObserver === "function") {
-  new ResizeObserver(measureVisualizer).observe(vizCanvas);
-}
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) startVisualizer();
-});
 
 // ---------------------------------------------------------------------------
 // Stem mixer
@@ -656,7 +576,7 @@ function ensureContext() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) throw new Error("Web Audio is not available in this browser.");
     audioCtx = new Ctx();
-    // One passive tap on the master output feeds the player-bar visualizer.
+    // One passive tap on the master output feeds the shared player's meter.
     // AnalyserNode passes audio through untouched, so both the bed (via the
     // limiter) and the stem mixer land here before the speakers.
     masterAnalyser = audioCtx.createAnalyser();
@@ -754,7 +674,7 @@ async function startStems() {
       return source;
     });
     stemPlaying = true;
-    startVisualizer();
+    if (window.MiniPlayer && window.MiniPlayer.pulse) window.MiniPlayer.pulse();
     stemToggle.setAttribute("aria-pressed", "true");
     stemToggle.innerHTML = '<span class="icon" aria-hidden="true">❚❚</span> Pause stems';
     stemHint.textContent = "Move a fader. The loop is seamless.";
@@ -813,7 +733,6 @@ stemMasterSlider.addEventListener("input", () => {
 // One-shot stingers are plain Audio elements so they can overlap and retrigger.
 // Each is tapped into masterAnalyser at play time so the EQ meter sees them too.
 const stingerSources = new Set();
-let visualizerHoldUntil = 0;
 
 function releaseStingerSource(source) {
   if (!stingerSources.has(source)) return;
@@ -853,9 +772,8 @@ function hitStinger(button, entry) {
   audio.volume = 0.95;
   const duration = Math.max(1.5, Number(entry.duration_seconds) || 2);
   playStinger(audio, duration);
-  // Keep the meter loop alive through the hit, then let it idle down.
-  visualizerHoldUntil = performance.now() + (duration + 0.35) * 1000;
-  startVisualizer();
+  // Keep the shared meter alive through the hit, then let it idle down.
+  if (window.MiniPlayer && window.MiniPlayer.pulse) window.MiniPlayer.pulse();
   button.classList.add("firing");
   clearTimeout(button._firingTimer);
   button._firingTimer = setTimeout(() => button.classList.remove("firing"), 280);
@@ -1066,6 +984,8 @@ async function init() {
     if (!scenes.length) throw new Error("manifest has no scenes");
     $("#proof-scenes").textContent = String(scenes.length);
     $("#proof-stingers").textContent = String(stingers.length);
+    sceneIndex.clear();
+    scenes.forEach((entry) => sceneIndex.set(entry.name, entry));
     renderScenes(scenes);
     renderStingers(stingers);
 
@@ -1079,23 +999,11 @@ async function init() {
       }
     }
 
-    const dungeon = scenes.find((s) => s.name === "dungeon") || scenes[0];
-    $("#hero-play").addEventListener("click", () => playScene(dungeon));
+    defaultScene = scenes.find((s) => s.name === "dungeon") || scenes[0];
+    $("#hero-play").addEventListener("click", () => playScene(defaultScene));
 
-    // The header play control drives the full player on this page instead of
-    // the mini player it uses everywhere else.
-    window.SoundPage = {
-      launch() {
-        if (selectedScene && activeDeck) {
-          bedToggle.click();
-          return;
-        }
-        playScene(dungeon);
-      },
-      isPlaying() {
-        return Boolean(activeDeck && !activeDeck.audio.paused && !activeDeck.audio.ended);
-      },
-    };
+    // The shared player's header control (site-play.js) routes to the engine
+    // bridge registered above; the hub no longer needs its own launcher.
     if (window.TableState) window.TableState.setLastTool("sound");
   } catch (_) {
     showBuildError();

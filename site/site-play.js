@@ -1,9 +1,9 @@
 /* Header play control.
  *
- * One button, one job: start the table's sound from any page. On pages with
- * the mini player it resumes or toggles that; on the sound hub it drives the
- * full player; with nothing loaded it starts the dungeon. The button mirrors
- * playback state so it reads Play or Pause without lying.
+ * One button, one job: start the table's sound from any page. Where the shared
+ * player exists it resumes or toggles that, including the sound hub, whose
+ * engine is behind the same player; with nothing loaded it starts the dungeon.
+ * The button mirrors playback state so it reads Play or Pause without lying.
  */
 
 (() => {
@@ -27,10 +27,6 @@
       window.MiniPlayer.launch();
       return;
     }
-    if (window.SoundPage) {
-      window.SoundPage.launch();
-      return;
-    }
     // No player on this page: open the sound hub on the saved scene.
     const saved = window.TableState && window.TableState.read().scene;
     location.href = saved && saved.key ? `/sound.html?scene=${encodeURIComponent(saved.key)}` : "/sound.html";
@@ -43,8 +39,6 @@
   const start = () => {
     if (window.MiniPlayer && window.MiniPlayer.isPlaying) {
       setState(window.MiniPlayer.isPlaying());
-    } else if (window.SoundPage && window.SoundPage.isPlaying) {
-      setState(window.SoundPage.isPlaying());
     }
   };
 

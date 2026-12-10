@@ -123,9 +123,9 @@ page. `nav.js` handles the small-screen disclosure and the Sound scroll-spy; the
 nav stays visible without JavaScript.
 
 The standalone **Play** control in the header is wired by `site-play.js`: it
-resumes the saved scene through the mini player, or drives the full player on
-the sound hub, or falls back to `sound.html`. It mirrors playback state as Play
-or Pause.
+resumes the saved scene through the shared player, on the sound hub as
+everywhere else, or falls back to `sound.html`. It mirrors playback state as
+Play or Pause.
 
 ## Landing page
 
@@ -207,9 +207,20 @@ npx wrangler pages dev dist --port 8788 --d1 DB=<database-id>
 ## Mini player
 
 `mini-player.js` injects one `<audio>`-backed player at the bottom-right of
-every page except `sound.html`, which keeps the sound hub's full player bar.
-Clicking an audio suggestion loads it there and animates the chip's play dot.
-Scenes loop; stingers do not.
+every page. Clicking an audio suggestion loads it there and animates the chip's
+play dot. Scenes loop; stingers do not.
+
+The sound hub is the one page whose audio comes from its own engine: two
+crossfading Web Audio decks, a four-stem mixer, and one-shot stingers. It loads
+`mini-player.js` too and hands that engine to the player with
+`MiniPlayer.setEngine({ toggle, launch, seek, setVolume, stop, snapshot,
+analyser })` at startup. In bridged mode the player creates no `<audio>`
+element, skips its own storage writes, reads the hub's snapshot on every
+change, and draws its EQ from the hub's existing `masterAnalyser`, so the hub
+looks and behaves like every other page without giving up crossfades or stems.
+The centered `.player-bar` markup and styles are gone. A first visit opens the
+bar wide for the first scene; after that, a view chosen anywhere — expanded or
+minimized — is respected on the hub too.
 
 **Open full player** expands that same player into a bar docked across the
 bottom of the current page. It is a view change, not a navigation: the scene
@@ -275,9 +286,10 @@ when the table opens the compendium mid-fight.
 - Leaving the landing while its workbench demo is playing hands that scene to
   the mini player at the same position (`SiteNav.onNavigate` runs inside the
   click, while the browser still counts it as a gesture).
-- `sound.html` is not in the set: the full player takes over the audio on
-  purpose. Any failure — an unsupported link, a failed fetch, a missing
-  `<main>`, a script that will not load — falls back to a normal navigation.
+- `sound.html` is not in the set: its Web Audio engine and scene browser are a
+  deliberate full-page destination. Any failure — an unsupported link, a failed
+  fetch, a missing `<main>`, a script that will not load — falls back to a
+  normal navigation.
 
 
 ## Toolkit

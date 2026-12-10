@@ -1,4 +1,4 @@
-/* Persistent player for every page except the sound hub.
+/* Persistent player for every page, including the sound hub.
  *
  * One <audio> element lives in a corner card at first. "Open full player"
  * expands the same card into a docked bottom bar without navigating; Minimize
@@ -13,6 +13,12 @@
  * The page scripts call window.MiniPlayer.toggleFromButton(button); the button
  * carries data-preview (file), data-title, data-kind, and data-key. The header
  * play control calls window.MiniPlayer.launch().
+ *
+ * The sound hub has its own Web Audio engine (crossfading decks, stems, and
+ * stingers) and does not use the <audio> element. It calls setEngine() before
+ * init, then refresh() whenever its playback changes, so this same UI drives
+ * that engine. In that mode the player never touches audio, storage, or
+ * TableState itself; the engine owns all of it.
  */
 
 (() => {
@@ -44,7 +50,11 @@
   let tap = null;
   let tapBusy = false;
   let tapBlocked = false;
+  let lastAnnounced = null;
   let eq = null;
+  /* Non-null when another engine owns the audio (the sound hub). Kept separate
+     from `audio` so no <audio> element is created on that page. */
+  let engine = null;
   /* Expanded is a view, not playback: it survives scene changes, page swaps,
      and visits, and only the visitor's own expand/minimize control changes it. */
   let expanded = false;
@@ -90,12 +100,79 @@
     }
   }
 
+  /* False until the visitor picks a view, so the sound hub can open wide for a
+     first-time visitor without overriding a compact choice made elsewhere. */
+  function hasViewChoice() {
+    try {
+      return window.localStorage.getItem(VIEW_KEY) !== null;
+    } catch {
+      return false;
+    }
+  }
+
   function saveView() {
     try {
       window.localStorage.setItem(VIEW_KEY, expanded ? "expanded" : "compact");
     } catch {
       // Storage can be unavailable; the current view still holds in memory.
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     External engine
+
+     The sound hub registers an engine with toggle, launch, seek, setVolume,
+     stop, snapshot, and analyser. From then on this UI is only presentation:
+     it calls those methods and paints whatever snapshot() reports. The engine
+     keeps its own playback state and its own TableState record.
+     --------------------------------------------------------------------- */
+
+  function setEngine(api) {
+    engine = api || {};
+    if (ui) {
+      measureEq();
+      startEq();
+    }
+  }
+
+  function readEngineSnapshot() {
+    if (!engine || typeof engine.snapshot !== "function") return null;
+    try {
+      return engine.snapshot();
+    } catch {
+      return null;
+    }
+  }
+
+  /* Paint an engine state. `info` is optional; without it the engine's own
+     snapshot() is read. */
+  function refresh(info) {
+    if (!ui) return;
+    const snapshot = info || readEngineSnapshot();
+    if (!snapshot) return;
+    state = state || { src: "", key: "", updatedAt: Date.now() };
+    const before = `${state.title}|${state.eyebrow}|${state.kind}|${state.playing}`;
+    if (Object.prototype.hasOwnProperty.call(snapshot, "title")) {
+      state.title = snapshot.title || "Ambience";
+    }
+    if (Object.prototype.hasOwnProperty.call(snapshot, "eyebrow")) {
+      state.eyebrow = snapshot.eyebrow || "";
+    }
+    if (Object.prototype.hasOwnProperty.call(snapshot, "kind")) {
+      state.kind = snapshot.kind === "stinger" ? "stinger" : "scene";
+    }
+    state.playing = Boolean(snapshot.playing);
+    state.currentTime = Number(snapshot.currentTime) || 0;
+    state.duration = Number(snapshot.duration) || 0;
+    const after = `${state.title}|${state.eyebrow}|${state.kind}|${state.playing}`;
+    if (after === before) {
+      updateProgress();
+      if (state.playing) startEq();
+      return;
+    }
+    updateUI();
+    syncButtons();
+    if (state.playing) startEq();
   }
 
   /* Expanding never touches playback. The bar and the corner card are the same
@@ -122,7 +199,7 @@
   }
 
   function saveNow() {
-    if (!state) return;
+    if (engine || !state) return;
     if (audio) {
       if (Number.isFinite(audio.currentTime)) state.currentTime = audio.currentTime;
       state.playing = !audio.paused && !audio.ended;
@@ -139,6 +216,7 @@
   /* The durable copy. Only scenes belong in the table record — a stinger is a
      one-shot, not the thing you want restored next Thursday. */
   function saveTable(force) {
+    if (engine) return;
     const store = table();
     if (!store || !state || state.kind !== "scene") return;
     const now = Date.now();
@@ -159,6 +237,10 @@
 
   function announce() {
     const playing = Boolean(state && state.playing);
+    /* refresh() repaints on every timeupdate; the header only cares when the
+       transport actually changes. */
+    if (playing === lastAnnounced) return;
+    lastAnnounced = playing;
     try {
       window.dispatchEvent(new CustomEvent("deathsaves:playerchange", { detail: { playing } }));
     } catch {
@@ -213,9 +295,13 @@
   }
 
   function updateProgress() {
-    if (!ui || !state || !audio) return;
-    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
-    const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    if (!ui || !state) return;
+    const duration = engine
+      ? Number(state.duration) || 0
+      : (Number.isFinite(audio && audio.duration) ? audio.duration : 0);
+    const current = engine
+      ? Number(state.currentTime) || 0
+      : (Number.isFinite(audio && audio.currentTime) ? audio.currentTime : 0);
     if (duration > 0) {
       ui.seek.value = String(Math.round((current / duration) * 1000));
       ui.seek.setAttribute("aria-valuetext", `${formatTime(current)} of ${formatTime(duration)}`);
@@ -232,7 +318,8 @@
     const playing = Boolean(state.playing);
     ui.root.dataset.kind = state.kind;
     ui.title.textContent = state.title;
-    ui.eyebrow.textContent = state.kind === "stinger" ? "Stinger" : "Scene";
+    ui.eyebrow.textContent = state.eyebrow
+      || (state.kind === "stinger" ? "Stinger" : "Scene");
     ui.toggle.textContent = playing ? "❚❚" : "▶";
     ui.toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
     ui.toggle.setAttribute("aria-pressed", String(playing));
@@ -249,6 +336,7 @@
     ui.root.hidden = false;
     document.body.classList.add("has-mini-player");
     document.body.classList.toggle("player-expanded", expanded);
+    measureEq();
   }
 
   function hide() {
@@ -337,7 +425,7 @@
      --------------------------------------------------------------------- */
 
   function ensureTap() {
-    if (tap || tapBusy || !audio || tapBlocked) return;
+    if (engine || tap || tapBusy || !audio || tapBlocked) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) {
       tapBlocked = true;
@@ -423,6 +511,9 @@
      1 and the gain node carries the level, so reading audio.volume there would
      report full blast; this is what gets written to the table record. */
   function currentVolume() {
+    if (engine && typeof engine.volume === "function") {
+      return clamp(Number(engine.volume()) || 0, 0, 1);
+    }
     if (tap) return clamp(tap.gain.gain.value, 0, 1);
     if (audio && Number.isFinite(audio.volume)) return clamp(audio.volume, 0, 1);
     return readVolume();
@@ -477,6 +568,23 @@
     eq.frame = window.requestAnimationFrame(drawEq);
   }
 
+  /* The meter reads either the element tap (ordinary pages) or the external
+     engine's analyser (the sound hub, which already taps its master output). */
+  function liveAnalyser() {
+    if (tap) return { node: tap.analyser, rate: tap.ctx.sampleRate };
+    if (engine && typeof engine.analyser === "function") {
+      try {
+        const source = engine.analyser();
+        if (source && source.node) {
+          return { node: source.node, rate: Number(source.rate) || 24000 };
+        }
+      } catch {
+        // No live graph yet; the meter rests.
+      }
+    }
+    return null;
+  }
+
   function drawEq(now) {
     if (!eq) return;
     eq.frame = 0;
@@ -498,23 +606,24 @@
     ctx.setTransform(eq.dpr, 0, 0, eq.dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    if (tap) {
-      if (!eq.data || eq.data.length !== tap.analyser.frequencyBinCount) {
-        eq.data = new Uint8Array(tap.analyser.frequencyBinCount);
+    const analyser = liveAnalyser();
+    if (analyser) {
+      if (!eq.data || eq.data.length !== analyser.node.frequencyBinCount) {
+        eq.data = new Uint8Array(analyser.node.frequencyBinCount);
       }
-      tap.analyser.getByteFrequencyData(eq.data);
+      analyser.node.getByteFrequencyData(eq.data);
     }
 
     // Bands this narrow sit under one bin at the bass end and several at the
     // top; take the loudest bin in each so a corner of the spectrum is not
     // averaged away.
-    const nyquist = tap ? tap.ctx.sampleRate / 2 : 24000;
+    const nyquist = analyser ? analyser.rate / 2 : 24000;
     const span = EQ_MAX_HZ / EQ_MIN_HZ;
     const raw = eq.raw;
     let loudest = 0;
     for (let index = 0; index < EQ_BARS; index += 1) {
       let value = 0;
-      if (tap && eq.data) {
+      if (analyser && eq.data) {
         const from = EQ_MIN_HZ * Math.pow(span, index / EQ_BARS);
         const to = EQ_MIN_HZ * Math.pow(span, (index + 1) / EQ_BARS);
         const lastBin = eq.data.length - 1;
@@ -589,6 +698,10 @@
   }
 
   function toggle() {
+    if (engine) {
+      if (typeof engine.toggle === "function") engine.toggle();
+      return;
+    }
     if (!audio || !state) return;
     ensureTap();
     if (audio.paused) {
@@ -606,6 +719,7 @@
   }
 
   function start(entry) {
+    if (engine) return;
     const element = ensureAudio();
     const at = Math.max(0, Number(entry.position) || 0);
     element.pause();
@@ -650,6 +764,10 @@
      from a previous visit it restores and plays; with nothing at all it starts
      the dungeon. Always called from a click, so the autoplay gesture is real. */
   function launch() {
+    if (engine) {
+      if (typeof engine.launch === "function") engine.launch();
+      return;
+    }
     if (state && audio) {
       toggle();
       return;
@@ -679,6 +797,7 @@
   }
 
   function restore() {
+    if (engine) return;
     const saved = readState();
     const stored = table() ? table().read() : null;
     const durable = stored ? stored.scene : null;
@@ -836,6 +955,12 @@
        that restore a scene without a gesture. */
     root.addEventListener("pointerdown", ensureTap);
     ui.close.addEventListener("click", () => {
+      if (engine) {
+        if (typeof engine.stop === "function") engine.stop();
+        hide();
+        startEq();
+        return;
+      }
       clearState();
       if (table()) table().patch({ scene: null });
       if (audio) {
@@ -849,12 +974,27 @@
       startEq();
     });
     ui.seek.addEventListener("input", () => {
+      if (engine) {
+        const duration = Number(state && state.duration) || 0;
+        if (!duration || typeof engine.seek !== "function") return;
+        engine.seek((Number(ui.seek.value) / 1000) * duration);
+        return;
+      }
       if (!audio || !Number.isFinite(audio.duration) || !audio.duration) return;
       audio.currentTime = (Number(ui.seek.value) / 1000) * audio.duration;
       saveNow();
     });
     ui.volume.addEventListener("input", () => {
       const value = clamp(Number(ui.volume.value), 0, 1);
+      if (engine) {
+        if (typeof engine.setVolume === "function") engine.setVolume(value);
+        try {
+          window.localStorage.setItem(VOLUME_KEY, String(value));
+        } catch {
+          // Ignore.
+        }
+        return;
+      }
       applyVolume(value);
       if (table()) table().setVolume(value);
       try {
@@ -887,7 +1027,9 @@
     createUI();
     expanded = readView();
     setExpanded(expanded, { persist: false, focus: false });
-    restore();
+    /* With an external engine there is nothing to restore here: the sound hub
+       starts its own scene (or the URL asks for one). */
+    if (!engine) restore();
     watchButtons();
     syncButtons();
     /* A restored scene can start playing before the visitor touches the page.
@@ -953,12 +1095,27 @@
     syncButtons,
     launch,
     toggle,
+    /* The sound hub hands its engine over before DOMContentLoaded. */
+    setEngine,
+    isBridged: () => Boolean(engine),
+    refresh,
+    show,
+    hide,
+    hasViewChoice,
+    expand() { setExpanded(true); },
+    /* Let the meter animate through a one-shot even when no scene is playing. */
+    pulse() { startEq(); },
     /* Start a specific scene from another page (the campaign hub). */
     play(entry) {
+      if (engine) return;
       if (!entry || !entry.src) return;
       start({ ...entry, kind: entry.kind === "stinger" ? "stinger" : "scene" });
     },
     pause() {
+      if (engine) {
+        if (typeof engine.pause === "function") engine.pause();
+        return;
+      }
       if (audio && !audio.paused) audio.pause();
     },
     isPlaying: () => Boolean(state && state.playing),
