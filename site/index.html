@@ -24,7 +24,7 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13c">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="landing.css?v=2026-12-08c">
+  <link rel="stylesheet" href="landing.css?v=2026-12-13d">
   <!-- Old audio-hub anchors now live on sound.html. Forward them before paint. -->
   <script>
     (() => {
@@ -90,7 +90,10 @@
             <ul class="wb-roster" id="demo-roster" aria-live="polite">
               <li class="wb-roster-row">
                 <span class="wb-roster-name">12 × Ghoul</span>
-                <span class="wb-roster-xp">2,400 XP</span>
+                <span class="wb-roster-numbers">
+                  <span class="wb-roster-xp">2,400 XP</span>
+                  <span class="wb-roster-hp">264 HP</span>
+                </span>
               </li>
             </ul>
             <div class="wb-meter" id="demo-meter" aria-hidden="true">
@@ -101,7 +104,7 @@
               <strong id="demo-label" class="is-moderate">Moderate</strong>
               <span id="demo-xp">2,400 XP total</span>
             </p>
-            <a class="wb-foot wb-link" id="demo-run" href="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=srd-2024_ghoul~12">Run this encounter →</a>
+            <a class="wb-run" id="demo-run" href="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=srd-2024_ghoul~12">Run this encounter <span aria-hidden="true">→</span></a>
           </div>
 
           <div class="wb-panel">
@@ -135,7 +138,7 @@
           <span class="wb-round-note">initiative · HP · conditions · stingers</span>
         </div>
       </figure>
-      <p class="wb-caption">Live demo — real SRD math and real scenes. Every panel is the real tool.</p>
+      <p class="wb-caption">Live demo — real SRD math and real scenes. Every panel is the real tool.<span class="wb-swipe"> Swipe across for the builder and the scene.</span></p>
     </section>
 
     <section class="lp-section" id="handoff">
@@ -362,7 +365,7 @@
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="campaign-state.js?v=2026-12-10a" defer></script>
   <script src="scene-prefetch.js?v=2026-12-13a" defer></script>
-  <script src="hero-demo.js?v=2026-12-13b" defer></script>
+  <script src="hero-demo.js?v=2026-12-13c" defer></script>
   <script src="landing.js?v=2026-12-10a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>

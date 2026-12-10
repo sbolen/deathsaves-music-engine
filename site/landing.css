@@ -79,6 +79,8 @@
 }
 
 .wb-panel {
+  display: flex;
+  flex-direction: column;
   padding: 22px 24px 18px;
   min-width: 0;
 }
@@ -155,24 +157,6 @@
   letter-spacing: 0.04em;
 }
 
-.wb-roster {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--soft-1);
-  font-size: 1.02rem;
-}
-.wb-roster-xp {
-  color: var(--faint);
-  font-size: var(--type-label);
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-}
-
 .wb-meter {
   position: relative;
   height: 8px;
@@ -201,7 +185,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 12px 0 0;
+  margin: 12px 0 18px;
   font-size: var(--type-label);
   letter-spacing: 0.04em;
   color: var(--faint);
@@ -213,24 +197,38 @@
   letter-spacing: 0;
 }
 .is-moderate { color: var(--difficulty-moderate); }
-.wb-label span { white-space: nowrap; }
+.wb-label span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
-.wb-scene {
+/* The demo's handoff sits on the panel floor, level with the scene's play
+   control, so the centre panel ends on its action instead of dead space. */
+.wb-run {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
   border-radius: 8px;
-  background: var(--soft-1);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--accent);
+  font-size: var(--type-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
-.wb-scene-name { font-size: 1.02rem; }
-.wb-scene-key {
-  color: var(--faint);
-  font-size: var(--type-label);
-  letter-spacing: 0.05em;
+.wb-run:hover,
+.wb-run:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--highlight);
 }
+.wb-panel > .wb-foot { margin-top: auto; padding-top: 12px; }
+.wb-panel > .wb-now { margin-top: auto; }
 
 .wb-stems,
 .stem-list {
@@ -240,6 +238,9 @@
   display: grid;
   gap: 9px;
 }
+/* Hero panels share one action baseline: the search status, the builder's
+   handoff, and the scene's play control all sit on the panel floor. */
+.wb-stems { margin-bottom: 20px; }
 .wb-stems li,
 .stem-list li {
   display: grid;
@@ -278,8 +279,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* The composite is a still, so its last row reports state instead of wearing
-   a button. Nothing here is clickable; the real action is the hero CTA. */
+/* Base shape for the scene panel's play control; the live rules below add the
+   button behavior and its pressed state. */
 .wb-now {
   display: flex;
   align-items: center;
@@ -372,6 +373,7 @@
   color: var(--faint);
   font-size: var(--type-label);
 }
+.wb-swipe { display: none; }
 
 /* ------------------------------------------------------------ section frame */
 
@@ -762,6 +764,14 @@
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  .wb-panels::-webkit-scrollbar { height: 8px; }
+  .wb-panels::-webkit-scrollbar-track { background: transparent; }
+  .wb-panels::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 999px;
   }
   .wb-panel { scroll-snap-align: start; }
   .wb-panel + .wb-panel { border-left: 1px solid var(--line-soft); }
@@ -805,6 +815,7 @@
   .wb-init { padding-left: 14px; }
   .wb-init b { font-size: 1.2rem; }
   .wb-caption { font-size: var(--type-micro); }
+  .wb-swipe { display: inline; }
   .lp-section { padding: 56px 0; }
   .lp-head { margin-bottom: 28px; }
   .acts { grid-template-columns: 1fr; gap: 10px; padding: 12px 0; }
@@ -862,6 +873,7 @@
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .wb-roster-row {
@@ -876,7 +888,27 @@
   font-size: 1rem;
 }
 .wb-roster-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-roster-xp { color: var(--faint); font-size: var(--type-label); white-space: nowrap; }
+.wb-roster-numbers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+}
+.wb-roster-xp {
+  color: var(--faint);
+  font-size: var(--type-label);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wb-roster-hp {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .wb-stepper { display: inline-flex; align-items: center; gap: 3px; }
 .wb-stepper button {
   width: 24px;
@@ -933,7 +965,6 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-.wb-link:hover, .wb-link:focus-visible { color: var(--highlight); }
 
 .is-low { color: var(--difficulty-low); }
 .is-high { color: var(--difficulty-high); }

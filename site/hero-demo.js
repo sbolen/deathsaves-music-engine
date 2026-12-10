@@ -73,7 +73,9 @@
 
   function renderResults() {
     const query = $("demo-search").value.trim().toLowerCase();
-    const matches = MONSTERS.filter((monster) => monster.name.toLowerCase().includes(query)).slice(0, 8);
+    // Four keeps the hero's height stable while the visitor types; this is a
+    // sample of the compendium, not the whole search surface.
+    const matches = MONSTERS.filter((monster) => monster.name.toLowerCase().includes(query)).slice(0, 4);
     const list = $("demo-results");
     list.replaceChildren();
     if (!matches.length) {
@@ -96,6 +98,7 @@
         button.addEventListener("click", () => {
           roster.set(monster.key, (roster.get(monster.key) || 0) + 1);
           render();
+          focusResult(monster.key);
         });
         item.append(button);
         list.append(item);
@@ -104,6 +107,21 @@
     $("demo-foot").textContent = query
       ? `${matches.length} match${matches.length === 1 ? "" : "es"} · click a result to add it`
       : "Monsters · click a result to add it";
+  }
+
+  // Both lists are rebuilt on every change, so restore focus to the control
+  // the user just used; otherwise a keyboard user drops back to the page.
+  function focusResult(key) {
+    const next = $("demo-results").querySelector(`.wb-result[data-key="${key}"]`);
+    if (next) next.focus();
+  }
+
+  function focusRoster(key, step) {
+    const next = $("demo-roster").querySelector(
+      `.wb-roster-row[data-key="${key}"] [data-step="${step}"]`
+    );
+    if (next) next.focus();
+    else $("demo-search").focus();
   }
 
   function renderRoster() {
@@ -116,22 +134,31 @@
       any = true;
       const row = document.createElement("li");
       row.className = "wb-roster-row";
+      row.dataset.key = key;
       row.innerHTML = `
         <span class="wb-roster-name"></span>
-        <span class="wb-roster-xp"></span>
+        <span class="wb-roster-numbers">
+          <span class="wb-roster-xp"></span>
+          <span class="wb-roster-hp"></span>
+        </span>
         <span class="wb-stepper">
           <button type="button" data-step="-1" aria-label="Remove one"></button>
           <button type="button" data-step="1" aria-label="Add one">+</button>
         </span>`;
       row.querySelector(".wb-roster-name").textContent = `${qty} × ${monster.name}`;
       row.querySelector(".wb-roster-xp").textContent = formatXp(monster.xp * qty);
+      const hp = row.querySelector(".wb-roster-hp");
+      hp.textContent = `${(monster.hp * qty).toLocaleString("en-US")} HP`;
+      hp.title = qty > 1 ? `${monster.hp} HP each` : `${monster.hp} HP`;
       row.querySelector('[data-step="-1"]').textContent = "−";
       row.querySelectorAll("[data-step]").forEach((button) => {
         button.addEventListener("click", () => {
-          const next = qty + Number(button.dataset.step);
+          const step = button.dataset.step;
+          const next = qty + Number(step);
           if (next <= 0) roster.delete(key);
           else roster.set(key, next);
           render();
+          focusRoster(key, step);
         });
       });
       list.append(row);
