@@ -20,6 +20,7 @@ const SEP = ' - ';
 const tail = (url) => `\n🔗: ${url}`;
 const seenKey = (url) => `seen:${url}`;
 const LAST_RUN_KEY = 'meta:lastRun';
+const HEARTBEAT_MS = 60 * 60 * 1000; // refresh meta:lastRun at most hourly
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -157,6 +158,22 @@ async function pending(env, items) {
   return checks.filter((check) => !check.seen).map((check) => check.item);
 }
 
+/* Writes are the scarce KV resource: the free plan allows 1,000 a day, and a
+ * quiet blog must not spend one on every tick. The heartbeat refreshes
+ * meta:lastRun at most once an hour; a run that actually posts always records
+ * itself unconditionally below. */
+async function stampLastRun(env, value) {
+  let previous = null;
+  try {
+    previous = JSON.parse(await env.STATE.get(LAST_RUN_KEY));
+  } catch {
+    // unreadable state: fall through and rewrite it
+  }
+  const at = previous ? Date.parse(previous.at) : NaN;
+  if (Number.isFinite(at) && Date.now() - at < HEARTBEAT_MS) return;
+  await env.STATE.put(LAST_RUN_KEY, JSON.stringify(value));
+}
+
 async function run(env) {
   const dryRun = env.DRY_RUN === 'true';
   const items = await fetchFeed(env.FEED_URL);
@@ -165,7 +182,7 @@ async function run(env) {
 
   if (unseen.length === 0) {
     console.log(JSON.stringify({ message: 'no new posts', items: items.length }));
-    await env.STATE.put(LAST_RUN_KEY, JSON.stringify({ at: new Date().toISOString(), posted: 0, dryRun }));
+    await stampLastRun(env, { at: new Date().toISOString(), posted: 0, dryRun });
     return { posted: 0, unseen: 0, items: items.length };
   }
 

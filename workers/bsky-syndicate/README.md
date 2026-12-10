@@ -15,13 +15,19 @@ Bluesky caps a post at 300 graphemes. A long description is trimmed at a word bo
 
 ## How a run works
 
-1. Cron fires (`* * * * *`).
+1. Cron fires (`*/30 * * * *`).
 2. Fetch the RSS feed and parse `title`, `description`, `link`.
 3. For each item, look up `seen:<url>` in KV.
 4. Unseen items are posted oldest-first, then recorded in KV.
 5. If more than three items are unseen, the run refuses and fails loudly: that only happens when state was lost, and a silent 8-post dump is worse than an error.
 
 A URL is recorded **after** the post succeeds, so a failed post is retried on the next tick instead of being skipped.
+
+## KV budget
+
+The free plan allows 100,000 KV reads and 1,000 KV writes per day; the daily counters reset at 00:00 UTC. Each run reads one key per feed item, so the schedule and the feed size set the read cost. Writes are the binding limit: `meta:lastRun` is the only key a quiet blog touches, and it is refreshed at most once an hour rather than on every tick.
+
+At a thirty-minute schedule and today's ten-item feed that is about 530 reads and 24 writes a day. At a one-minute schedule it was about 15,800 reads and 1,440 writes — over the 1,000-write cap, which makes writes fail for the rest of the UTC day. If a write fails after a post succeeds, the post is live but unrecorded and repeats on the next run, so the schedule must stay well under the cap.
 
 ## Endpoints
 

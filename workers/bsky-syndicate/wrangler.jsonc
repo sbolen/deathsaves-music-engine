@@ -5,8 +5,12 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
+  // Thirty minutes matches the published description of this Worker, and a
+  // blog post can wait that long to be announced. More important: every tick
+  // costs KV reads (one per feed item) and a write, and the free plan allows
+  // only 1,000 writes a day. A one-minute cron spends 1,440 and hits the cap.
   "triggers": {
-    "crons": ["* * * * *"]
+    "crons": ["*/30 * * * *"]
   },
   "vars": {
     "BSKY_HANDLE": "deathsaves.rip",

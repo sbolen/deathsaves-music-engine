@@ -11,8 +11,8 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /blog/rss.xml
-  # The Bluesky Worker reads this feed every minute; a long cache window is a
-  # hidden delay between publishing a post and announcing it.
+  # The Bluesky Worker polls this feed every thirty minutes; a long cache window
+  # is a hidden delay between publishing a post and announcing it.
   Cache-Control: public, max-age=60
 
 /audio/*
