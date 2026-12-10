@@ -317,7 +317,7 @@ Title - Description
 🔗: https://deathsaves.rip/blog/slug/
 ```
 
-- **Trigger:** the deployed RSS feed, every 30 minutes, so drafts and
+- **Trigger:** the deployed RSS feed, every minute, so drafts and
   undeployed posts are never announced and a link can never 404.
 - **Format limits:** 300 graphemes, the Bluesky cap. A long description is
   trimmed at a word boundary to keep the title and link intact.

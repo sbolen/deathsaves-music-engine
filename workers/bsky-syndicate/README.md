@@ -15,7 +15,7 @@ Bluesky caps a post at 300 graphemes. A long description is trimmed at a word bo
 
 ## How a run works
 
-1. Cron fires (`*/30 * * * *`).
+1. Cron fires (`* * * * *`).
 2. Fetch the RSS feed and parse `title`, `description`, `link`.
 3. For each item, look up `seen:<url>` in KV.
 4. Unseen items are posted oldest-first, then recorded in KV.

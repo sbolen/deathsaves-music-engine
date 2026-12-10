@@ -87,9 +87,12 @@ export function buildFacets(text, url) {
 }
 
 export async function fetchFeed(feedUrl) {
-  const response = await fetch(feedUrl, {
+  /* A unique query string keeps a cached copy of the feed from hiding a new
+   * post for the length of its Cache-Control window. */
+  const request = new URL(feedUrl);
+  request.searchParams.set('t', String(Date.now()));
+  const response = await fetch(request.toString(), {
     headers: { 'user-agent': 'deathsaves-bsky-syndicate/2.0' },
-    cf: { cacheTtl: 60, cacheEverything: true },
   });
   if (!response.ok) throw new Error(`feed returned ${response.status}`);
   const xml = await response.text();

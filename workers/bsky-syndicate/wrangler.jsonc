@@ -6,7 +6,7 @@
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "triggers": {
-    "crons": ["*/30 * * * *"]
+    "crons": ["* * * * *"]
   },
   "vars": {
     "BSKY_HANDLE": "deathsaves.rip",
