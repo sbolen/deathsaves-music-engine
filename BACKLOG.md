@@ -41,7 +41,7 @@ the area tables.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Landing page Discord section | Soon | After first tester feedback: what the bot does, the support-server invite, and a join action | `SESSION_LOG.md` (2026-12-08) |
+| Landing page Discord section | Soon | After first tester feedback: what the bot does, the Avrae bridge, the support-server invite, and a join action | `SESSION_LOG.md` (2026-12-08) |
 | Automated Pages deploy from Actions | Soon | Add the two Cloudflare secrets | `DEPLOY.md` |
 | iOS Safari smoke coverage | Later | Before a mobile-focused release | `SESSION_LOG.md`: hardware mute and autoplay are the known traps |
 | Chromium smoke coverage | Later | Before a browser-focused release | `SESSION_LOG.md`: in-app browser review covers it today |
@@ -122,6 +122,8 @@ Relevant files: `blog/src/pages/index.astro`,
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
+| Avrae bridge tester pass | Next | Install the alias in the test server; verify signature, DJ role, voice lookup, and `!ds sync` diffs | `discord-bot/AVRAE.md` |
+| Message Content intent approval | Before 100 servers | The Avrae bridge uses the limited intent; request the privileged intent during App Verification | `discord-bot/VERIFICATION.md`, `discord-bot/PRIVACY.md` |
 | M5 testers, verification, and public listing | Next | Recruit 2–5 then 10 DMs; submit App Verification | `discord-bot/TESTERS.md`, `discord-bot/VERIFICATION.md` |
 | Pre-launch operations checklist | Soon | Before public listing | `discord-bot/VERIFICATION.md`: health alerts, soak, migration drill, off-host snapshots, support channels, rollback tag |
 | Filter sweeps on crossfades | Later | If transitions need more polish | `discord-bot/DESIGN.md`, `discord-bot/TESTERS.md` |
@@ -156,7 +158,8 @@ These are deliberate non-goals, not backlog items:
 - Loot: `LOOT-DROPS.md` (parent workspace)
 - Audio scenes: `MATERIAL-PLANE-ROADMAP.md`
 - Discord bot: `discord-bot/DESIGN.md`, `discord-bot/TESTERS.md`,
-  `discord-bot/VERIFICATION.md`, `discord-bot/README.md`
+  `discord-bot/VERIFICATION.md`, `discord-bot/README.md`,
+  `discord-bot/AVRAE.md`
 - Video: `8-HOUR-VIDEO.md`
 - Deploy: `DEPLOY.md`
 - Design: `site/README.md`, `PRODUCT.md` (parent workspace)

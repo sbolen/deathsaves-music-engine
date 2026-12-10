@@ -6,7 +6,7 @@
   <title>Privacy — DeathSaves.rip</title>
   <meta name="description" content="What the DeathSaves Discord bot stores, what it never stores, and how to delete it.">
   <meta property="og:title" content="Privacy — DeathSaves.rip">
-  <meta property="og:description" content="The DeathSaves Discord bot keeps a server's last scene and volume. It never reads messages or records voice.">
+  <meta property="og:description" content="The DeathSaves Discord bot keeps a server's last scene and volume. It reads only mentions for the optional Avrae bridge, and never records voice.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="/favicon.svg?v=2026-12-03a" type="image/svg+xml">
@@ -26,8 +26,10 @@
         <h1>Privacy,<br><em>plainly.</em></h1>
         <p class="lede">
           The Discord bot keeps a server's last scene and volume so the table can
-          pick up where it left off. It never reads messages and never records
-          voice. This page is the full list.
+          pick up where it left off. It requests the limited Message Content
+          intent so it can read Avrae's bridge output, processes only the
+          allowlisted Avrae bot, and never stores message text or records voice.
+          This page is the full list.
         </p>
       </div>
 
@@ -38,8 +40,8 @@
         <h2>At a glance</h2>
         <dl class="mini-stats">
           <div><dt>Scope</dt><dd>Discord bot</dd></div>
-          <div><dt>Stored</dt><dd>server, channel, scene, volume</dd></div>
-          <div><dt>Message content</dt><dd>never</dd></div>
+          <div><dt>Stored</dt><dd>server, channel, scene, volume, bridge setting</dd></div>
+          <div><dt>Message content</dt><dd>Avrae messages only, not stored</dd></div>
           <div><dt>Voice audio</dt><dd>never recorded</dd></div>
           <div><dt>Logs</dt><dd>hashed IDs</dd></div>
         </dl>
@@ -97,6 +99,16 @@
               <td>Orders the resume list.</td>
               <td>Updated on each scene change.</td>
             </tr>
+            <tr>
+              <th scope="row">Avrae bridge setting</th>
+              <td>Remembers whether <code>/avrae mode</code> is on or off.</td>
+              <td>Until changed or deleted.</td>
+            </tr>
+            <tr>
+              <th scope="row">Avrae bridge channel</th>
+              <td>Restricts bridge commands to one text channel.</td>
+              <td>Until changed or deleted.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -113,22 +125,33 @@
       <div class="section-head">
         <h2>What it never does.</h2>
         <p class="section-lede">
-          The bot uses slash commands only. It does not request the message
-          content intent and has no way to read what the table types.
+          The bot's own controls are slash commands. It requests the limited
+          Message Content intent for Avrae's bot-authored bridge output.
         </p>
       </div>
 
       <div class="legal-copy">
         <ul>
-          <li>No user IDs, usernames, or profiles are stored.</li>
-          <li>No message content, attachments, or reactions are read or kept.</li>
+          <li>No user IDs, usernames, profiles, or listening history are stored.</li>
+          <li>
+            No general message processing, archive, attachments, or reactions
+            are kept. Only messages authored by the allowlisted Avrae bot are
+            parsed for the bridge; every other message is discarded before
+            parsing. Message text and signatures are not stored.
+          </li>
           <li>No voice audio is recorded, transcribed, or retained.</li>
-          <li>No listening history or per-person volume is kept.</li>
+          <li>No per-person volume is kept.</li>
           <li>No analytics, advertising, or third-party tracking is used.</li>
         </ul>
         <p>
-          Rate-limit counters live in memory only. They are not written to the
-          database and are gone when the process restarts.
+          Under 100 servers the limited Message Content intent works without
+          review. At 100+ servers it requires Discord's approval as part of App
+          Verification.
+        </p>
+        <p>
+          Rate-limit counters and recent Avrae invocation IDs live in memory
+          only. They are not written to the database and are gone when the
+          process restarts.
         </p>
       </div>
     </section>
@@ -197,7 +220,7 @@
           <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
           A support server invite will be posted there when it opens.
         </p>
-        <p class="legal-updated">Last updated: 8 December 2026</p>
+        <p class="legal-updated">Last updated: 10 December 2026</p>
       </div>
     </section>
   </main>

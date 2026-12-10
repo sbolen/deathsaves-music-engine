@@ -1,6 +1,6 @@
 # DeathSaves Discord bot — terms of service
 
-**Effective 8 December 2026.** Published at
+**Effective 10 December 2026.** Published at
 <https://deathsaves.rip/bot/terms>.
 
 ## The service
@@ -8,6 +8,10 @@
 The DeathSaves Discord bot joins a Discord voice channel and plays
 procedurally generated ambience and stingers. It is free, with no paid tier and
 no monetization. The bot is offered as-is, without a service-level agreement.
+
+The optional Avrae bridge lets a signed Avrae alias trigger scenes and stingers
+from `!ds` commands. It is a convenience layer, not an Avrae feature or an
+official integration.
 
 ## Acceptable use
 
@@ -18,8 +22,10 @@ Do not use the bot to:
 - probe, overload, or reverse-engineer the host;
 - resell the bot or present it as your own service.
 
-Use it in servers you are allowed to add bots to. The bot trusts anyone who can
-speak in the voice channel; there is no DJ role in this version.
+Use it in servers you are allowed to add bots to. Slash commands trust anyone
+who can speak in the voice channel. The Avrae bridge is narrower: it accepts
+commands only from a member with Manage Server or a configured DJ role, and
+only after Avrae's signature verifies.
 
 ## Rate limits and fair use
 
@@ -61,4 +67,4 @@ name and wordmark are not licensed as trademarks.
 Open an issue at <https://github.com/sbolen/deathsaves-music-engine/issues>.
 A support server invite will be posted there when it opens.
 
-Last updated: 8 December 2026
+Last updated: 10 December 2026

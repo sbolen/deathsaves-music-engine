@@ -5,9 +5,9 @@ Slash-command ambience for a tabletop voice channel. Plays the 77 scenes and
 
 Status: **M4 trial build** — scene playback, crossfade, stingers, per-guild
 volume, startup preflight, readiness health, metrics, rate limits, reconnect
-supervision, a pinned container image, and a soak harness. Filter sweeps,
-stems, campaign sync, and public listing (M5) are not implemented; the current
-backlog is in `../BACKLOG.md`.
+supervision, a pinned container image, a soak harness, and the signed Avrae
+bridge. Filter sweeps, stems, campaign sync, and public listing (M5) are not
+implemented; the current backlog is in `../BACKLOG.md`.
 
 See `RUNBOOK.md` for the host deploy, six-hour soak, migration drill, backups,
 and rollback. `DESIGN.md` holds the product shape and `HOSTING.md` the capacity
@@ -22,10 +22,49 @@ plan.
 | `/volume <0-100>` | Set the ambience bed level for the server. Stingers stay at full level. |
 | `/now` | Show the current scene, elapsed time, and volume. |
 | `/stop` | Stop and leave the voice channel. |
+| `/avrae setup` | Show the Avrae alias, bridge state, and channel. |
+| `/avrae status` | Show bridge state, Avrae bot IDs, and DJ roles. |
+| `/avrae mode on\|off` | Enable or disable the Avrae bridge. |
+| `/avrae channel [channel]` | Restrict bridge commands to one text channel. |
+| `/avrae test` | Fire a test stinger through the bridge path. |
 | `/help` | Command list and a link to the site. |
 
 Rate limits: one scene change per 3 seconds per server, one stinger per second
 per server and per user. A blocked command replies ephemerally.
+
+## Avrae bridge
+
+Avrae can drive scenes and stingers without the DM leaving Avrae:
+
+```text
+!ds scene combat
+!ds stinger nat20
+!ds sync
+!ds stop
+```
+
+The setup is a signed message bridge:
+
+- Add `GuildMessages` and the limited `MessageContent` intent. Discord strips
+  content from bot-authored messages, even when they mention the bot, so the
+  bridge cannot work without it. The handler ignores every author except the
+  allowlisted Avrae bot. Under 100 servers the limited flag works without
+  review; at 100+ it needs Discord's approval.
+- An Avrae server alias emits `<@BOT_ID> ds1 <signature> <command>`. The bot
+  verifies the signature with `api.avrae.io/bot/signature/verify`, checks the
+  guild, channel, age, replay ID, and invoking member, then runs the existing
+  mixer.
+- Signature verification is what separates a real alias invocation from
+  `!echo`, which any member can use to write arbitrary text.
+- Bridge commands require Manage Server or a `DJ` / `Deathsaves DJ` role.
+  Change the role names with `AVRAE_DJ_ROLES`.
+- `!ds sync` consumes a compact Avrae combat packet and fires deltas: combat
+  start, boss phase, player down, monster down, healing, conditions, victory,
+  and TPK. See `AVRAE.md` for the alias and the packet.
+
+The bot is still slash-command-first for its own controls. The bridge is
+optional and disabled per guild with `/avrae mode off`.
+
 
 ## How the audio works
 
@@ -41,8 +80,9 @@ per server and per user. A blocked command replies ephemerally.
   The bed dips to 0.85 while a stinger is active.
 - Opus encoding uses `opusscript` for portability. Swap to `@discordjs/opus`
   when per-node stream count makes the CPU cost matter.
-- SQLite (`node:sqlite`) stores the last scene/channel and the guild volume.
-  On restart the bot rejoins a non-empty channel and resumes.
+- SQLite (`node:sqlite`) stores the last scene/channel, the guild volume, and
+  the Avrae bridge setting/channel. On restart the bot rejoins a non-empty
+  channel and resumes.
 - Startup preflight checks ffmpeg, the writable data volume, and one real scene
   decode before the gateway logs in. A broken host fails at boot.
 - A disconnect gets one clean rejoin, then the bot leaves and logs.
@@ -75,7 +115,7 @@ Checks:
 ```bash
 npm run typecheck      # src
 npm run typecheck:test # src + test
-npm test               # 24 unit tests
+npm test               # 46 unit tests
 npm run check          # all of the above
 npm run build          # dist/
 ```
@@ -125,6 +165,11 @@ the `bot-data` named volume, rotates logs at 10 MB × 5, and gives the container
 | `IDLE_LEAVE_MS` | no | `300000` |
 | `SCENE_RATE_MS` | no | `3000` |
 | `STINGER_RATE_MS` | no | `1000` |
+| `AVRAE_BOT_IDS` | no | `261302296103747584` |
+| `AVRAE_BRIDGE_CHANNEL_ID` | no | any channel |
+| `AVRAE_SIGNATURE_MAX_AGE_MS` | no | `60000` |
+| `AVRAE_DJ_ROLES` | no | `DJ,Deathsaves DJ` |
+| `AVRAE_VERIFY_URL` | no | `https://api.avrae.io/bot/signature/verify` |
 
 ## Known gaps
 
@@ -133,6 +178,10 @@ the `bot-data` named volume, rotates logs at 10 MB × 5, and gives the container
 - `/volume` is the bed level; stingers are mixed separately so a quiet bed
   does not hide a crit.
 - No stems, per-listener mixes, recording, or campaign sync.
+- `!ds sync` is manual. Avrae aliases cannot advance Avrae's turn pointer, so
+  the DM still runs `!i next` and then `!ds sync`. Zero-command automation would
+  mean parsing Avrae's roll and combat embeds, which is a separate mode; it is
+  not part of this build.
 - No public listing yet: M5 needs testers, a support server, and Discord App
   Verification. The privacy policy and terms are live at
   <https://deathsaves.rip/bot/privacy> and <https://deathsaves.rip/bot/terms>;

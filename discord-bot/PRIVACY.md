@@ -1,6 +1,6 @@
 # DeathSaves Discord bot — privacy policy
 
-**Effective 8 December 2026.** Published at
+**Effective 10 December 2026.** Published at
 <https://deathsaves.rip/bot/privacy>.
 
 The DeathSaves Discord bot plays procedurally generated tabletop ambience in a
@@ -18,12 +18,24 @@ a restart:
 | Voice channel ID | Rejoin the same channel | Until the next scene or `/stop` |
 | Last scene name | Resume playback | Until the next scene or `/stop` |
 | Guild volume | Remember `/volume` | Until changed or deleted |
+| Avrae bridge on/off | Remember `/avrae mode` | Until changed or deleted |
+| Avrae bridge channel | Restrict bridge commands to one channel | Until changed or deleted |
 | Updated timestamp | Order the resume list | Updated on each scene change |
 
-The bot does **not** store user IDs, usernames, message content, voice audio,
+The bot does **not** store user IDs, usernames, message archives, voice audio,
 transcripts, or listening history. Rate-limit keys live in memory only and are
-not written to disk. The bot has no access to message content (no privileged
-message intent).
+not written to disk.
+
+The bot requests Discord's limited **Message Content** intent. Discord strips
+content from bot-authored messages, and Avrae's bridge output is bot-authored,
+so the bridge cannot work without it. The bot processes only messages authored
+by the allowlisted Avrae bot in the configured bridge channel; every other
+message is discarded before parsing. It verifies Avrae's signature with
+`api.avrae.io`, then discards the message text and signature. It does not store
+message content.
+
+Under 100 servers the limited intent works without review. At 100+ servers the
+privileged intent needs Discord's approval as part of App Verification.
 
 ## Logs
 
@@ -66,4 +78,4 @@ updated policy.
 Open an issue at <https://github.com/sbolen/deathsaves-music-engine/issues>.
 A support server invite will be posted there when it opens.
 
-Last updated: 8 December 2026
+Last updated: 10 December 2026

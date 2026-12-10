@@ -780,6 +780,20 @@
 
       <ol class="changelog">
         <li>
+          <time datetime="2026-12-10">2026-12-10</time>
+          <h3>Avrae picks up the dice</h3>
+          <p>The Discord bot can now be driven from Avrae with a signed
+          <code>!ds</code> alias: <code>!ds scene</code>, <code>!ds stinger</code>,
+          and <code>!ds sync</code> for combat-aware cues. The bridge verifies
+          Avrae's signature, checks the guild, channel, and DJ role, and uses
+          the limited Message Content intent because Discord strips
+          bot-authored messages. It processes only the allowlisted Avrae bot.
+          The Encounter Builder also has a
+          <strong>Copy Avrae block</strong> action that turns the roster into a
+          pasteable <code>!multiline</code> of <code>!i madd</code> commands.
+          Setup and limitations are in <code>discord-bot/AVRAE.md</code>.</p>
+        </li>
+        <li>
           <time datetime="2026-12-09">2026-12-09</time>
           <h3>The day ledger</h3>
           <p>The Campaign hub now treats one session as one in-game day. Each

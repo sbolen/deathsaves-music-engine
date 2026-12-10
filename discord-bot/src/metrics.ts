@@ -10,7 +10,9 @@ export type CounterName =
   | 'rateLimited'
   | 'decodeHits'
   | 'decodeMisses'
-  | 'reconnects';
+  | 'reconnects'
+  | 'avraeBridge'
+  | 'avraeRejected';
 
 const counters: Record<CounterName, number> = {
   commands: 0,
@@ -20,6 +22,8 @@ const counters: Record<CounterName, number> = {
   decodeHits: 0,
   decodeMisses: 0,
   reconnects: 0,
+  avraeBridge: 0,
+  avraeRejected: 0,
 };
 
 export function inc(name: CounterName, by = 1): void {
@@ -53,6 +57,8 @@ const COUNTER_HELP: Record<CounterName, string> = {
   decodeHits: 'Audio cache hits',
   decodeMisses: 'Audio cache misses (ffmpeg decodes)',
   reconnects: 'Voice disconnect events observed',
+  avraeBridge: 'Avrae bridge commands accepted',
+  avraeRejected: 'Avrae bridge messages rejected',
 };
 
 const COUNTER_NAMES: Record<CounterName, string> = {
@@ -63,6 +69,8 @@ const COUNTER_NAMES: Record<CounterName, string> = {
   decodeHits: 'deathsaves_bot_decode_hits_total',
   decodeMisses: 'deathsaves_bot_decode_misses_total',
   reconnects: 'deathsaves_bot_reconnects_total',
+  avraeBridge: 'deathsaves_bot_avrae_bridge_total',
+  avraeRejected: 'deathsaves_bot_avrae_rejected_total',
 };
 
 export function renderMetrics(gauges: GaugeSnapshot): string {
