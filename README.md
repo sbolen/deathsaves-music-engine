@@ -5,6 +5,17 @@ oscillators and noise: no sample libraries, no ML models, no third-party audio.
 That is a licensing feature, not just an implementation detail — nothing here can
 trigger a Content ID claim.
 
+## Support the project
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/L0J32BPCCE)
+
+DeathSaves.rip is free and ad-free. If you'd like to financially support the
+project, use the Ko-fi button above or
+[donate through the support page](https://ko-fi.com/L0J32BPCCE).
+
+Join the [Discord server](https://discord.gg/MER576Vy8D) or follow
+[@deathsaves.rip on Bluesky](https://bsky.app/profile/deathsaves.rip) for updates.
+
 ## What exists
 
 | File / directory | What it does |
