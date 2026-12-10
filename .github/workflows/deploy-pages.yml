@@ -139,10 +139,25 @@ jobs:
           grep -q 'href="/sound.html"' dist/blog/index.html
           grep -q 'href="/blog/"' dist/blog/index.html
           grep -q "/blog/_astro" dist/_headers
-          if grep -R "{{" dist/blog --include='*.html'; then
-            echo "Unresolved template token in dist/blog" >&2
-            exit 1
-          fi
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          bad = []
+          for path in Path("dist/blog").rglob("*.html"):
+              text = path.read_text()
+              # Code examples may legitimately contain {{...}} (the Avrae
+              # signature token). Only prose should be checked for unresolved
+              # Astro tokens.
+              text = re.sub(r"<pre\b.*?</pre>", "", text, flags=re.S)
+              text = re.sub(r"<code\b.*?</code>", "", text, flags=re.S)
+              if "{{" in text:
+                  bad.append(str(path))
+
+          if bad:
+              print("Unresolved template token in dist/blog:", *bad)
+              raise SystemExit(1)
+          PY
           if grep -R "@include" dist/*.html; then
             echo "Unresolved partial include in dist/" >&2
             exit 1
