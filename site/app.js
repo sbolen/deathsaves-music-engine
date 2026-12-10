@@ -102,6 +102,12 @@ let sceneRequestToken = 0;
 let bedNote = "";
 let bedShown = false;
 const sceneIndex = new Map();
+const stingerIndex = new Map();
+let autoStinger = true;
+if (window.TableState) {
+  const savedAuto = window.TableState.read().autoStinger;
+  if (typeof savedAuto === "boolean") autoStinger = savedAuto;
+}
 
 function activeCard(name) {
   $$(".scene-card").forEach((card) => {
@@ -289,7 +295,7 @@ function stopBed() {
     deck.audio.load();
   });
   if (activeDeck) {
-    activeDeck.gain.gain.cancelScheduledValues(audioCtx ? audioCtx.currentTime : 0);
+    holdParam(activeDeck.gain.gain, audioCtx ? audioCtx.currentTime : 0);
     activeDeck.gain.gain.value = 0;
   }
   activeDeck = null;
@@ -357,7 +363,19 @@ function transitionPolicy(from, to) {
   };
 }
 
-function equalPowerCurves(steps = 64) {
+/* Score the moment a scene turns into an encounter. Only entry counts:
+   combat-to-combat or boss-to-boss changes stay quiet, and the first scene
+   after silence is never scored. */
+function autoStingerFor(from, to) {
+  if (!autoStinger || !from || !to) return null;
+  const wasEncounter = from.game_state === "combat" || from.game_state === "boss";
+  if (wasEncounter) return null;
+  if (to.game_state === "boss") return stingerIndex.get("boss_reveal") || null;
+  if (to.game_state === "combat") return stingerIndex.get("roll_for_initiative") || null;
+  return null;
+}
+
+function equalPowerCurves(steps = 24) {
   const out = new Float32Array(steps);
   const inc = new Float32Array(steps);
   for (let i = 0; i < steps; i += 1) {
@@ -368,18 +386,38 @@ function equalPowerCurves(steps = 64) {
   return { out, inc };
 }
 
+/* Firefox cannot interrupt a setValueCurveAtTime: after a cancel it still
+   rejects every later value event with "Can't add events during a curve event",
+   and it lacks cancelAndHoldAtTime. Scheduling the equal-power shape as a short
+   chain of linear ramps sounds the same, stays smooth at 24 points, and can be
+   cancelled or retargeted mid-fade in every engine. */
+function rampGain(param, values, start, duration) {
+  param.cancelScheduledValues(start);
+  const last = values.length - 1;
+  param.setValueAtTime(values[0], start);
+  for (let i = 1; i <= last; i += 1) {
+    param.linearRampToValueAtTime(values[i], start + (duration * i) / last);
+  }
+}
+
+/* Cancel what is scheduled from `when` on; the caller then sets or ramps the
+   parameter from there. Only linear/exponential events are used now. */
+function holdParam(param, when) {
+  param.cancelScheduledValues(when);
+}
+
 function finishTransition() {
   if (!transitionState || !audioCtx) return;
   const { outgoing, incoming, timer } = transitionState;
   clearTimeout(timer);
   transitionToken += 1;
   if (incoming) {
-    incoming.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    holdParam(incoming.gain.gain, audioCtx.currentTime);
     incoming.gain.gain.value = 1;
     incoming.filter.frequency.value = 20000;
   }
   if (outgoing) {
-    outgoing.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    holdParam(outgoing.gain.gain, audioCtx.currentTime);
     outgoing.gain.gain.value = 0;
     outgoing.filter.frequency.value = 20000;
     outgoing.audio.pause();
@@ -397,18 +435,16 @@ function startCrossfade(outgoing, incoming, policy) {
   const outCurve = out.map((v) => v * outgoingStart);
 
   if (outgoing) {
-    outgoing.gain.gain.cancelScheduledValues(now);
-    outgoing.gain.gain.setValueCurveAtTime(outCurve, now, duration);
-    outgoing.filter.frequency.cancelScheduledValues(now);
+    rampGain(outgoing.gain.gain, outCurve, now, duration);
+    holdParam(outgoing.filter.frequency, now);
     outgoing.filter.frequency.setValueAtTime(20000, now);
     if (policy.filter) {
       outgoing.filter.frequency.exponentialRampToValueAtTime(700, now + duration);
     }
   }
 
-  incoming.gain.gain.cancelScheduledValues(now);
-  incoming.gain.gain.setValueCurveAtTime(inc, now, duration);
-  incoming.filter.frequency.cancelScheduledValues(now);
+  rampGain(incoming.gain.gain, inc, now, duration);
+  holdParam(incoming.filter.frequency, now);
   incoming.filter.frequency.setValueAtTime(policy.filter ? 700 : 20000, now);
   if (policy.filter) {
     incoming.filter.frequency.exponentialRampToValueAtTime(20000, now + duration);
@@ -420,11 +456,11 @@ function startCrossfade(outgoing, incoming, policy) {
     if (outgoing) {
       outgoing.audio.pause();
       outgoing.audio.currentTime = 0;
-      outgoing.gain.gain.cancelScheduledValues(ctx.currentTime);
+      holdParam(outgoing.gain.gain, ctx.currentTime);
       outgoing.gain.gain.value = 0;
       outgoing.filter.frequency.value = 20000;
     }
-    incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+    holdParam(incoming.gain.gain, ctx.currentTime);
     incoming.gain.gain.value = 1;
     incoming.filter.frequency.value = 20000;
     transitionState = null;
@@ -437,14 +473,13 @@ function fadeInDeck(deck, policy) {
   const now = ctx.currentTime + 0.02;
   const duration = Math.min(3, policy.fade);
   const { inc } = equalPowerCurves();
-  deck.gain.gain.cancelScheduledValues(now);
-  deck.gain.gain.setValueCurveAtTime(inc, now, duration);
-  deck.filter.frequency.cancelScheduledValues(now);
+  rampGain(deck.gain.gain, inc, now, duration);
+  holdParam(deck.filter.frequency, now);
   deck.filter.frequency.setValueAtTime(20000, now);
   const token = ++transitionToken;
   const timer = setTimeout(() => {
     if (token !== transitionToken) return;
-    deck.gain.gain.cancelScheduledValues(ctx.currentTime);
+    holdParam(deck.gain.gain, ctx.currentTime);
     deck.gain.gain.value = 1;
     deck.filter.frequency.value = 20000;
     transitionState = null;
@@ -458,13 +493,16 @@ function pauseBed() {
   [deckA, deckB].forEach((deck) => {
     if (!deck) return;
     if (deck !== activeDeck) {
-      deck.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+      holdParam(deck.gain.gain, audioCtx.currentTime);
       deck.gain.gain.value = 0;
       deck.filter.frequency.value = 20000;
     }
     deck.audio.pause();
   });
-  if (activeDeck) activeDeck.gain.gain.value = 1;
+  if (activeDeck) {
+    holdParam(activeDeck.gain.gain, audioCtx.currentTime);
+    activeDeck.gain.gain.value = 1;
+  }
   updateBedButton();
 }
 
@@ -508,7 +546,7 @@ async function playScene(scene) {
   incoming.audio.currentTime = 0;
   incoming.audio.src = `${AUDIO}${scene.mix}`;
   incoming.audio.load();
-  incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+  holdParam(incoming.gain.gain, ctx.currentTime);
   incoming.gain.gain.value = 0;
   incoming.filter.frequency.value = 20000;
 
@@ -533,6 +571,8 @@ async function playScene(scene) {
     } else {
       fadeInDeck(incoming, policy);
     }
+    const auto = autoStingerFor(previousScene, scene);
+    if (auto) fireStinger(auto);
     updateBedButton();
   } catch (_) {
     if (request !== sceneRequestToken) return;
@@ -543,7 +583,7 @@ async function playScene(scene) {
     } else {
       // Keep the first selection audible if the browser blocked the initial
       // play(); the shared player's button can retry from a clean gain.
-      incoming.gain.gain.cancelScheduledValues(ctx.currentTime);
+      holdParam(incoming.gain.gain, ctx.currentTime);
       incoming.gain.gain.value = 1;
       bedNote = "Press play to start";
     }
@@ -765,7 +805,7 @@ function playStinger(audio, durationSeconds) {
   audio.play().catch(() => { /* gesture failure is silent */ });
 }
 
-function hitStinger(button, entry) {
+function fireStinger(entry) {
   const file = entry.file_mp3 || entry.file;
   if (!file) return;
   const audio = new Audio(`${AUDIO}stingers/${file}`);
@@ -774,9 +814,36 @@ function hitStinger(button, entry) {
   playStinger(audio, duration);
   // Keep the shared meter alive through the hit, then let it idle down.
   if (window.MiniPlayer && window.MiniPlayer.pulse) window.MiniPlayer.pulse();
+}
+
+function hitStinger(button, entry) {
+  fireStinger(entry);
   button.classList.add("firing");
   clearTimeout(button._firingTimer);
   button._firingTimer = setTimeout(() => button.classList.remove("firing"), 280);
+}
+
+/* The auto-stinger switch lives at the top of the stingers section. It is a
+   preference, so it persists through TableState like the scene and volume. */
+function paintAutoStinger() {
+  const button = $("#auto-stinger");
+  const label = $("#auto-stinger-label");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(autoStinger));
+  if (label) label.textContent = autoStinger ? "Auto-stinger on" : "Auto-stinger off";
+}
+
+function setAutoStinger(next) {
+  autoStinger = Boolean(next);
+  if (window.TableState) window.TableState.setAutoStinger(autoStinger);
+  paintAutoStinger();
+}
+
+function bindAutoStinger() {
+  const button = $("#auto-stinger");
+  if (!button) return;
+  paintAutoStinger();
+  button.addEventListener("click", () => setAutoStinger(!autoStinger));
 }
 
 // ---------------------------------------------------------------------------
@@ -987,8 +1054,11 @@ async function init() {
     $("#proof-stingers").textContent = String(stingers.length);
     sceneIndex.clear();
     scenes.forEach((entry) => sceneIndex.set(entry.name, entry));
+    stingerIndex.clear();
+    stingers.forEach((entry) => stingerIndex.set(entry.name, entry));
     renderScenes(scenes);
     renderStingers(stingers);
+    bindAutoStinger();
 
     const requestedScene = new URLSearchParams(location.search).get("scene");
     if (requestedScene) {

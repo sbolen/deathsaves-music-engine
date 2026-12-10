@@ -325,9 +325,9 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - `app.js` cache header is 4 h in production despite `_headers` no-cache.
   Add a version query (`app.js?v=<build>`) or purge the cache if instant JS
   updates matter.
-- Crossfade policy handles distant keys with a filter sweep, but an optional
-  automatic transition stinger (e.g. `roll_for_initiative` on combat entry)
-  is not implemented. A UI toggle would be the next step.
+- Crossfade policy handles distant keys with a filter sweep; combat and boss
+  entries now score an auto-stinger (toggle in the Stingers section, persisted
+  in TableState), and the first selection from silence stays quiet.
 - Loudness: peak ceiling can make a very peaky long render a few dB quieter
   than a short preview; a linked limiter is the next step if exact parity is
   required.
@@ -1551,4 +1551,44 @@ path (Tab focuses a card and warms it). WebKit skips non-form controls on Tab
 under the default macOS keyboard setting, so that engine could not exercise the
 focus path.
 
-**Not yet done.** No commit, push, or deploy; awaiting owner approval.
+**Shipped.** Commit `e55675c`; not pushed or deployed yet.
+
+## 2026-12-09 — Automatic transition stinger
+
+**Why this slice.** The crossfade policy already knew how big a scene change
+was, but the moment a scene turned into an encounter still sounded like any
+other fade. The hub now scores that change, with a toggle for tables that would
+rather keep it quiet.
+
+**The rules.** Entering `game_state="combat"` from exploration, travel, social,
+or rest plays `roll_for_initiative`; entering `boss` plays `boss_reveal`.
+Changes inside an encounter (combat to combat, combat to boss, boss to boss)
+stay quiet, and the first scene picked from silence is never scored. A failed
+playback never fires a stinger.
+
+**The control.** An **Auto-stinger** toggle sits above the stinger grid, shows
+on/off in its label and dot, and defaults on. The choice persists through
+`TableState` as `autoStinger`, which is additive to the v1 record (older saved
+records read the default). The stinger button paints from that state on load.
+
+**Crossfade fix.** Testing rapid switches exposed a Firefox-only
+`NotSupportedError: AudioParam.value setter: Can't add events during a curve
+event`. Firefox cannot interrupt a `setValueCurveAtTime` — even after
+`cancelScheduledValues`, and it has no `cancelAndHoldAtTime`. Fades are now a
+24-point chain of `linearRampToValueAtTime` values built from the same
+equal-power shape, which is audibly identical, stays smooth, and can be
+cancelled or retargeted mid-fade in every engine. `holdParam` wraps the cancel,
+and `setValueCurveAtTime` is gone from `app.js`.
+
+**Verified.** `make html` rebuilt `dist/`. Throwaway Playwright checks in
+WebKit and Firefox: default on; first selection quiet; social→combat fires one
+`roll_for_initiative`; combat→combat and combat→boss stay quiet; rest→boss
+fires `boss_reveal`; toggling off silences the next combat entry; the choice
+survives a reload both ways; no page errors. `make test-js` passes 15/15.
+`make smoke` passes 84/86 in both engines; the two failures are the existing
+`scene chip works after a soft entry` assertion, which still expects the lead
+post's chip to be **Dungeon** while the current lead post
+(`teaching-the-blog-to-announce-itself`) uses **Limbo** — unrelated to this
+change.
+
+**Shipped.** Committed; not pushed or deployed yet.

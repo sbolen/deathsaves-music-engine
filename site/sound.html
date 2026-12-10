@@ -14,7 +14,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-05a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-13b">
+  <link rel="stylesheet" href="styles.css?v=2026-12-13c">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
 </head>
 <body>
@@ -138,6 +138,17 @@
           Drop them on a hotkey and let the dice do the talking.
         </p>
       </div>
+      <div class="stinger-auto">
+        <button class="auto-stinger" id="auto-stinger" type="button" aria-pressed="true">
+          <span class="auto-stinger-dot" aria-hidden="true"></span>
+          <span id="auto-stinger-label">Auto-stinger on</span>
+        </button>
+        <p class="muted">
+          When a scene turns to combat, play <em>Roll for initiative</em>; when
+          it turns to a boss, play <em>Boss reveal</em>. The first selection
+          stays quiet.
+        </p>
+      </div>
       <nav class="scene-subnav" id="stinger-subnav" aria-label="Stinger categories">
         <p class="loading">Loading categories…</p>
       </nav>
@@ -204,10 +215,10 @@ python3 -m venv .venv
     <p class="noscript">This player needs JavaScript. The audio files and the engine work without it.</p>
   </noscript>
   <script src="nav.js?v=2026-12-06b" defer></script>
-  <script src="table-state.js?v=2026-12-06a" defer></script>
+  <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="mini-player.js?v=2026-12-13a" defer></script>
   <script src="scene-prefetch.js?v=2026-12-13a" defer></script>
-  <script src="app.js?v=2026-12-13b" defer></script>
+  <script src="app.js?v=2026-12-13c" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="support.js?v=2026-12-06a" defer></script>
 </body>

@@ -111,7 +111,6 @@ Relevant files: `blog/src/pages/index.astro`,
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Automatic transition stinger + UI toggle | Later | If crossfade transitions need scoring | `SESSION_LOG.md` known issues |
 | Linked limiter for preview/long-render parity | Later | If loudness mismatch matters | `SESSION_LOG.md` known issues |
 | Rename the `bells` stem | Low | If a stem rename happens | `SESSION_LOG.md` known issues |
 | Generic graveyard or crypt scene | Watch | Only with a specific hook; too close to dungeon/shadowfell | `MATERIAL-PLANE-ROADMAP.md` |

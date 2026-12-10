@@ -12,6 +12,7 @@
  *     scene: { src, title, key, kind, position } | null,
  *     stems: { drone, air, bells, pulse },   // 0..1
  *     volume: 0..1,
+ *     autoStinger: true,                     // score combat/boss entries
  *     lastTool: "compendium" | "encounter" | "runner" | "sound" | null,
  *     updatedAt: epoch ms
  *   }
@@ -42,6 +43,7 @@
       scene: null,
       stems: { ...DEFAULT_STEMS },
       volume: DEFAULT_VOLUME,
+      autoStinger: true,
       lastTool: null,
       updatedAt: 0,
     };
@@ -80,6 +82,7 @@
         pulse: cleanLevel(stems.pulse, DEFAULT_STEMS.pulse),
       },
       volume: cleanLevel(raw.volume, DEFAULT_VOLUME),
+      autoStinger: typeof raw.autoStinger === "boolean" ? raw.autoStinger : true,
       lastTool: typeof raw.lastTool === "string" && raw.lastTool ? raw.lastTool : null,
       updatedAt: Number(raw.updatedAt) || 0,
     };
@@ -148,6 +151,7 @@
     setScene: (scene) => patch({ scene }),
     setStems: (stems) => patch({ stems }),
     setVolume: (volume) => patch({ volume }),
+    setAutoStinger: (autoStinger) => patch({ autoStinger: Boolean(autoStinger) }),
     setLastTool: (tool) => patch({ lastTool: tool }),
     scenePosition: (position) => {
       const current = read();
