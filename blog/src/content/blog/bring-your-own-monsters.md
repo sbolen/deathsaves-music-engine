@@ -1,7 +1,7 @@
 ---
 title: Bring your own monsters
 description: "Homebrew statblocks now live in the encounter builder and the table runner. A practical walkthrough for DMs: build one, save it, sync it, and run it."
-pubDate: 2026-12-07
+pubDate: "2026-12-07 12:42"
 category: Table
 draft: false
 scene: temple

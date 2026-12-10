@@ -1,7 +1,7 @@
 ---
 title: "A DeathSaves bot for Discord"
 description: "The scenes and stingers now run as slash commands inside a Discord voice channel. I am testing with a handful of tables first, and there is no public rollout yet."
-pubDate: 2026-12-07
+pubDate: "2026-12-07 18:43"
 category: Devlog
 draft: false
 scene: dungeon

@@ -1,7 +1,7 @@
 ---
 title: Giving back
 description: I've loved D&D for as long as I can remember. I felt it was time to give back.
-pubDate: 2026-12-07
+pubDate: "2026-12-07 14:43"
 category: General
 draft: false
 ---

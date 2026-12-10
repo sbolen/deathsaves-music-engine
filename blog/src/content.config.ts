@@ -1,6 +1,15 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { parseCentralDate } from './lib/datetime';
+
+const centralTimestamp = z
+  .union([z.string(), z.date()])
+  .refine((value) => parseCentralDate(value) !== null, {
+    message:
+      'Use "YYYY-MM-DD HH:MM" in US Central time, or an ISO 8601 timestamp with an explicit offset.',
+  })
+  .transform((value) => parseCentralDate(value)!);
 
 // Fixed sections for the launch archive; see BLOG-PLAN.md. Category drives the
 // section row, so adding one is a deliberate editorial decision, not a typo.
@@ -24,8 +33,8 @@ const blog = defineCollection({
   schema: z.object({
     title: z.string().min(1).max(120),
     description: z.string().min(1).max(300),
-    pubDate: z.coerce.date(),
-    updated: z.coerce.date().optional(),
+    pubDate: centralTimestamp,
+    updated: centralTimestamp.optional(),
     category: z.enum(['General', 'Devlog', 'Craft', 'Releases', 'Table']),
     draft: z.boolean().default(false),
     scene: z.string().optional(),

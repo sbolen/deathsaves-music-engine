@@ -1,7 +1,7 @@
 ---
 title: The day has a budget
 description: "A session is now a day: a list of fights and one daily XP bar, shared by the campaign hub and the table runner."
-pubDate: 2026-12-09
+pubDate: "2026-12-09 17:14"
 category: Table
 draft: false
 scene: underdark

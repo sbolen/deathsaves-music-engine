@@ -34,7 +34,7 @@ Opening that folder keeps templates, attachments, and drafts together, and keeps
    ---
    title: "{{title}}"
    description: "One sentence for the index, meta, and RSS."
-   pubDate: 2026-12-07
+   pubDate: "{{date:YYYY-MM-DD}} {{time:HH:mm}}"
    category: Devlog
    draft: true
    ---
@@ -44,7 +44,12 @@ Opening that folder keeps templates, attachments, and drafts together, and keeps
    - `title` — the headline.
    - `description` — one sentence; used on the index, in search results, and in
      RSS.
-   - `pubDate` — `YYYY-MM-DD`. Rendered in UTC.
+   - `pubDate` — the publish time in St. Louis / US Central, written as
+     `YYYY-MM-DD HH:MM` on a 24-hour clock (for example, `2026-12-09 19:39`).
+     The site renders it as a 12-hour time with AM/PM and the local zone
+     abbreviation (`CST` or `CDT`). A bare `YYYY-MM-DD` is midnight Central. If
+     you write an ISO timestamp, include an explicit offset so it is not read
+     as UTC.
    - `category` — exactly one of `General`, `Devlog`, `Craft`, `Releases`,
      `Table`.
    - `draft` — keep `true` while writing. Drafts render in the dev server and
@@ -339,7 +344,8 @@ nothing.
 ## Troubleshooting
 
 - **Build fails on frontmatter** — check `description` is not empty, `category`
-  is one of the four values, and `pubDate` is `YYYY-MM-DD`.
+  is one of the four values, and `pubDate` is `YYYY-MM-DD` or
+  `YYYY-MM-DD HH:MM` in US Central time.
 - **Post missing in production** — `draft` is still `true`.
 - **Image missing** — use a standard Markdown image with a path under
   `attachments/`, not a wiki embed.

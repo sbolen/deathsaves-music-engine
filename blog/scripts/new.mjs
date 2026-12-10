@@ -3,8 +3,10 @@
  *
  *   npm run new -- "Why the loop has no seam" --category Craft
  *   npm run new -- "Session report" --category Table --scene tavern --publish
+ *   npm run new -- "Backdated note" --date "2026-12-07 09:30"
  *
- * Drafts are the default; --publish flips draft to false.
+ * The publish time is US Central (`America/Chicago`), and drafts are the
+ * default; --publish flips draft to false.
  */
 import { existsSync, writeFileSync } from 'node:fs';
 
@@ -31,7 +33,7 @@ for (let i = 0; i < args.length; i += 1) {
 }
 
 if (!title) {
-  console.error('Usage: npm run new -- "Post title" [--category Craft] [--scene dungeon] [--date 2026-12-07] [--publish]');
+  console.error('Usage: npm run new -- "Post title" [--category Craft] [--scene dungeon] [--date "2026-12-07 09:30"] [--publish]');
   process.exit(1);
 }
 
@@ -49,9 +51,28 @@ const slug = title
   .replace(/^-|-$/g, '')
   .slice(0, 80);
 
-const date = options.date ?? new Date().toISOString().slice(0, 10);
-if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-  console.error(`Date must be YYYY-MM-DD, got ${date}`);
+/* The site renders US Central, so the default publish time should be the
+ * wall clock in St. Louis, not UTC or the machine's local timezone. */
+function nowInCentral() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const value = (type) => parts.find((part) => part.type === type)?.value;
+  const day = `${value('year')}-${value('month')}-${value('day')}`;
+  return `${day} ${value('hour')}:${value('minute')}`;
+}
+
+const date = String(options.date ?? nowInCentral()).replace('T', ' ').trim();
+if (!/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?$/.test(date)) {
+  console.error(
+    `Date must be YYYY-MM-DD or "YYYY-MM-DD HH:MM" in US Central time, got ${date}`,
+  );
   process.exit(1);
 }
 
@@ -65,7 +86,7 @@ const frontmatter = [
   '---',
   `title: ${JSON.stringify(title)}`,
   'description: "One sentence for the index, meta, and RSS. Replace before publishing."',
-  `pubDate: ${date}`,
+  `pubDate: ${JSON.stringify(date)}`,
   `category: ${category}`,
   ...(options.scene ? [`scene: ${options.scene}`] : []),
   `draft: ${options.publish ? 'false' : 'true'}`,

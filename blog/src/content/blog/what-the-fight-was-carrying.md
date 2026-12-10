@@ -1,7 +1,7 @@
 ---
 title: "What the fight was carrying"
 description: "The encounter builder now suggests loot by level and difficulty. Here is the table, how I calibrated it, and why it is not the DMG's treasure chapter."
-pubDate: 2026-12-09
+pubDate: "2026-12-09 15:26"
 category: Table
 draft: false
 scene: dungeon

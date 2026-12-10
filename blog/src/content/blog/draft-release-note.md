@@ -1,7 +1,7 @@
 ---
 title: "The blog is live"
 description: "Placeholder release note used to verify drafts and the Releases category. Replace before launch."
-pubDate: 2026-12-06
+pubDate: "2026-12-06 11:10"
 category: Releases
 draft: true
 ---

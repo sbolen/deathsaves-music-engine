@@ -1,7 +1,7 @@
 ---
 import Base from './Base.astro';
 import type { Post } from '../lib/posts';
-import { categorySlug, formatDate, readingMinutes } from '../lib/posts';
+import { categorySlug, formatTimestamp, readingMinutes } from '../lib/posts';
 
 interface Props {
   post: Post;
@@ -39,7 +39,9 @@ const sceneSrc = scene ? `/audio/${scene}/mix.mp3` : '';
     <p class="blog-post-meta">
       <span>Written by Stephen Bolen</span>
       <span aria-hidden="true">·</span>
-      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, true)}</time>
+      <time datetime={post.data.pubDate.toISOString()}>
+        {formatTimestamp(post.data.pubDate, true)}
+      </time>
       <span aria-hidden="true">·</span>
       <a class="blog-meta-cat" href={categoryHref}>{post.data.category}</a>
       <span aria-hidden="true">·</span>
@@ -49,7 +51,10 @@ const sceneSrc = scene ? `/audio/${scene}/mix.mp3` : '';
           <>
             <span aria-hidden="true">·</span>
             <span>
-              Updated <time datetime={post.data.updated.toISOString()}>{formatDate(post.data.updated, true)}</time>
+              Updated{' '}
+              <time datetime={post.data.updated.toISOString()}>
+                {formatTimestamp(post.data.updated, true)}
+              </time>
             </span>
           </>
         )

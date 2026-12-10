@@ -1,7 +1,7 @@
 ---
 title: "Crypt Air and the quiet dungeon"
 description: "Four new voices, a rebuilt Dungeon, and the lesson that a dungeon bed has to leave room for the DM."
-pubDate: 2026-12-09
+pubDate: "2026-12-09 14:40"
 category: Craft
 draft: false
 scene: crypt_air

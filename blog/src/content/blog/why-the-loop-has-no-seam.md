@@ -1,7 +1,7 @@
 ---
 title: "Why the loop has no seam"
 description: "The engine renders a phrase longer than the loop, then folds it across the seam. That is the whole trick."
-pubDate: 2026-12-03
+pubDate: "2026-12-03 11:10"
 category: Craft
 draft: false
 scene: dungeon

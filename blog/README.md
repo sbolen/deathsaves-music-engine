@@ -68,8 +68,8 @@ the Zod schema in `src/content.config.ts`:
 | --- | --- | --- |
 | `title` | yes | max 120 chars |
 | `description` | yes | index dek, meta description, RSS |
-| `pubDate` | yes | `YYYY-MM-DD`; parsed and rendered as UTC |
-| `updated` | no | ISO date |
+| `pubDate` | yes | `YYYY-MM-DD HH:MM` in US Central; rendered in `America/Chicago` with 12-hour time |
+| `updated` | no | same format as `pubDate` |
 | `category` | yes | `General` · `Devlog` · `Craft` · `Releases` · `Table` |
 | `draft` | no | hidden from production builds and RSS |
 | `scene` | no | key of the scene the post was written to; powers the end-of-post chip |

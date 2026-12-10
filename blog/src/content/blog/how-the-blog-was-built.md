@@ -1,7 +1,7 @@
 ---
 title: "How the blog was built"
 description: "A second toolchain beside the Python site, five passes from spike to deploy, and the quality and privacy rules it had to keep."
-pubDate: 2026-12-07
+pubDate: "2026-12-07 11:10"
 category: Devlog
 draft: false
 scene: dungeon

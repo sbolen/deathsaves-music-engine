@@ -1,6 +1,12 @@
 ---
 import type { Post } from '../lib/posts';
-import { categorySlug, formatDate, readingMinutes } from '../lib/posts';
+import {
+  categorySlug,
+  formatClock,
+  formatDate,
+  formatTimestamp,
+  readingMinutes,
+} from '../lib/posts';
 
 interface Props {
   posts: Post[];
@@ -18,7 +24,9 @@ const [lead, ...rest] = posts;
       </h2>
       <p class="blog-dek">{lead.data.description}</p>
       <p class="blog-meta">
-        <time datetime={lead.data.pubDate.toISOString()}>{formatDate(lead.data.pubDate)}</time>
+        <time datetime={lead.data.pubDate.toISOString()}>
+          {formatTimestamp(lead.data.pubDate)}
+        </time>
         <span aria-hidden="true">·</span>
         <a class="blog-meta-cat" href={`${BASE}/category/${categorySlug(lead.data.category)}/`}>
           {lead.data.category}
@@ -36,7 +44,9 @@ const [lead, ...rest] = posts;
       {rest.map((post) => (
         <li class="blog-row">
           <time datetime={post.data.pubDate.toISOString()}>
-            {formatDate(post.data.pubDate)}
+            <span>{formatDate(post.data.pubDate)}</span>
+            <span class="sr-only">, </span>
+            <span>{formatClock(post.data.pubDate)}</span>
           </time>
           <div>
             <a class="blog-row-title" href={`${BASE}/${post.id}/`}>{post.data.title}</a>

@@ -1,7 +1,7 @@
 ---
 title: "Teaching the blog to announce itself"
 description: "Every new post now goes out on Bluesky by itself, from a Cloudflare Worker watching the RSS feed. Two false starts and the 300-grapheme problem."
-pubDate: 2026-12-09
+pubDate: "2026-12-09 19:39"
 category: Devlog
 draft: false
 scene: limbo

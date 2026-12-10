@@ -1,7 +1,7 @@
 ---
 title: "{{title}}"
 description: "One sentence for the index, meta, and RSS."
-pubDate: {{date:YYYY-MM-DD}}
+pubDate: "{{date:YYYY-MM-DD}} {{time:HH:mm}}"
 category: Devlog
 draft: true
 # scene: dungeon

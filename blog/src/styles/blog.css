@@ -118,8 +118,12 @@
 }
 
 .blog-row time {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
   font-family: var(--mono);
   font-size: var(--type-small);
+  line-height: 1.35;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -434,6 +438,9 @@
 
   .blog-row time {
     grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.6rem;
   }
 
   .blog-postnav {
