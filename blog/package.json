@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "new": "node scripts/new.mjs"
+    "new": "node scripts/new.mjs",
+    "scene": "node scripts/scene.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.20",

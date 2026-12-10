@@ -49,18 +49,171 @@ Opening that folder keeps templates, attachments, and drafts together, and keeps
      `Table`.
    - `draft` — keep `true` while writing. Drafts render in the dev server and
      are excluded from production, category pages, and RSS.
-   - `scene` / `sceneTitle` — optional. A scene key such as `dungeon` adds the
-     end-of-post chip that plays that scene in the mini player.
+   - `scene` / `sceneTitle` — the audio bed, chosen like everything else on the
+     page: see [Pick a scene](#pick-a-scene). It adds the end-of-post chip that
+     plays that scene in the mini player.
 4. Write in standard Markdown. Headings, lists, tables, code blocks, blockquotes,
    and links all render.
 
+## Pick a scene
+
+Every post ends with a chip that plays "the scene this piece was written to",
+so the scene is part of the piece. Vary it. Dungeon shows up five times in the
+launch archive, which is exactly why it should stop being the default: two
+posts in a row sharing one bed reads as an oversight.
+
+```sh
+cd blog
+npm run scene
+```
+
+It prints a `scene:` key picked at random from the 77-scene manifest, skips the
+scene used by the most recent published post, and prints the description as a
+comment so you can tell whether it fits. Paste the key, delete the comments.
+
+Treat it as a suggestion, not an oracle. If a scene obviously fights the piece
+— a tavern bed under a post about a loop seam — roll again. A key only works if
+`site/audio/<key>/mix.mp3` exists, which is why the picker reads the manifest
+instead of inventing names. `sceneTitle` is optional; without it the chip
+title-cases the key.
+
 ## Voice
 
-DeathSaves.rip is written by Stephen Bolen, solo. Use first person singular:
-"I", "me", "my". Do not use the editorial "we" for the project or the maker.
-Keep a plural "we" only when it is literally a group in the story (for example,
-friends at a table), and make the group explicit when it could be mistaken for
-the project voice.
+DeathSaves.rip is written by Stephen Bolen, solo. First person singular:
+"I", "me", "my". Never the editorial "we" for the project. A plural "we" is
+fine when it is literally a group at a table — say which group.
+
+The rest of this section exists because machine-sounding text fails in a
+handful of predictable places. Each one has a fix. Apply them to posts,
+descriptions, and Bluesky copy alike.
+
+### Words that give it away
+
+Delete the phrase and write the sentence.
+
+| Don't | Do |
+|---|---|
+| It's worth noting that the loop is seamless. | The loop is seamless. |
+| In today's fast-paced VTT landscape… | DMs run four-hour sessions. |
+| This isn't just a tool. It's a philosophy. | Say what it is. |
+| …fast, reliable, and secure. | Pick the one that matters and prove it. |
+| delve, leverage, utilize, robust, seamless, unlock, elevate | look, use, use, works, no gap, start |
+| Let's dive in. Here's what you need to know. | Start with the first real sentence. |
+| At the end of the day / Ultimately | Delete. |
+| revolutionary, game-changing, best-in-class | The number, or nothing. |
+
+The rule of three is the most common tell: three adjectives, three clauses,
+three examples. Keep one, or keep the two that differ.
+
+### Hedges
+
+"Maybe," "arguably," "somewhat," "quite," "very," "really," "fairly," "perhaps,"
+"it seems." Each one costs the sentence its nerve. Delete it or commit to the
+claim.
+
+Hedge only where the fact is genuinely open, and say why: "I have not run this
+past another table" beats "it arguably works well."
+
+### Rhythm
+
+The reference posts run long-bodied with short punches. Across five essays, the
+median sentence is 19 words and a third run past 25. One in six lands under
+eight. Short is the accent, not the baseline.
+
+A decision gets a short sentence. A mechanism gets a long one. Paragraphs
+average 33 words, and a third come in under twenty. One idea per paragraph. If a
+sentence runs out of breath when read aloud, split it.
+
+### The moves
+
+These show up in all five reference posts. They are the handwriting.
+
+- **Parentheticals.** One every ninety words. "(why, I have no idea - it was
+  March!)" carries an aside the sentence did not earn. Cap around four per post.
+- **Fragments as answers.** "Nope!" "Again, layers." "It rules." They land when
+  the paragraph just asked something.
+- **Direct address.** "If you're reading this, that could be you!" Once per
+  post, near the end.
+- **Name the bias.** "I hate that I spend this much on a Bezos company." Say the
+  motive before the reader supplies one.
+- **Quote the thing.** Paste the error, the email, the lyric, the price. Do not
+  describe it from memory.
+- **End on a kicker.** "Switching feels good after all these years." No summary
+  paragraph. The reader just read it.
+
+### Specificity or silence
+
+Every claim carries a number, a name, a timestamp, an error string, or a file.
+"The build is fast" is not a fact. "A blog-only deploy takes about four minutes;
+a full audio render takes forty" is.
+
+When the detail is missing, say so. "I did not measure it" is honest copy. A
+plausible number is a lie with a decimal point. Never invent a benchmark, a
+quote, a user, or a date.
+
+### Verbs
+
+Active, subject first: "The Worker posts the record," not "the record is posted
+by the Worker." Cut "there is," "there are," and "it can be seen that."
+
+Passive stays where the actor is irrelevant — "the password is stored as a
+secret." That is the only reason to keep it.
+
+### Structure
+
+Open with the thing the reader came for. No throat-clearing, no "in this post I
+will explain," no definition of a term everyone at the table already knows.
+
+A section earns its heading. If it repeats the one above it, delete one.
+
+End on the last new fact. A closing paragraph that restates the post tells the
+reader you did not trust them with it.
+
+### Reference posts
+
+Match an existing piece before matching this list.
+
+Internal, by mood:
+
+- Craft, short and mechanical: `why-the-loop-has-no-seam.md`
+- Status with honest limits: `a-deathsaves-bot-for-discord.md`
+- Build story told in passes: `how-the-blog-was-built.md`
+
+External, the same writer off the clock. This is the voice, not a house style:
+
+- Grievance with receipts: https://stephenbolen.com/porting-away/
+- List with commentary: https://stephenbolen.com/2024-subscription-audit/
+- Procedure: https://stephenbolen.com/digital-housekeeping-gmail/
+- Gear note: https://stephenbolen.com/ripping-vinyl/
+- Enthusiasm: https://stephenbolen.com/madvillainy-at-20/
+
+### Two house choices
+
+**Punctuation.** The external posts use spaced hyphens, thirty-one of them to
+three em dashes. The DeathSaves archive uses em dashes. Either works. Do not mix
+both in one post.
+
+**Profanity.** Allowed where it is the accurate word and the sentence earns it.
+Not in product copy, the bio, or a Bluesky description.
+
+### The pass before publishing
+
+Ten minutes, in this order.
+
+1. Delete the opening sentence of any paragraph that only sets up the next one.
+2. Delete every hedge above.
+3. Replace every abstraction with the example that produced it.
+4. Read it aloud. Split anything long.
+5. Cut the last paragraph if it restates the piece.
+6. Grep for the tells.
+
+```sh
+cd blog
+grep -nEi "delve|leverage|utiliz|robust|seamless|unlock|elevate|worth noting|in today'?s|at the end of the day|ultimately|dive in|game-chang|revolutionary|best-in-class" src/content/blog/<post>.md
+grep -nEo "\b(maybe|arguably|somewhat|quite|very|really|fairly|perhaps)\b" src/content/blog/<post>.md
+```
+
+Keep a hit you can defend. "Robust" inside a quoted error message stays.
 
 ## Preview
 
