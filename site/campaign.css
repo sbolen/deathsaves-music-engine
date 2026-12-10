@@ -317,6 +317,16 @@
 }
 .camp-strip::-webkit-scrollbar { height: 8px; }
 .camp-strip::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+.camp-strip-hint {
+  display: none;
+  margin: 6px 0 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.04em;
+}
+@media (max-width: 980px) {
+  .camp-strip-hint:not([hidden]) { display: block; }
+}
 
 .camp-session {
   position: relative;

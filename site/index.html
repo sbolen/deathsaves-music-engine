@@ -46,7 +46,7 @@
       </p>
       <div class="hero-actions">
         <a class="button primary" href="sound.html?scene=dungeon">
-          <span class="icon" aria-hidden="true">▶</span> Hear the suggested scene
+          <span class="icon" aria-hidden="true">▶</span> Play the dungeon scene
         </a>
         <a class="button ghost" href="encounter.html">Build an encounter →</a>
       </div>
@@ -60,6 +60,10 @@
       </ul>
 
       <figure class="workbench wb-live" id="workbench">
+        <div class="wb-head">
+          <p class="wb-live-tag"><span class="wb-live-dot" aria-hidden="true"></span>Live demo</p>
+          <p class="wb-head-note">Search, build, and play — every panel is the real tool.</p>
+        </div>
         <div class="wb-panels">
           <div class="wb-panel">
             <h2 class="wb-title">Search the SRD</h2>
@@ -104,6 +108,11 @@
               <strong id="demo-label" class="is-moderate">Moderate</strong>
               <span id="demo-xp">2,400 XP total</span>
             </p>
+            <p class="wb-scale">
+              <span><i class="is-low" aria-hidden="true"></i>Low 2,000</span>
+              <span><i class="is-moderate" aria-hidden="true"></i>Moderate 3,000</span>
+              <span><i class="is-high" aria-hidden="true"></i>High 4,400</span>
+            </p>
             <a class="wb-run" id="demo-run" href="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=srd-2024_ghoul~12">Run this encounter <span aria-hidden="true">→</span></a>
           </div>
 
@@ -136,55 +145,47 @@
           <span class="wb-init"><b>14</b> Thorne</span>
           <span class="wb-init"><b>11</b> Ghoul B</span>
           <span class="wb-round-note">initiative · HP · conditions · stingers</span>
+          <a class="wb-round-link" href="runner.html">Open the runner <span aria-hidden="true">→</span></a>
         </div>
       </figure>
-      <p class="wb-caption">Live demo — real SRD math and real scenes. Every panel is the real tool.<span class="wb-swipe"> Swipe across for the builder and the scene.</span></p>
+      <p class="wb-caption">Real SRD math and real scenes. Every panel is the real tool.<span class="wb-swipe"> Swipe across for the builder and the scene.</span></p>
     </section>
 
     <section class="lp-section" id="handoff">
       <div class="lp-head">
         <h2>From lookup to initiative in one tab.</h2>
         <p class="lp-lede">
-          The compendium, the builder, and the runner speak the same language.
-          Search a monster, add it to the fight, then run the round without
-          retyping a statblock.
+          One thread runs through all three tools: the monster you look up is
+          the monster you price, and the fight you price is the fight you run.
+          Nothing is retyped.
         </p>
       </div>
 
-      <div class="lp-cards">
-        <article class="lp-card">
-          <h3>Compendium</h3>
-          <p>Search the 5e SRD. Every entry carries its source and a scene suggestion.</p>
-          <dl class="lp-facts">
-            <div><dt>Monsters</dt><dd>656</dd></div>
-            <div><dt>Spells</dt><dd>658</dd></div>
-            <div><dt>Magic items</dt><dd>1,259</dd></div>
-          </dl>
+      <ol class="flow">
+        <li class="flow-step">
+          <p class="flow-kicker">01 — Look it up</p>
+          <h3>Search the SRD</h3>
+          <p>Search the 5e SRD by name or challenge rating.</p>
+          <p class="flow-carry"><span>Carries over</span>the monster, its XP, and its HP</p>
           <a class="lp-card-link" href="toolkit.html">Open the compendium →</a>
-        </article>
+        </li>
 
-        <article class="lp-card">
-          <h3>Encounter Builder</h3>
-          <p>Set the party, add monsters, and check the XP budget against the 2024 or 2014 rules.</p>
-          <dl class="lp-facts">
-            <div><dt>Difficulty</dt><dd>2024 + 2014</dd></div>
-            <div><dt>Output</dt><dd>printable statblocks</dd></div>
-            <div><dt>Handoff</dt><dd>one click to the runner</dd></div>
-          </dl>
+        <li class="flow-step">
+          <p class="flow-kicker">02 — Build the fight</p>
+          <h3>Price the roster</h3>
+          <p>Set the party and add monsters. The budget prices the whole fight as you go.</p>
+          <p class="flow-carry"><span>Carries over</span>the roster and its difficulty</p>
           <a class="lp-card-link" href="encounter.html">Build an encounter →</a>
-        </article>
+        </li>
 
-        <article class="lp-card">
-          <h3>Table Runner</h3>
-          <p>Initiative, HP, conditions, rounds, and stinger hotkeys. It remembers where you left off.</p>
-          <dl class="lp-facts">
-            <div><dt>Round</dt><dd>tracked</dd></div>
-            <div><dt>Conditions</dt><dd>timed</dd></div>
-            <div><dt>Stingers</dt><dd>on a hotkey</dd></div>
-          </dl>
+        <li class="flow-step">
+          <p class="flow-kicker">03 — Run the night</p>
+          <h3>Open the round</h3>
+          <p>Initiative, HP, conditions, and stingers, already seeded with that roster.</p>
+          <p class="flow-carry"><span>Carries over</span>the same fight at the table</p>
           <a class="lp-card-link" href="runner.html">Open the runner →</a>
-        </article>
-      </div>
+        </li>
+      </ol>
     </section>
 
     <section class="lp-section" id="campaign">
@@ -236,6 +237,7 @@
             <span class="ledger-state">planned</span>
           </li>
         </ol>
+        <p class="strip-hint">Swipe for the rest of the sessions.</p>
 
         <div class="resume" id="table-state">
           <div class="resume-copy">
@@ -314,12 +316,11 @@
       </div>
 
       <div class="receipts">
-        <div class="receipt"><strong>77</strong><span>scenes in seven families</span></div>
-        <div class="receipt"><strong>3,419</strong><span>SRD entries, 5.1 + 5.2</span></div>
-        <div class="receipt"><strong>0</strong><span>samples or ML models</span></div>
-        <div class="receipt"><strong>MIT / CC0</strong><span>code and rendered audio</span></div>
+        <div class="receipt"><strong>MIT</strong><span>site and engine code</span></div>
+        <div class="receipt"><strong>CC0</strong><span>rendered mixes and stems</span></div>
+        <div class="receipt"><strong>CC-BY-4.0</strong><span>SRD text, credited in the compendium</span></div>
+        <div class="receipt"><strong>No claims</strong><span>every sound is synthesized</span></div>
       </div>
-      <p class="receipt-note">Counts from the build on 2026-12-06. SRD content is CC-BY-4.0, credited in the compendium.</p>
 
       <div class="faq">
         <details>

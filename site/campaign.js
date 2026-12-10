@@ -48,6 +48,7 @@
     statNext: $("#stat-next"),
     statSync: $("#stat-sync"),
     strip: $("#camp-strip"),
+    stripHint: $("#camp-strip-hint"),
     arcCount: $("#arc-count"),
     arcEmpty: $("#arc-empty"),
     editorEmpty: $("#editor-empty"),
@@ -472,6 +473,13 @@
       item.append(button);
       els.strip.append(item);
     });
+    updateStripHint();
+  }
+
+  /* Only advertise a swipe when the arc is actually wider than its column. */
+  function updateStripHint() {
+    if (!els.stripHint || !els.strip) return;
+    els.stripHint.hidden = els.strip.scrollWidth <= els.strip.clientWidth + 1;
   }
 
   function currentSession() {
@@ -1161,6 +1169,8 @@
       window.SiteNav && window.SiteNav.hold
         ? window.SiteNav.hold(target, type, handler)
         : target.addEventListener(type, handler);
+
+    hold(window, "resize", updateStripHint);
 
     els.createForm.addEventListener("submit", (event) => {
       event.preventDefault();
