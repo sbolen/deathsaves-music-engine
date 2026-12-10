@@ -27,12 +27,13 @@ trigger a Content ID claim.
 | `site/mini-player.js` | Persistent corner player with a live 32-band EQ, shared by every page except the sound hub. |
 | `site/page-nav.js` | Same-document navigation between the site's pages, so the player's audio never stops on the way. |
 | `scripts/sync_open5e.py` | Build step: snapshots SRD 5.2 and 5.1 from Open5e into `site/data/open5e/`. |
-| `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and next slices. |
+| `TOOLKIT-ROADMAP.md` | Toolkit product plan, architecture, licensing, and shipped slices. |
+| `BACKLOG.md` | Canonical backlog across the site, toolkit, blog, audio, Discord bot, video, and QA. |
 | `discord-bot/DESIGN.md` | Design sketch for a slash-command Discord bot: commands, mixer, milestones. |
 | `discord-bot/HOSTING.md` | Capacity model and host options for 1, 10, 100, and 1,000 users. |
 | `DEPLOY.md` | Cloudflare Pages deployment guide (GitHub Actions + Wrangler, custom domain, rollback). |
 | `SESSION_LOG.md` | Durable build/session log for compaction recovery: current state, decisions, commits, deployment IDs, open issues. |
-| `MATERIAL-PLANE-ROADMAP.md` | Backlog of Material Plane scene ideas with keys, table uses, and sonic palettes. |
+| `MATERIAL-PLANE-ROADMAP.md` | Material Plane scene catalogue, build checklist, and deferred-scene context. |
 | `8-HOUR-VIDEO.md` | Durable pipeline reference for the 8-hour 4K Astral Sea video: renders, watermark, mux, verification, YouTube notes. |
 | `tests/` | Regression tests for the five constraints, reproducibility, and bounded memory. |
 

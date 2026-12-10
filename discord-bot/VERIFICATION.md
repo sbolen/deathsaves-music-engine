@@ -2,7 +2,8 @@
 
 Verification is what turns the trial bot into a public listing. Discord
 generally expects it once a bot reaches 100 servers; the trial can run below
-that. Do not submit until the items below are true.
+that. Do not submit until the items below are true. This is the detailed
+checklist for the M5 and pre-launch items in `BACKLOG.md`.
 
 ## Required public links
 

@@ -1,6 +1,7 @@
 # Blog at `/blog/` with Astro — feasibility and integration plan
 
-**Status:** plan only; no blog code written.
+**Status:** shipped. This file records the feasibility work and phase results.
+**Backlog:** actionable follow-ups are tracked in `BACKLOG.md`.
 **Scope:** a self-contained Astro blog at `https://deathsaves.rip/blog/`, built alongside the existing static site and deployed in the same Cloudflare Pages artifact.
 **Mode:** Read (the visitor is there to understand something). The visual system is an extension of the incumbent site, not a redesign.
 
@@ -325,7 +326,8 @@ Locked on 2026-12-07:
 3. **Categories:** five fixed sections — General, Devlog, Craft, Releases, Table — read from post frontmatter. General is pinned as the catch-all and stays visible in the section row; the others appear when a published post uses them. No free-form tag taxonomy at launch.
 4. **Prose licence:** CC BY 4.0, stated in the shared footer next to the existing MIT/CC0 line.
 
-Still open, with defaults if nothing changes:
+Still open, with defaults if nothing changes (actionable follow-ups are in
+`BACKLOG.md`):
 
 5. **Byline:** single Stephen Bolen author line (default).
 6. **Imagery:** text-only launch; add `sharp` when the first screenshot post exists (default).

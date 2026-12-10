@@ -2,7 +2,7 @@
 
 Status: **v4 saved encounters and homebrew shipped** (local; compendium,
 builder, and runner deployed). This file records the product shape, the
-decisions behind it, and the next slices.
+decisions behind it, and the shipped slices. Current backlog: `BACKLOG.md`.
 
 The toolkit turns DeathSaves.rip from an ambience player into a table-side D&D
 console. The differentiator is not another SRD wiki; it is the link between
@@ -178,44 +178,21 @@ credit. The toolkit and encounter builder both do; keep it that way.
       in the table runner with HP, initiative, and condition immunities
 - [x] Homebrew uses the same owner and conflict rules; caps count per kind
 
-## Later — v4 integrations
+## Shipped — Discord bot
 
-- [ ] Optional cached proxy to Open5e for content newer than the snapshot
-- [ ] Import/export for Foundry and other VTTs
-- [ ] Character sheet links (public sheets only; no D&D Beyond internal APIs)
-- [ ] Optional service worker for offline table use
+The trial bot is live through M4: design and hosting, `/scene` and `/stop`,
+SQLite state, two-deck crossfades, `/stinger`, `/volume`, `/now`, rate limits,
+Docker, health/metrics, hashed logs, deploy/rollback, the soak harness, and the
+migration runbook. Hosting is a VPS or Fly machine because Discord voice needs
+a long-lived process; `discord-bot/HOSTING.md` sizes it.
 
-## Later — Discord bot
+M5 — testers, App Verification, and public listing — is tracked in
+`BACKLOG.md`.
 
-The first surface that is not the website. DMs already run games in Discord; a
-slash-command bot that joins a voice channel and plays scenes and stingers puts
-the license-clean, loop-safe audio in the room without a second screen. The
-trial build is in `discord-bot/`; M5 testers are next.
+## Backlog
 
-- [x] Design and hosting sketch — `discord-bot/DESIGN.md`,
-      `discord-bot/HOSTING.md`; trial host: RackNerd 6 GB, Chicago, 2–5 testers
-- [x] M1 — `/scene`, `/stop`, join/leave, one looping scene
-- [x] M1.5 — SQLite state, resume on boot, `/now`
-- [x] M2 — manifest autocomplete, two-deck crossfade matching the site
-- [x] M3 — `/stinger`, `/volume`, `/now`, rate limits
-- [x] M4 — Docker, preflight, health/metrics, hashed logs, pinned image,
-      deploy/rollback scripts, soak harness, migration runbook — see
-      `discord-bot/RUNBOOK.md`
-- [ ] M5 — 10 friendly DMs, then Discord App Verification and public listing.
-      Privacy and terms are live at `/bot/privacy` and `/bot/terms`; the
-      tester and verification checklists are in `discord-bot/TESTERS.md` and
-      `discord-bot/VERIFICATION.md`. The support server, testers, and
-      verification remain owner-side.
-
-Hosting is a VPS or Fly machine, not Cloudflare Pages: the Gateway websocket
-and Discord voice need a long-lived process. `discord-bot/HOSTING.md` sizes it
-for 1, 10, 100, and 1,000 users.
-
-## Backlog — homepage
-
-- [ ] Use Impeccable to add a Discord bot section to the landing page: what it
-      does, the support-server invite, and a join action. Run the design pass
-      after the first tester feedback so the copy reflects the real bot.
+The canonical backlog for v4 integrations, the Discord bot, the homepage, and
+the rest of the project is `BACKLOG.md`.
 
 ## Non-goals
 

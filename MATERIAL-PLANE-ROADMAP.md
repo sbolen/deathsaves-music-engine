@@ -2,7 +2,7 @@
 
 Status: every queued Material Plane scene is built — the first batch,
 Settlements, the wilderness batch, and the remaining wilds and civic spaces.
-The only open items are the deferred ideas below.
+The only open items are tracked in `BACKLOG.md`.
 
 Scene keys are snake_case and must stay unique in `deathsaves/scenes.py`.
 Wilds, roads, and the core Material locations use `category="material"`.
@@ -77,19 +77,9 @@ pulse voice built from the existing event and timbre vocabulary.
 
 ## Backlog
 
-Nothing queued. The remaining ideas are deliberately deferred below; the
-Material Plane roadmap is otherwise complete.
-
-## Deferred / avoid for now
-
-- **Generic graveyard or crypt** — too close to `dungeon` and `shadowfell`
-  unless it has a specific hook.
-- **Another fire/camp variant** — already well covered by `camp`, Elemental
-  Fire, and Gehenna.
-- **Ravenloft / Domains of Dread** — better as a separate Dread category than
-  Material Plane.
-- **Active siege or battle** — now covered by the Encounter scenes
-  (`siege`, `skirmish`); keep Material ambient.
+The Material Plane roadmap is complete, and the remaining scene ideas are
+deliberately deferred. The canonical backlog — including the graveyard/crypt,
+fire/camp variant, Ravenloft, and siege notes — is `BACKLOG.md`.
 
 ## Build checklist for each future scene
 

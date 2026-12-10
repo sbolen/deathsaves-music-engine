@@ -376,6 +376,9 @@ Paste something like this into a new session:
 
 ## 11. Known open items
 
+> The canonical project backlog is `BACKLOG.md`; the video items below are
+> mirrored there.
+
 - YouTube upload may still require the primary owner's phone verification; see
   §7.
 - The render folder contains both ramped and no-ramp masters (~98 GB total).

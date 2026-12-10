@@ -6,7 +6,8 @@ Slash-command ambience for a tabletop voice channel. Plays the 77 scenes and
 Status: **M4 trial build** — scene playback, crossfade, stingers, per-guild
 volume, startup preflight, readiness health, metrics, rate limits, reconnect
 supervision, a pinned container image, and a soak harness. Filter sweeps,
-stems, campaign sync, and public listing (M5) are not implemented.
+stems, campaign sync, and public listing (M5) are not implemented; the current
+backlog is in `../BACKLOG.md`.
 
 See `RUNBOOK.md` for the host deploy, six-hour soak, migration drill, backups,
 and rollback. `DESIGN.md` holds the product shape and `HOSTING.md` the capacity

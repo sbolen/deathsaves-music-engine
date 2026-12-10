@@ -2,7 +2,7 @@
 
 The goal of M5 is ten friendly DMs running the bot in their own servers, then
 Discord App Verification and a public listing. This guide is for the first
-cohort of two to five.
+cohort of two to five. The canonical backlog entry is in `BACKLOG.md`.
 
 ## Recruitment blurb
 
