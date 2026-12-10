@@ -328,8 +328,6 @@ gh secret list --repo sbolen/deathsaves-music-engine   # names only
 - Crossfade policy handles distant keys with a filter sweep, but an optional
   automatic transition stinger (e.g. `roll_for_initiative` on combat entry)
   is not implemented. A UI toggle would be the next step.
-- No scene prefetch on hover/focus yet; the incoming deck loads after the
-  selection. Files are ~1.4 MB, so it is usually quick.
 - Loudness: peak ceiling can make a very peaky long render a few dB quieter
   than a short preview; a linked limiter is the next step if exact parity is
   required.
@@ -1522,3 +1520,35 @@ Change open; runner under and pending; campaign and runner at 390; the arc and
 light mode. The keyboard path was exercised for the disclosure (Enter/Space),
 Change, Remove, and Add; there are no console errors and no horizontal overflow
 at 1440, 768, 390, or 320.
+
+## 2026-12-09 — Scene prefetch on hover and focus
+
+**Why this slice.** Scene mixes are ~1.4 MB and the incoming crossfade deck only
+started loading after a selection, so the first moment of a scene could wait on
+the network. Hovering or keyboard-focusing a card is intent; warm the file then
+and the deck's own request usually comes out of cache.
+
+**The helper.** `site/scene-prefetch.js` is a small global
+(`window.ScenePrefetch`) with `warm(url)` and `bind(node, url)`. Hover waits
+150 ms so a pointer crossing the grid does not start downloads; keyboard focus
+(`:focus-visible`) warms immediately. Fetches use `cache: "force-cache"`, read
+the body so the whole file is stored, dedupe by URL, allow two in flight, and
+skip Data Saver or 2G connections. A failed fetch is forgotten so later intent
+can retry.
+
+**Wiring.** Every sound-hub scene card binds `${AUDIO}${scene.mix}`; the landing
+page's four demo chips bind `audio/<key>/mix.mp3` through the same helper.
+`scene-prefetch.js` loads before `app.js` and `hero-demo.js`; version queries
+were bumped (`app.js`, `hero-demo.js` to `2026-12-13b`), and `_headers` now
+revalidates `/scene-prefetch.js`.
+
+**Verified.** `make html` rebuilt `dist/`. A throwaway Playwright check against
+the built site in WebKit and Firefox: hovering a card warms the expected
+`mix.mp3`; a pointer pass-through starts nothing; hovering the same card twice
+still makes one fetch; a click still plays and marks the card active; the
+landing chip warms its mix; no page errors. Firefox also passed the keyboard
+path (Tab focuses a card and warms it). WebKit skips non-form controls on Tab
+under the default macOS keyboard setting, so that engine could not exercise the
+focus path.
+
+**Not yet done.** No commit, push, or deploy; awaiting owner approval.

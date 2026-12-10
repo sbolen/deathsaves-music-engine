@@ -226,6 +226,13 @@
       renderPlay();
     });
     $("demo-play").addEventListener("click", toggleDemo);
+    // Warm the four demo mixes on hover/focus; the same helper the sound hub
+    // uses for its scene grid.
+    if (window.ScenePrefetch) {
+      $("demo-scenes").querySelectorAll("button[data-scene]").forEach((button) => {
+        window.ScenePrefetch.bind(button, `audio/${button.dataset.scene}/mix.mp3`);
+      });
+    }
     // The site player yields to the demo too.
     const onPlayerChange = (event) => {
       if (event.detail && event.detail.playing) stopDemo();

@@ -36,6 +36,9 @@
 /app.js
   Cache-Control: no-cache
 
+/scene-prefetch.js
+  Cache-Control: no-cache
+
 /theme.js
   Cache-Control: no-cache
 

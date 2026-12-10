@@ -86,7 +86,9 @@ re-running the build is enough to update the track list.
   optional `transition` hints) chooses a short fade plus lowpass sweep for
   distant/high-intensity changes, or a longer fade for calming/far-key shifts.
   Every mix is already loop-safe in the WAV master; the MP3 preview inherits
-  the same fold.
+  the same fold. `scene-prefetch.js` warms a mix (`fetch`, 150 ms hover dwell)
+  when a card is hovered or keyboard-focused, so the incoming deck usually
+  starts from cache; the landing page's four scene chips use the same helper.
 - **Stems** — the four dungeon stems are fetched, decoded with
   `AudioContext.decodeAudioData`, and started from one `currentTime` with a
   `loop = true` buffer source per stem. Faders and mutes drive per-stem

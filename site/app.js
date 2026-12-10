@@ -813,6 +813,7 @@ function sceneCard(scene) {
   card.title = `${titleCase(scene.name)} — ${tilt.toFixed(1)} kHz tilt, ${Math.round(scene.length_seconds)}s loop`;
 
   card.addEventListener("click", () => playScene(scene));
+  if (window.ScenePrefetch) window.ScenePrefetch.bind(card, `${AUDIO}${scene.mix}`);
   return card;
 }
 
