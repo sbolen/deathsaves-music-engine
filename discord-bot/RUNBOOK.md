@@ -29,9 +29,15 @@ and provider choices live in `HOSTING.md`.
   target is the 6 GB RackNerd in Chicago).
 - A Discord application and bot token, with the bot invited to the test
   servers. It needs **View Channel**, **Connect**, and **Speak** in the voice
-  channel. No privileged intents.
-- Outbound HTTPS to `deathsaves.rip` (audio) and Discord, plus Discord voice
-  UDP egress. Do not block UDP.
+  channel. The bot requests `Guilds`, `GuildVoiceStates`, `GuildMessages`, and
+  the limited `MessageContent` intent. Avrae's bridge output is bot-authored
+  and Discord strips bot content without it. Enable the limited intent on the
+  app (under 100 servers); at 100+ it needs Discord approval.
+- If the app flag is not enabled, the gateway closes with `4014`. Check
+  `GET /applications/@me` (`GATEWAY_MESSAGE_CONTENT_LIMITED`, bit 19).
+- Outbound HTTPS to `deathsaves.rip` (audio), Discord, and
+  `api.avrae.io` (signature verification), plus Discord voice UDP egress.
+  Do not block UDP.
 - `DISCORD_TOKEN` and `DISCORD_APP_ID` in `.env`. Never commit `.env`.
 - Access to the GHCR image. If the package is private, log in once with a token
   that has `read:packages`; a public package needs no login:
@@ -83,8 +89,16 @@ Smoke the voice path in a test server:
 /stinger nat20
 /now
 /volume 70
+/avrae test
+/avrae setup
 /stop
 ```
+
+For the Avrae bridge, run `/avrae setup`, install the server alias in Avrae as
+a Dragonspeaker, then try `!ds stinger nat20` and `!ds scene combat` from
+Avrae. Watch the logs for `avrae bridge command`; a rejection logs
+`avrae bridge rejected` with the reason. `!ds sync` needs the combat alias in
+`AVRAE.md`.
 
 Invite the bot with the `applications.commands` and `bot` scopes. Global
 commands can take a while to appear; set `GUILD_ID` or `GUILD_IDS` during the
@@ -96,7 +110,7 @@ trial for instant registration.
 |---|---|
 | `/health` | Readiness. 200 only when the gateway is connected and preflight passed; 503 with `{ok:false}` otherwise. |
 | `/ready` | Alias for `/health`. |
-| `/metrics` | Prometheus text: readiness, gateway, guilds, sessions, uptime, RSS, heap, catalog counts, cache entries, and command/stinger/decode/reconnect counters. |
+| `/metrics` | Prometheus text: readiness, gateway, guilds, sessions, uptime, RSS, heap, catalog counts, cache entries, and command/stinger/decode/reconnect/Avrae bridge counters. |
 
 The compose file binds `127.0.0.1:8080`, so the endpoints are not public. Point
 the host's uptime monitor at `http://127.0.0.1:8080/health` or put an
@@ -264,6 +278,10 @@ docker compose stop bot
 | Crash loop | `docker compose logs --tail=200 bot`; the process exits on a fatal preflight or login error by design. |
 | Scene changes feel ignored | The 3 s per-guild rate limit; `/now` confirms the current scene. |
 | Stinger is quiet | `/volume` is the bed level; stingers mix separately at full level. |
+| `!ds` does nothing | Check `/avrae status`; the bridge may be off, the channel restricted, the member missing a DJ role, or the alias not installed. Set `LOG_LEVEL=debug` and look for `avrae bridge candidate unparsed`; `contentLength: 0` means the app lacks the limited Message Content intent. |
+| Gateway closes with `4014` | The app flag for `MessageContent` is off; enable the limited intent or remove the intent from the code. |
+| `!ds` gets ❌ | Read `avrae bridge rejected` in the logs; common reasons are `bad-signature`, `no-voice`, `unknown-scene`, and `rate-limited`. |
+| Signature verification fails | The host needs HTTPS to `api.avrae.io`; check DNS and the clock. |
 
 ## Before a public listing
 

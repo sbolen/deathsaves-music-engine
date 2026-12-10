@@ -16,12 +16,30 @@ function nonNegative(name: string, fallback: number): number {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
-const guildIds = [...new Set(
-  (process.env.GUILD_IDS ?? process.env.GUILD_ID ?? '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean),
-)];
+function csv(name: string, fallback: string[] = []): string[] {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  return [...new Set(raw.split(',').map((value) => value.trim()).filter(Boolean))];
+}
+
+export function resolveGuildIds(
+  guildIds: string | undefined,
+  guildId: string | undefined,
+): string[] {
+  // `||`, not `??`: an empty GUILD_IDS= in .env must not mask GUILD_ID.
+  return [...new Set(
+    (guildIds || guildId || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+  )];
+}
+
+const guildIds = resolveGuildIds(process.env.GUILD_IDS, process.env.GUILD_ID);
+
+// Avrae's public application ID. A server can override this if the bridge
+// target ever changes, but the default works with the public Avrae bot.
+const AVRAE_BOT_ID = '261302296103747584';
 
 export const config = {
   token: required('DISCORD_TOKEN'),
@@ -43,4 +61,10 @@ export const config = {
   idleLeaveMs: nonNegative('IDLE_LEAVE_MS', 5 * 60 * 1000),
   sceneRateMs: nonNegative('SCENE_RATE_MS', 3_000),
   stingerRateMs: nonNegative('STINGER_RATE_MS', 1_000),
+  avraeBotIds: csv('AVRAE_BOT_IDS', [AVRAE_BOT_ID]),
+  avraeVerifyUrl:
+    process.env.AVRAE_VERIFY_URL?.trim() || 'https://api.avrae.io/bot/signature/verify',
+  avraeSignatureMaxAgeMs: nonNegative('AVRAE_SIGNATURE_MAX_AGE_MS', 60_000),
+  avraeDjRoles: csv('AVRAE_DJ_ROLES', ['DJ', 'Deathsaves DJ']),
+  avraeBridgeChannelId: process.env.AVRAE_BRIDGE_CHANNEL_ID?.trim() || undefined,
 };

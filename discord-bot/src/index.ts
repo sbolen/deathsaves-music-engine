@@ -1,4 +1,5 @@
 import {
+  ChannelType,
   Client,
   EmbedBuilder,
   Events,
@@ -8,8 +9,12 @@ import {
   Routes,
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
+  type Guild,
+  type GuildMember,
 } from 'discord.js';
 import { sceneCacheSize, stingerCacheSize } from './audio.js';
+import { hasBridgePermission } from './avrae.js';
+import { handleBridgeMessage } from './bridge.js';
 import {
   allScenes,
   allStingers,
@@ -47,7 +52,10 @@ import {
   allSessions,
   clearSession,
   closeState,
+  getAvraeSettings,
   getGuildVolume,
+  setAvraeBridgeChannel,
+  setAvraeEnabled,
   setGuildVolume,
 } from './state.js';
 
@@ -130,6 +138,46 @@ const commands = [
     ),
   new SlashCommandBuilder().setName('now').setDescription('Show what is currently playing'),
   new SlashCommandBuilder()
+    .setName('avrae')
+    .setDescription('Connect Avrae checks and combat to DeathSaves sound')
+    .addSubcommand((subcommand) =>
+      subcommand
+        .setName('setup')
+        .setDescription('Show the Avrae alias and how the bridge works'),
+    )
+    .addSubcommand((subcommand) =>
+      subcommand.setName('status').setDescription('Show the Avrae bridge status'),
+    )
+    .addSubcommand((subcommand) =>
+      subcommand
+        .setName('mode')
+        .setDescription('Turn the Avrae bridge on or off')
+        .addStringOption((option) =>
+          option
+            .setName('state')
+            .setDescription('Bridge state')
+            .setRequired(true)
+            .addChoices(
+              { name: 'On', value: 'on' },
+              { name: 'Off', value: 'off' },
+            ),
+        ),
+    )
+    .addSubcommand((subcommand) =>
+      subcommand
+        .setName('channel')
+        .setDescription('Restrict the bridge to one text channel; omit the channel to allow any')
+        .addChannelOption((option) =>
+          option
+            .setName('channel')
+            .setDescription('Bridge channel')
+            .addChannelTypes(ChannelType.GuildText),
+        ),
+    )
+    .addSubcommand((subcommand) =>
+      subcommand.setName('test').setDescription('Fire a test stinger through the bridge'),
+    ),
+  new SlashCommandBuilder()
     .setName('help')
     .setDescription('Show the DeathSaves commands and links'),
 ].map((command) => command.toJSON());
@@ -187,6 +235,120 @@ async function resumeSessions(client: Client<true>): Promise<void> {
   }
 }
 
+async function handleAvraeCommand(
+  interaction: ChatInputCommandInteraction,
+  guild: Guild,
+  guildId: string,
+): Promise<void> {
+  const subcommand = interaction.options.getSubcommand();
+  const botId = interaction.client.user?.id ?? config.appId;
+  const member = interaction.member as GuildMember | null;
+
+  if (
+    (subcommand === 'mode' || subcommand === 'channel') &&
+    (!member || !hasBridgePermission(member))
+  ) {
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: 'You need Manage Server or a DJ role to change the Avrae bridge settings.',
+    });
+    return;
+  }
+
+  if (subcommand === 'setup') {
+    const settings = getAvraeSettings(guildId);
+    const channel = settings.bridgeChannelId
+      ? `<#${settings.bridgeChannelId}>`
+      : 'any text channel';
+    const alias = `!servalias ds echo <@${botId}> ds1 {{signature()}} %*%`;
+
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: [
+        '**Avrae bridge**',
+        'Run this once in Avrae as a server admin with the Dragonspeaker or Server Aliaser role:',
+        '',
+        '```',
+        alias,
+        '```',
+        '',
+        'Then use Avrae as usual:',
+        '`!ds scene combat`',
+        '`!ds stinger nat20`',
+        '`!ds stop`',
+        '`!ds sync` needs the full alias: https://github.com/sbolen/deathsaves-music-engine/blob/main/discord-bot/AVRAE.md',
+        '',
+        `Bridge: **${settings.enabled ? 'on' : 'off'}** · Channel: ${channel}`,
+        'Only members with Manage Server or a DJ role can fire commands. Avrae’s signature is verified before anything plays.',
+      ].join('\n'),
+    });
+    return;
+  }
+
+  if (subcommand === 'status') {
+    const settings = getAvraeSettings(guildId);
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: [
+        `Bridge: **${settings.enabled ? 'on' : 'off'}**`,
+        `Channel: ${settings.bridgeChannelId ? `<#${settings.bridgeChannelId}>` : 'any text channel'}`,
+        `Avrae bot IDs: ${config.avraeBotIds.map((id) => `\`${id}\``).join(', ') || 'none'}`,
+        `DJ roles: ${config.avraeDjRoles.map((role) => `\`${role}\``).join(', ') || 'none'}`,
+        'Signature verification: `api.avrae.io/bot/signature/verify`',
+      ].join('\n'),
+    });
+    return;
+  }
+
+  if (subcommand === 'mode') {
+    const state = interaction.options.getString('state', true);
+    setAvraeEnabled(guildId, state === 'on');
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: `Avrae bridge **${state === 'on' ? 'on' : 'off'}**.`,
+    });
+    return;
+  }
+
+  if (subcommand === 'channel') {
+    const channel = interaction.options.getChannel('channel');
+    setAvraeBridgeChannel(guildId, channel?.id ?? null);
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content: channel
+        ? `Avrae bridge commands will only be accepted in <#${channel.id}>.`
+        : 'Avrae bridge commands will be accepted in any text channel.',
+    });
+    return;
+  }
+
+  if (subcommand === 'test') {
+    const channel = member?.voice.channel;
+    if (!channel) {
+      await interaction.reply({
+        flags: MessageFlags.Ephemeral,
+        content: 'Join a voice channel first, then run `/avrae test`.',
+      });
+      return;
+    }
+
+    const stinger = resolveStinger('nat20');
+    if (!stinger) {
+      await interaction.reply({
+        flags: MessageFlags.Ephemeral,
+        content: 'The test stinger is missing from the catalog.',
+      });
+      return;
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const { duration } = await playStinger(guild, channel, stinger);
+    await interaction.editReply({
+      content: `Bridge test fired **${stingerLabel(stinger)}** (${duration.toFixed(1)}s).`,
+    });
+  }
+}
+
 async function handleCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.inCachedGuild()) {
     await interaction.reply({ content: 'This bot only works inside a server.', flags: MessageFlags.Ephemeral });
@@ -194,6 +356,11 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
   }
 
   inc('commands');
+
+  if (interaction.commandName === 'avrae') {
+    await handleAvraeCommand(interaction, interaction.guild, interaction.guildId);
+    return;
+  }
 
   if (interaction.commandName === 'scene') {
     if (!allow(`scene:g:${interaction.guildId}`, config.sceneRateMs)) {
@@ -456,6 +623,8 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
         '`/stop` — stop and leave the channel',
+        '`/avrae setup` — connect Avrae checks and combat to sound',
+        '`/avrae status` — bridge state, channel, and permissions',
         '',
         `${allScenes().length} scenes and ${allStingers().length} stingers, all synthesized — no samples, no Content ID claims.`,
         'Full player and toolkit: https://deathsaves.rip',
@@ -490,7 +659,16 @@ async function main(): Promise<void> {
   preflight = await runPreflight();
 
   const client = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+    // GuildMessages receives MESSAGE_CREATE. MessageContent is required
+    // because Discord strips the content of bot-authored messages even when
+    // they mention this bot; Avrae's bridge output is bot-authored. The
+    // handler ignores every author except the allowlisted Avrae bot.
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildVoiceStates,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent,
+    ],
   });
 
   client.on(Events.Error, (error) => log('error', 'client error', { error: String(error) }));
@@ -605,6 +783,10 @@ async function main(): Promise<void> {
         }
       }
     })();
+  });
+
+  client.on(Events.MessageCreate, (message) => {
+    void handleBridgeMessage(message);
   });
 
   client.on(Events.VoiceStateUpdate, (oldState) => {

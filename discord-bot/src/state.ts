@@ -25,6 +25,12 @@ db.exec(`
     guild_id TEXT PRIMARY KEY,
     volume REAL NOT NULL DEFAULT 0.9
   );
+  CREATE TABLE IF NOT EXISTS avrae_settings (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    bridge_channel_id TEXT,
+    updated_at INTEGER NOT NULL
+  );
 `);
 
 const upsertStmt = db.prepare(`
@@ -46,6 +52,20 @@ const upsertVolumeStmt = db.prepare(`
   VALUES (?, ?)
   ON CONFLICT(guild_id) DO UPDATE SET volume = excluded.volume
 `);
+const getAvraeStmt = db.prepare(
+  'SELECT enabled, bridge_channel_id FROM avrae_settings WHERE guild_id = ?',
+);
+const ensureAvraeStmt = db.prepare(`
+  INSERT INTO avrae_settings (guild_id, enabled, bridge_channel_id, updated_at)
+  VALUES (?, 1, NULL, ?)
+  ON CONFLICT(guild_id) DO NOTHING
+`);
+const setAvraeEnabledStmt = db.prepare(
+  'UPDATE avrae_settings SET enabled = ?, updated_at = ? WHERE guild_id = ?',
+);
+const setAvraeChannelStmt = db.prepare(
+  'UPDATE avrae_settings SET bridge_channel_id = ?, updated_at = ? WHERE guild_id = ?',
+);
 
 type Row = {
   guild_id: string;
@@ -86,6 +106,41 @@ export function getGuildVolume(guildId: string): number {
 
 export function setGuildVolume(guildId: string, volume: number): void {
   upsertVolumeStmt.run(guildId, Math.max(0, Math.min(1, volume)));
+}
+
+export type AvraeSettings = {
+  enabled: boolean;
+  bridgeChannelId: string | null;
+};
+
+/**
+ * The bridge starts enabled for a guild. A row only exists after the first
+ * /avrae command; until then the environment default is the fallback.
+ */
+export function getAvraeSettings(guildId: string): AvraeSettings {
+  const row = getAvraeStmt.get(guildId) as
+    | { enabled: number; bridge_channel_id: string | null }
+    | undefined;
+  if (!row) {
+    return {
+      enabled: true,
+      bridgeChannelId: config.avraeBridgeChannelId ?? null,
+    };
+  }
+  return {
+    enabled: row.enabled !== 0,
+    bridgeChannelId: row.bridge_channel_id ?? null,
+  };
+}
+
+export function setAvraeEnabled(guildId: string, enabled: boolean): void {
+  ensureAvraeStmt.run(guildId, Date.now());
+  setAvraeEnabledStmt.run(enabled ? 1 : 0, Date.now(), guildId);
+}
+
+export function setAvraeBridgeChannel(guildId: string, channelId: string | null): void {
+  ensureAvraeStmt.run(guildId, Date.now());
+  setAvraeChannelStmt.run(channelId, Date.now(), guildId);
 }
 
 export function closeState(): void {

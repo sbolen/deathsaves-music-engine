@@ -745,6 +745,8 @@
         run.href = `runner.html?${buildRunnerQuery()}`;
       }
     }
+    const avrae = $("#copy-avrae");
+    if (avrae) avrae.disabled = empty || namedKinds === 0;
     const label = empty ? "—" : result.label;
     pill.textContent = label;
     pill.className = `difficulty-pill ${empty ? "is-trivial" : difficultyClass(result.label)}`;
@@ -1197,6 +1199,112 @@
         if (window.MiniPlayer) window.MiniPlayer.toggleFromButton(button);
       });
     });
+  }
+
+  /* ------------------------------------------------------------- Avrae export */
+
+  function avraeName(value) {
+    return `"${String(value || "").replace(/"/g, '\\"')}"`;
+  }
+
+  /* Named SRD monsters can use !i madd. Homebrew is not in Avrae's bestiary,
+     so it becomes a generic combatant with the site's AC and HP. */
+  function avraeBlock() {
+    const selected = selectedMonsters().filter(({ creature }) => !isGeneric(creature));
+    if (!selected.length) return "";
+
+    const lines = ["!multiline"];
+    selected.forEach(({ creature, qty }) => {
+      const amount = clamp(Math.round(Number(qty)) || 1, 1, 99);
+      const ac = Number(creature.ac);
+      const hp = Number(creature.hp);
+      const acArg = Number.isFinite(ac) ? ` -ac ${ac}` : "";
+      const hpArg = Number.isFinite(hp) ? ` -hp ${hp}` : "";
+
+      if (isHomebrew(creature)) {
+        const init = Number(creature.mods && creature.mods.dexterity) || 0;
+        for (let index = 1; index <= amount; index += 1) {
+          const name = amount > 1 ? `${creature.name} ${index}` : creature.name;
+          lines.push(`!i add ${init} ${avraeName(name)}${acArg}${hpArg}`);
+        }
+        return;
+      }
+
+      lines.push(`!i madd ${avraeName(creature.name)} -n ${amount}${acArg}${hpArg}`);
+    });
+    return lines.join("\n");
+  }
+
+  function avraeSoundCues() {
+    const suggestion = suggestAudio(selectedMonsters());
+    const cues = [];
+    if (suggestion.scenes.length) cues.push(`!ds scene ${suggestion.scenes[0]}`);
+    if (suggestion.stinger) cues.push(`!ds stinger ${suggestion.stinger}`);
+    return cues;
+  }
+
+  function setAvraeStatus(text, tone) {
+    const node = $("#avrae-status");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
+    node.classList.toggle("is-error", tone === "error");
+  }
+
+  async function copyAvraeBlock(button) {
+    const block = avraeBlock();
+    if (!block) {
+      setAvraeStatus(
+        "Add a named monster first; generic CR slots have no Avrae statblock.",
+        "error"
+      );
+      return;
+    }
+
+    const cues = avraeSoundCues();
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(block);
+      copied = true;
+    } catch (_) {
+      /* fall through to the legacy copy path */
+    }
+
+    if (!copied) {
+      const field = document.createElement("textarea");
+      field.value = block;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      field.remove();
+    }
+
+    if (!copied) {
+      setAvraeStatus("Could not copy. Select the block and copy it manually.", "error");
+      return;
+    }
+
+    const original = button.textContent;
+    button.textContent = "Copied";
+    setTimeout(() => {
+      button.textContent = original;
+    }, 1800);
+
+    const cueText = cues.length
+      ? ` Then run ${cues.join(" and ")} if the DeathSaves bridge is set up.`
+      : "";
+    const longText =
+      block.length > 1900
+        ? " The block is long; split the roster into two pastes if Avrae rejects it."
+        : "";
+    setAvraeStatus(`Copied the Avrae block.${cueText}${longText}`, longText ? "error" : "ok");
   }
 
   /* -------------------------------------------------------------- statblocks */
@@ -1656,6 +1764,9 @@
 
     const print = $("#print-encounter");
     if (print) print.addEventListener("click", () => window.print());
+
+    const avrae = $("#copy-avrae");
+    if (avrae) avrae.addEventListener("click", () => copyAvraeBlock(avrae));
 
     $$(".loot-mode").forEach((button) => {
       button.addEventListener("click", () => {

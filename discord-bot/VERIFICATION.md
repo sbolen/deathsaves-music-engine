@@ -24,10 +24,13 @@ Cloudflare Pages' pretty URLs.
 - [ ] Name, short description, and long description match the real product.
 - [ ] Avatar and banner use the project's own assets, not third-party art.
 - [ ] Command list is accurate: `/scene`, `/stinger`, `/volume`, `/now`,
-      `/stop`, `/help`.
-- [ ] No privileged intents are requested. The bot needs only `Guilds` and
-      `GuildVoiceStates`.
-- [ ] The bot does not read message content.
+      `/stop`, `/avrae`, `/help`.
+- [ ] Intents are accurate: `Guilds`, `GuildVoiceStates`, `GuildMessages`, and
+      the limited `MessageContent`. The last is required because Discord strips
+      bot-authored content; request approval for it during verification at
+      100+ servers. `GuildMembers` and presence stay off.
+- [ ] The bot processes only messages authored by the allowlisted Avrae bot,
+      verifies Avrae's signature, and does not store message text.
 - [ ] The bot does not record, transcribe, or retain voice audio.
 - [ ] Rate limits are in place (scene 1/3 s per server; stinger 1/s per server
       and per user).
@@ -64,13 +67,17 @@ channel. Loops for hours, no samples, no Content ID claims.
 
 **Long description:** DeathSaves.rip plays loop-safe fantasy ambience inside
 Discord. A DM runs `/scene dungeon`, the table talks over it for three hours,
-and `/stinger nat20` lands when the dice do. Every sound is synthesized from
-oscillators and noise, so streams and recordings are not exposed to Content ID
-claims. The bot stores only a server ID, the last channel, the last scene, and
-the server volume. It never reads messages or records voice. Commands: `/scene`,
-`/stinger`, `/volume`, `/now`, `/stop`, `/help`.
+and `/stinger nat20` lands when the dice do. An optional signed Avrae bridge
+adds `!ds scene` and `!ds stinger` from inside Avrae. Every sound is synthesized
+from oscillators and noise, so streams and recordings are not exposed to
+Content ID claims. The bot stores only a server ID, the last channel, the last
+scene, the server volume, and the Avrae bridge setting. It never records voice.
+It requests the limited Message Content intent so it can read Avrae's
+bot-authored bridge output; it processes only the allowlisted Avrae bot and
+does not store message text. Commands: `/scene`, `/stinger`, `/volume`, `/now`,
+`/stop`, `/avrae`, `/help`.
 
-**Command list:** the six commands above, with one-line descriptions.
+**Command list:** the seven commands above, with one-line descriptions.
 
 **Privacy policy:** https://deathsaves.rip/bot/privacy
 

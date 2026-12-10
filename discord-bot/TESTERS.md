@@ -40,10 +40,17 @@ The bot joins the channel, loops the scene, and replies with a confirmation.
 | `/volume 60` | The bed gets quieter; a stinger still comes through. |
 | `/now` | Shows the scene, elapsed time, and volume. |
 | `/stop` | Audio stops and the bot leaves. |
+| `/avrae setup` | Prints the signed alias and the bridge status. |
+| `/avrae test` | Fires a stinger through the same path as the bridge. |
 | `/help` | Lists the commands and the site link. |
 
 Autocomplete should narrow as you type: scene names, descriptions, categories,
 stinger names, and events all match.
+
+If the server also uses Avrae, install the alias from `AVRAE.md` and try
+`!ds scene combat`, `!ds stinger nat20`, and `!ds sync` at the start of a fight.
+The DM needs Manage Server or a `DJ` role; a rejected command reacts with ❌ and
+logs the reason.
 
 ## The six-hour session
 
@@ -95,6 +102,9 @@ tracker is the support channel.
 
 ## Privacy
 
-The bot stores only a server ID, the last voice channel, the last scene, and the
-server volume. It never reads message content or records voice audio. See
+The bot stores only a server ID, the last voice channel, the last scene, the
+server volume, and the optional Avrae bridge setting/channel. It requests the
+limited Message Content intent so it can read Avrae's bot-authored bridge
+output; it processes only the allowlisted Avrae bot, does not store message
+text, and never records voice audio. See
 <https://deathsaves.rip/bot/privacy>.
