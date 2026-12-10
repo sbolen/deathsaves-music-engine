@@ -468,9 +468,10 @@ OpenColor hue:
   and body text are at least 4.5:1 in both modes; visualizer graphics are at
   least 3:1. Lighthouse accessibility scores 100 on the home and about pages in
   both light and dark modes.
-- The mode and Theme Alignment controls sit under the nav, right-aligned, and
-  stay hidden until `theme.js` fills them, so the page still reads normally with
-  JavaScript disabled (default dark theme).
+- The mode and Theme Alignment controls sit under the primary nav, right-aligned,
+  and above any hub's second-row section nav. They stay hidden until `theme.js`
+  fills them, so the page still reads normally with JavaScript disabled
+  (default dark theme).
 
 ## Notes
 
