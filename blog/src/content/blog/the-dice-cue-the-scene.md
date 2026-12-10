@@ -1,16 +1,16 @@
 ---
-title: "The dice cue the scene"
-description: "A signed Avrae alias now lets the combat tracker fire DeathSaves scenes and stingers in the Discord bot."
-pubDate: "2026-12-10 10:30"
+title: The dice cue the scene
+description: A signed Avrae alias now lets the combat tracker fire DeathSaves scenes and stingers in the Discord bot.
+pubDate: 2026-12-10 12:05
 category: Table
-draft: true
+draft: false
 scene: eberron
 sceneTitle: Eberron
 ---
 
 The fight is already in Avrae. The sound is somewhere else.
 
-I run initiative in Avrae. It knows the round, whose turn it is, who is bloodied, and which condition landed. The scene is a browser tab or a slash command. The moment I want a stinger is the moment my hands are on the initiative tracker, which is exactly when switching surfaces costs the most.
+A lot of DMs run initiative in Avrae. It knows the round, whose turn it is, who is bloodied, and which condition landed. The scene is a browser tab or a slash command. The moment a DM wants a soundscape or stinger to hit is the moment their hands are on the initiative tracker, which is exactly when switching surfaces costs the most.
 
 The bridge is the fix: a signed Avrae alias emits a message the DeathSaves bot can verify, and the bot turns it into the same scene and stinger calls it already runs.
 
@@ -84,8 +84,8 @@ The bridge uses Discord's limited Message Content intent. Discord strips content
 
 Boss detection is a heuristic: a supernatural creature with at least 100 maximum HP. A dragon qualifies; a goblin boss does not. The packet stops at 20 combatants. Stems stay a site feature because Discord carries one stereo stream.
 
-The bot is still in its tester build. There is no public invite, App Directory listing, or signup.
+The bot is still in its tester build. There is no public invite, App Directory listing, or signup — all of that is coming soon.
 
-## The point
+## Testers wanted
 
-The DM still runs the fight. The bot just stops waiting to be told.
+If you're a DM and running games on Discord with Avrae and want to give the DeathSaves bot a try, reach out on [Discord](https://discord.gg/MER576Vy8D) or [Bluesky](https://bsky.app/profile/deathsaves.rip). I'd love to have you in the first group of testers!
