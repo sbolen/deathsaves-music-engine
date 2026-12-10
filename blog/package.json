@@ -9,9 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "new": "node scripts/new.mjs",
-    "syndicate": "node scripts/bsky-syndicate.mjs",
-    "syndicate:dry": "node scripts/bsky-syndicate.mjs --dry-run"
+    "new": "node scripts/new.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.20",

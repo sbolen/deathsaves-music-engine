@@ -1,0 +1,27 @@
+{
+  // Announcing new blog posts on Bluesky. Runs on a cron trigger; the fetch
+  // handler only reports status. Secrets: BSKY_APP_PASSWORD (see README.md).
+  "name": "deathsaves-bsky-syndicate",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  "vars": {
+    "BSKY_HANDLE": "deathsaves.rip",
+    "BSKY_PDS": "https://magic.us-west.host.bsky.network",
+    "FEED_URL": "https://deathsaves.rip/blog/rss.xml"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "STATE",
+      "id": "c229a0b713504bf18137e7923a03e8f5"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  }
+}
