@@ -99,6 +99,9 @@ export function probeFn() {
     /* The newest post is whatever the blog index leads with; the smoke test
        asserts the soft navigation lands on that href rather than a fixed slug. */
     leadHref: document.querySelector(".blog-lead-title a")?.getAttribute("href") || "",
+    /* The scene chip in a post names its own scene, so the check follows the
+       content instead of assuming a particular post is the lead. */
+    chipTitle: document.querySelector("[data-scene-chip]")?.getAttribute("data-scene-title") || "",
   };
 }
 

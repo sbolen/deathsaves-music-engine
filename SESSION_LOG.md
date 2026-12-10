@@ -1585,10 +1585,9 @@ WebKit and Firefox: default on; first selection quiet; social→combat fires one
 `roll_for_initiative`; combat→combat and combat→boss stay quiet; rest→boss
 fires `boss_reveal`; toggling off silences the next combat entry; the choice
 survives a reload both ways; no page errors. `make test-js` passes 15/15.
-`make smoke` passes 84/86 in both engines; the two failures are the existing
-`scene chip works after a soft entry` assertion, which still expects the lead
-post's chip to be **Dungeon** while the current lead post
-(`teaching-the-blog-to-announce-itself`) uses **Limbo** — unrelated to this
-change.
+`make smoke` passes 86/86 in both engines. Its two prior failures were a stale
+assertion that expected the lead post's scene chip to be **Dungeon**; the probe
+now reads `data-scene-title` from the chip it clicks, so both blog checks
+follow the post rather than a fixed slug.
 
 **Shipped.** Committed; not pushed or deployed yet.

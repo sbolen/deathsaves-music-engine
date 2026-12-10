@@ -148,7 +148,9 @@ export async function runFlow({ adapter, baseUrl, report }) {
       state.audioTime !== null && state.audioTime > 0.2,
       `t=${state.audioTime?.toFixed(2)}`);
     check("blog scene chip builds the graph", state.sources > 0, `sources=${state.sources}`);
-    check("blog scene chip names the scene", state.miniTitle === "Dungeon", state.miniTitle);
+    check("blog scene chip names the scene",
+      Boolean(state.chipTitle) && state.miniTitle === state.chipTitle,
+      `${state.miniTitle} (chip ${state.chipTitle})`);
   } catch (error) {
     check("blog scene chip", false, error.message.split("\n")[0]);
   }
@@ -186,8 +188,9 @@ export async function runFlow({ adapter, baseUrl, report }) {
     await sleep(1800);
     const chipped = await adapter.probe();
     check("scene chip works after a soft entry",
-      chipped.audioTime !== null && chipped.audioTime > 0.5 && chipped.miniTitle === "Dungeon",
-      `t=${chipped.audioTime?.toFixed(2)} scene=${chipped.miniTitle}`);
+      chipped.audioTime !== null && chipped.audioTime > 0.5
+        && Boolean(chipped.chipTitle) && chipped.miniTitle === chipped.chipTitle,
+      `t=${chipped.audioTime?.toFixed(2)} scene=${chipped.miniTitle} chip=${chipped.chipTitle}`);
 
     await adapter.click('header a[href="/toolkit.html"]');
     await sleep(2000);
