@@ -394,12 +394,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 9px;
+  margin-top: 8px;
 }
 .camp-session-day-bar {
   display: flex;
   flex: 1;
-  height: 4px;
+  height: 5px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--bg-3);
@@ -409,11 +409,13 @@
 }
 .camp-session-day-text {
   flex: none;
-  color: var(--faint);
-  font-size: 0.6875rem;
+  color: var(--muted);
+  font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
 }
-.camp-session-day .day-seg { box-shadow: none; }
+.camp-session-day .day-seg { box-shadow: inset -1px 0 0 var(--bg-3); }
+.camp-session-day .day-seg:last-child { box-shadow: none; }
+.camp-session-day-bar.is-over + .camp-session-day-text { color: var(--difficulty-deadly); }
 .camp-board-empty {
   margin: 0;
   padding: 22px 0;

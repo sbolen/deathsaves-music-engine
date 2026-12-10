@@ -10,9 +10,17 @@
   border: 0;
 }
 
+/* In the session form the day reads as a ledger band — a rule above and
+   below, with its own breathing room inside the form. */
+.session-form .day-budget {
+  padding: 18px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
 .day-head {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
 }
@@ -21,7 +29,7 @@
 
 .day-kicker {
   margin: 0;
-  color: var(--faint);
+  color: var(--muted);
   font-size: var(--type-micro);
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -86,7 +94,11 @@
 .day-field select:focus-visible { border-color: var(--accent); }
 
 .day-total {
-  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0;
+  margin: 2px 0 0;
   color: var(--text);
   font-family: var(--serif);
   font-size: clamp(1.7rem, 3vw, 2.15rem);
@@ -94,7 +106,7 @@
   font-variant-numeric: tabular-nums;
 }
 .day-slash {
-  margin: 0 0.28em;
+  margin: 0 0.12em;
   color: var(--faint);
   font-weight: 400;
 }
@@ -108,19 +120,35 @@
 }
 
 .day-remaining {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-small);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 0 auto;
+  color: var(--text);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.day-remaining b {
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.day-remaining span {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
 .day-remaining.is-over { color: var(--difficulty-deadly); }
+.day-remaining.is-over span { color: var(--error-text); }
 
 .day-meter {
   position: relative;
   display: flex;
   align-items: stretch;
-  height: 10px;
-  margin: 6px 0 12px;
+  height: 14px;
+  margin: 4px 0 2px;
 }
 
 .day-bar {
@@ -129,8 +157,8 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
   background: var(--bg-3);
 }
 
@@ -138,7 +166,7 @@
   flex: 0 0 var(--share, 0%);
   min-width: 0;
   background: var(--tone, var(--difficulty-trivial));
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset -2px 0 0 var(--bg-3);
 }
 .day-seg:last-child { box-shadow: none; }
 .day-seg.is-trivial,
@@ -160,24 +188,52 @@
 
 .day-marker {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: -2px;
+  bottom: -2px;
   left: var(--marker, 100%);
   width: 2px;
   border-radius: 1px;
-  background: var(--oc-gray-1);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--bg-2);
   display: none;
 }
 .day-meter.is-over .day-marker { display: block; }
 
-.day-note {
+.day-meter.is-empty .day-bar {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+}
+
+/* The derivation note is reference material: it sits behind a disclosure
+   under the fights, so the balance and meter lead. */
+.day-why {
   margin: 0;
-  max-width: 62ch;
   color: var(--faint);
   font-size: var(--type-micro);
   line-height: 1.5;
 }
+.day-why summary {
+  width: max-content;
+  cursor: pointer;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  list-style: none;
+}
+.day-why summary::-webkit-details-marker { display: none; }
+.day-why summary::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 7px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.day-why[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.day-why p { max-width: 62ch; margin: 6px 0 0; }
 
 /* The meter key. Labels follow the day's edition (Easy/Medium/Hard/Deadly
    for 2014, Low/Moderate/High for 2024); the runner adds the pending dash. */
@@ -185,14 +241,24 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px 10px;
+  gap: 6px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--faint);
+  color: var(--muted);
   font-size: var(--type-micro);
   letter-spacing: 0.02em;
 }
+.day-legend::before {
+  content: "Fight difficulty";
+  margin-right: 2px;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.day-panel .day-legend { gap: 6px 10px; }
+.day-panel .day-legend::before { content: "Difficulty"; }
 .day-legend li {
   display: inline-flex;
   align-items: center;
@@ -200,12 +266,15 @@
   white-space: nowrap;
 }
 .day-legend-swatch {
-  width: 12px;
-  height: 4px;
-  border-radius: 999px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: var(--tone, var(--difficulty-trivial));
 }
 .day-legend-swatch.is-pending {
+  width: 10px;
+  height: 7px;
+  border-radius: 2px;
   background: transparent;
   border: 1px dashed var(--faint);
 }
@@ -221,14 +290,30 @@
 }
 
 .day-row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 14px;
-  padding: 10px 0;
+  padding: 12px 0 12px 16px;
   border-top: 1px solid var(--line-soft);
 }
 .day-row:first-child { border-top: 0; }
+.day-row.is-trivial { --tone: var(--difficulty-trivial); }
+.day-row.is-low { --tone: var(--difficulty-low); }
+.day-row.is-moderate { --tone: var(--difficulty-moderate); }
+.day-row.is-high { --tone: var(--difficulty-high); }
+.day-row.is-deadly { --tone: var(--difficulty-deadly); }
+.day-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 17px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone, var(--difficulty-trivial));
+}
 .day-row.is-broken .day-row-name { color: var(--difficulty-deadly); }
 
 .day-row-copy { display: grid; gap: 2px; min-width: 0; }
@@ -261,12 +346,20 @@
   gap: 12px;
 }
 .day-row-run {
-  color: var(--accent);
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
   font-size: var(--type-label);
+  line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
 }
-.day-row-run:hover { text-decoration: underline; text-underline-offset: 3px; }
+.day-row-run:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
 .day-row-remove {
   padding: 0;
   border: 0;
@@ -287,6 +380,15 @@
   font-size: var(--type-small);
 }
 
+/* An unfilled day keeps only the balance, the dashed track, and the field:
+   no key or note before there is a fight to explain. */
+.day-budget.is-empty .day-legend,
+.day-budget.is-empty .day-why { display: none; }
+.day-budget.is-empty .day-empty {
+  padding-top: 4px;
+  border-top: 0;
+}
+
 /* -------------------------------------------------------------------- add */
 
 .day-add {
@@ -294,7 +396,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 10px;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--line-soft);
 }
 .day-field-link { min-width: 0; }
@@ -387,16 +489,19 @@
 
 @media (max-width: 560px) {
   .day-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-remaining { margin-left: 0; }
   .day-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "copy xp"
       "actions actions";
     row-gap: 6px;
+    padding-left: 14px;
   }
-  .day-row-copy { grid-area: copy; }
-  .day-row-xp { grid-area: xp; }
-  .day-row-actions { grid-area: actions; justify-content: flex-end; }
+  .day-row .day-row-copy { grid-area: copy; }
+  .day-row .day-row-xp { grid-area: xp; }
+  .day-row .day-row-actions { grid-area: actions; justify-content: flex-end; }
+  .day-legend::before { content: "Difficulty"; }
   .day-add { grid-template-columns: minmax(0, 1fr); }
   .day-add-button { justify-self: start; }
 }

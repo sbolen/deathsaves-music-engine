@@ -230,17 +230,21 @@
                   <span class="day-marker" aria-hidden="true"></span>
                 </div>
 
-                <p class="day-note" id="day-note"></p>
-
                 <ul class="day-legend" id="day-legend" aria-label="Meter key"></ul>
 
                 <ul class="day-list" id="day-list"></ul>
+
+                <details class="day-why">
+                  <summary>How this budget is set</summary>
+                  <p id="day-note"></p>
+                </details>
+
                 <p class="day-empty" id="day-empty">No fights yet. Paste a link below to start the day.</p>
 
                 <div class="day-add" id="day-add">
                   <label class="day-field day-field-link">
                     <span>Add an encounter</span>
-                    <input id="day-link" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="day-error" placeholder="encounter.html?rules=2024&amp;party=4&amp;level=5&amp;m=…">
+                    <input id="day-link" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="day-error" placeholder="Paste an encounter link">
                   </label>
                   <button class="button ghost day-add-button" id="day-add-button" type="button">Add to the day</button>
                 </div>

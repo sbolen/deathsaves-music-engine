@@ -64,6 +64,7 @@
     dayLevel: $("#day-level"),
     dayUsed: $("#day-used"),
     dayCap: $("#day-cap"),
+    dayBudget: $("#day-budget"),
     dayRemaining: $("#day-remaining"),
     dayMeter: $("#day-meter"),
     dayBar: $("#day-bar"),
@@ -456,7 +457,7 @@
         bar.classList.toggle("is-over", summary.over > 0);
         const text = document.createElement("span");
         text.className = "camp-session-day-text";
-        text.textContent = `${X.formatNumber(summary.used)}/${X.formatNumber(summary.total)}`;
+        text.textContent = `${X.formatNumber(summary.used)} / ${X.formatNumber(summary.total)}`;
         wrap.append(bar, text);
         wrap.setAttribute("aria-hidden", "true");
         button.append(wrap);
@@ -545,9 +546,11 @@
 
     els.dayUsed.textContent = X.formatNumber(summary.used);
     els.dayCap.textContent = X.formatNumber(summary.total);
-    els.dayRemaining.textContent = summary.over
-      ? `${X.formatNumber(summary.over)} XP over`
-      : `${X.formatNumber(summary.left)} XP left`;
+    const balance = document.createElement("b");
+    balance.textContent = X.formatNumber(summary.over || summary.left);
+    const balanceLabel = document.createElement("span");
+    balanceLabel.textContent = summary.over ? "XP over" : "XP left";
+    els.dayRemaining.replaceChildren(balance, balanceLabel);
     els.dayRemaining.classList.toggle("is-over", summary.over > 0);
 
     els.dayBar.replaceChildren();
@@ -603,6 +606,7 @@
       const row = document.createElement("li");
       row.className = "day-row";
       if (entry.broken) row.classList.add("is-broken");
+      else row.classList.add(X.toneForXp(entry.xp, day));
 
       const copy = document.createElement("div");
       copy.className = "day-row-copy";
@@ -650,6 +654,7 @@
     });
 
     els.dayEmpty.hidden = entries.length > 0;
+    els.dayBudget.classList.toggle("is-empty", entries.length === 0);
   }
 
   function sayDay(message) {

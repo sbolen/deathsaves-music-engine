@@ -1,6 +1,6 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-09
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
@@ -1478,3 +1478,47 @@ XP, fractional CR 1/2 restores from the URL, the 2014 switch keeps generic
 slots, generic-only rosters hide Run, mixed rosters keep it, and no page
 overflows. `node --test tests/test_encounters_api.mjs` passes 16/16, including
 a new generic-key round trip and a runner-URL filter check.
+
+## 2026-12-09 — Daily budget: hierarchy polish
+
+**Why this slice.** The day ledger had the right data and the right story, but
+it did not read as one instrument: the balance was the quietest line, the key
+was cryptic, and the derivation note competed with the meter. The proof sheet
+(`.impeccable/review/daily-budget-proof/`) diagnosed the hierarchy and offered
+three directions. Direction A was approved: keep the recorded `used / total`
+contract and give the balance a stronger second voice.
+
+**The band.** In the session form the day now reads as a ledger band between
+Scene and Notes, with a rule above and below and its own padding. The balance
+moves to the right of the total as a serif figure with a small `XP LEFT` /
+`XP OVER` label; red is reserved for over. The total, balance, balance label,
+and unit are rebuilt as spans so the type scale is explicit rather than
+inherited.
+
+**The meter and key.** The track grows from 10 to 14 px with a 4px radius,
+2px segment gaps, and a white cap marker on an over day. The key gains a
+`Fight difficulty` lead-in (just `Difficulty` in the runner rail), round
+swatches, and a dashed pending swatch. The derivation note becomes a native
+`<details>` disclosure under the fights, labelled **How this budget is set**;
+an empty day hides the key and the disclosure and shows a dashed track instead.
+
+**The rows.** Each fight carries a 6px tone dot in its difficulty colour, and
+**Run** becomes a quiet pill that turns accent on hover. The arc card meter
+follows at card scale: 12px micro text, 5px bar, 1px gaps, `1,200 / 13,200`
+spacing, and a red total on an over day. The add field placeholder is now
+`Paste an encounter link` rather than a sample URL.
+
+**Mobile fix.** The 390px pending fight in the runner had been collapsing: the
+`.day-row` `grid-area` names leaked onto `.day-row-copy` / `.day-row-xp` inside
+`.day-pending`, creating phantom columns and overlapping text. Scoping those
+rules to `.day-row` restores the intended two-column pending row with the Add
+button on its own line.
+
+**Verified.** No new tokens or typefaces; the scoped override in the proof was
+merged into `day-budget.css`, `campaign.css`, and `runner.css`. `make test-js`
+passes including the 15 XP-budget tests; the 39 Python constraint tests pass.
+Rendered from `dist/` in WebKit: campaign at 1440 under, over, empty, and with
+Change open; runner under and pending; campaign and runner at 390; the arc and
+light mode. The keyboard path was exercised for the disclosure (Enter/Space),
+Change, Remove, and Add; there are no console errors and no horizontal overflow
+at 1440, 768, 390, or 320.

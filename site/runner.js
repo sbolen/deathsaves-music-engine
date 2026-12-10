@@ -797,13 +797,10 @@
     );
     body.append(total);
 
-    const remaining = el(
-      "p",
-      "day-remaining",
-      summary.over
-        ? `${X.formatNumber(summary.over)} XP over`
-        : `${X.formatNumber(summary.left)} XP left`
-    );
+    const remaining = el("p", "day-remaining");
+    const balance = el("b", null, X.formatNumber(summary.over || summary.left));
+    const balanceLabel = el("span", null, summary.over ? "XP over" : "XP left");
+    remaining.append(balance, balanceLabel);
     remaining.classList.toggle("is-over", summary.over > 0);
     body.append(remaining);
 
@@ -835,12 +832,10 @@
     const mixed = entries.some(
       (entry) => entry.rules !== day.rules || entry.level !== day.level
     );
-    body.append(
-      el(
-        "p",
-        "day-note",
-        mixed ? `${day.note} One or more fights use a different basis.` : day.note
-      )
+    const why = el("details", "day-why");
+    why.append(
+      el("summary", null, "How this budget is set"),
+      el("p", null, mixed ? `${day.note} One or more fights use a different basis.` : day.note)
     );
 
     const legend = el("ul", "day-legend");
@@ -858,6 +853,7 @@
     pendingKey.append(pendingSwatch, document.createTextNode("Pending"));
     legend.append(pendingKey);
     body.append(legend);
+    body.append(why);
 
     if (!activeCampaign) {
       const preview = el(
@@ -885,6 +881,7 @@
       const list = el("ul", "day-list");
       entries.forEach((entry) => {
         const row = el("li", "day-row");
+        if (!entry.broken) row.classList.add(X.toneForXp(entry.xp, day));
         const copy = el("div", "day-row-copy");
         copy.append(
           el("p", "day-row-name", entry.name || "Saved fight"),
@@ -901,6 +898,7 @@
         list.append(row);
       });
       body.append(list);
+      body.append(why);
     }
 
     if (pending) {
