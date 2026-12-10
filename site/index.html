@@ -24,7 +24,7 @@
   <script src="theme.js?v=2026-12-05a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13c">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="landing.css?v=2026-12-13d">
+  <link rel="stylesheet" href="landing.css?v=2026-12-13f">
   <!-- Old audio-hub anchors now live on sound.html. Forward them before paint. -->
   <script>
     (() => {
@@ -303,6 +303,91 @@
           </p>
           <a class="lp-card-link" href="sound.html#stems">Open the stems →</a>
         </article>
+      </div>
+    </section>
+
+    <section class="lp-section" id="discord">
+      <div class="lp-head">
+        <h2>Your table is already in the voice channel.</h2>
+        <p class="lp-lede">
+          DeathSaves is a Discord bot too: the same 77 scenes and 49 stingers,
+          playing where the table already is. One command joins the channel;
+          another lands the nat 20.
+        </p>
+      </div>
+
+      <div class="bot-room">
+        <div class="bot-room-head">
+          <p class="bot-channel">
+            <svg class="bot-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+            </svg>
+            <span>The Drowned Vault</span>
+            <span class="bot-channel-kind">demo</span>
+          </p>
+          <p class="bot-trial"><span class="bot-trial-dot" aria-hidden="true"></span>Trial build</p>
+        </div>
+
+        <div class="bot-room-body">
+          <ol class="bot-log" aria-label="Example command exchange">
+            <li class="bot-row bot-row-user">
+              <span class="bot-who">DM</span>
+              <code class="bot-cmd">/scene dungeon</code>
+            </li>
+            <li class="bot-row bot-row-bot">
+              <span class="bot-avatar" aria-hidden="true">DS</span>
+              <div class="bot-said">
+                <p><strong>Joined the channel.</strong> Dungeon is looping — D Phrygian, 60 s.</p>
+                <p class="bot-meta">joined the voice channel · 60 s loop</p>
+              </div>
+              <span class="bot-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </li>
+            <li class="bot-row bot-row-user">
+              <span class="bot-who">DM</span>
+              <code class="bot-cmd">/stinger nat20</code>
+            </li>
+            <li class="bot-row bot-row-bot">
+              <span class="bot-avatar" aria-hidden="true">DS</span>
+              <div class="bot-said">
+                <p><strong class="bot-hit">Nat 20.</strong> Fired over the bed.</p>
+                <p class="bot-meta">49 stingers · autocomplete by name, event, or category</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="bot-spec">
+            <p class="bot-spec-kicker">What carries over</p>
+            <dl class="bot-facts">
+              <div>
+                <dt>Library</dt>
+                <dd>77 scenes · 49 stingers</dd>
+              </div>
+              <div>
+                <dt>Crossfade</dt>
+                <dd>Same equal-power curves as the site, 1.2–10 s by scene change</dd>
+              </div>
+              <div>
+                <dt>Avrae</dt>
+                <dd><code>!ds scene combat</code> from inside Avrae, optional</dd>
+              </div>
+            </dl>
+            <p class="bot-note">
+              Trial build: the bot is still in trial while I finish the public
+              listing. Join the Discord to request an invite and tell me what
+              breaks.
+            </p>
+          </div>
+        </div>
+
+        <div class="bot-room-foot">
+          <p class="bot-foot-note">A Discord account is all you need. The bot never records voice.</p>
+          <div class="bot-actions">
+            <a class="button primary" href="https://discord.gg/MER576Vy8D" target="_blank" rel="noopener noreferrer">
+              Join the Discord <span aria-hidden="true">↗</span>
+            </a>
+            <a class="button ghost" href="/bot/privacy.html">Bot privacy &amp; terms</a>
+          </div>
+        </div>
       </div>
     </section>
 
