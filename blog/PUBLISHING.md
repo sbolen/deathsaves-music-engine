@@ -152,6 +152,34 @@ use it:
 The terminal workflow above is still the clearer path when you want to read the
 diff before publishing.
 
+## Bluesky syndication
+
+New posts are announced on Bluesky (@deathsaves.rip) automatically. The
+`blog/scripts/bsky-syndicate.mjs` script reads the live RSS feed and posts
+anything it has not posted before:
+
+```
+Title - Description
+🔗: https://deathsaves.rip/blog/slug/
+```
+
+- **Trigger:** the deployed RSS feed, so drafts and undeployed posts are never
+  announced, and a link can never 404.
+- **Format limits:** 300 graphemes, the Bluesky cap. Long descriptions are
+  trimmed with an ellipsis to keep the title and link intact.
+- **Credential:** an app password at `~/.config/bsky/app-password` (mode 600),
+  never in the repository. Override the path with `BSKY_PASSWORD_FILE`.
+- **State:** `~/.local/state/deathsaves-bsky/state.json` records every URL that
+  has been posted. Deleting it would cause a re-post, so the script refuses to
+  publish more than three links in one run unless given `--allow-bulk`.
+- **Log:** `~/.local/state/deathsaves-bsky/syndicate.log`.
+- **Commands:** `npm run syndicate` to run now, `npm run syndicate:dry` to print
+  what would be posted without publishing.
+
+To stop announcements, revoke the app password at
+`bsky.app/settings/app-passwords`; the script then fails on authentication and
+posts nothing.
+
 ## Troubleshooting
 
 - **Build fails on frontmatter** — check `description` is not empty, `category`
