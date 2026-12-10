@@ -38,7 +38,7 @@ If you already have the bot in the server, the setup is four steps.
    !servalias ds echo <@BOT_ID> ds1 {{signature()}} %*%
    ```
 
-   Replace `BOT_ID` with the number from `/avrae setup`. The `echo` prefix is deliberate: Avrae sends a command, and the bot accepts the `Stephen:` prefix that `echo` adds.
+   Replace `BOT_ID` with the number from `/avrae setup`. The `echo` prefix is deliberate: Avrae sends a command, and the bot accepts the display-name prefix that `echo` adds.
 3. Give the DM who runs sound **Manage Server** or a role named `DJ` or `Deathsaves DJ`.
 4. Join a voice channel, then run `!ds ping` and `!ds scene combat`. The bot finds the caller's voice channel from the signature's author ID.
 
