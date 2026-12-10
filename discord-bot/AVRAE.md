@@ -60,26 +60,19 @@ real alias invocation produces a valid signature.
    if args and args[0].lower() == "sync":
        c = combat()
        if not c:
-           return f"<@DEATHSAVES_BOT_ID> ds1 {signature()} stinger tension"
+           return "echo <@DEATHSAVES_BOT_ID> ds1 " + signature() + " scene tension"
        rows = []
        for cb in c.combatants[:20]:
-           rows.append([
-               cb.name,
-               int(cb.hp or 0),
-               int(cb.max_hp or 0),
-               cb.creature_type or "",
-               cb.monster_name or "",
-               [e.name for e in cb.effects],
-           ])
-       payload = dump_json({
-           "r": c.round_num,
-           "c": c.current.name if c.current else "",
-           "m": rows,
-       })
-       return f"<@DEATHSAVES_BOT_ID> ds1 {signature()} sync {payload}"
-   return f"<@DEATHSAVES_BOT_ID> ds1 {signature()} {' '.join(args)}"
+           rows.append([cb.name, int(cb.hp or 0), int(cb.max_hp or 0), cb.creature_type or "", cb.monster_name or "", [e.name for e in cb.effects]])
+       payload = dump_json({"r": c.round_num, "c": c.current.name if c.current else "", "m": rows})
+       return "echo <@DEATHSAVES_BOT_ID> ds1 " + signature() + " sync " + payload
+   joined = " ".join(args)
+   return "echo <@DEATHSAVES_BOT_ID> ds1 " + signature() + " " + joined
    </drac2>
    ```
+
+   The alias returns an `echo` command because Avrae sends a returned command,
+   not a bare string. The `echo` prefix (`Stephen:`) is accepted by the bot.
 
 4. Give the DM who runs sound either **Manage Server** or a role named `DJ` or
    `Deathsaves DJ`. Change the role names with `AVRAE_DJ_ROLES`.
@@ -119,6 +112,9 @@ Names are the manifest keys, e.g. `combat`, `boss_lair`, `shadowfell`,
 ```json
 {"r":3,"c":"Goblin 2","m":[["Aria",18,24,"","",[]],["Goblin 2",4,7,"humanoid","Goblin",["Prone"]]]}
 ```
+
+Run `!ds sync` in the same channel as Avrae's combat. If `combat()` is empty,
+the alias crossfades to the Tension scene instead of sending a packet.
 
 The alias caps the packet at 20 combatants so it fits a Discord message. The
 bot compares it with the previous packet and fires at most one stinger and one
