@@ -65,6 +65,7 @@
     "mini-player.js",
     "table-events.js",
     "table-audio.js",
+    "table-display.js",
     "site-play.js",
   ]);
 
