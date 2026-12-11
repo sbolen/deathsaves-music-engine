@@ -8,7 +8,12 @@ what is next.
 When an item ships, remove it here and keep the history in the detail doc. New
 deferred work goes here first.
 
-_Last reviewed: 2026-12-09._
+_Last reviewed: 2026-12-11._
+
+**Current state:** PRs #1–#5 are merged; `main` is `818325c`. Table mode +
+player display is implemented on `feature/table-mode-display` and open as PR #6;
+the next slice after it merges is duck, panic, and mood. See `HANDOFF.md` (parent
+workspace) before starting.
 
 ## Priority key
 
@@ -25,24 +30,78 @@ the area tables.
 
 ## Next up
 
-1. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, grow to
-   10 DMs, submit Discord App Verification, and publish the listing. See
-   `discord-bot/TESTERS.md` and `discord-bot/VERIFICATION.md`.
-2. **Landing page Discord section** — add it after the first tester feedback so
-   the copy reflects the real bot. See `SESSION_LOG.md` (2026-12-08).
+1. **Site privacy notice (after the DM expansion)** — publish a site-wide
+   `/privacy` page (or extend `/bot/privacy`) covering the website's data flows:
+   Cloudflare request logs, the Ko-fi CDN request, the optional encrypted D1
+   sync blob, and saved encounters/homebrew. Confirm and state the no-cookie,
+   no-analytics position (no consent banner is needed while that holds), and
+   document erasure and retention. **Sequence this after the DM/site expansion
+   PRs merge:** they touch the footer and page templates, and the notice should
+   also describe the expansion's new stored data (session notes, notebook
+   entities). Writing it against the merged tree avoids overlapping edits. See
+   `site/about.html#privacy`, `site/bot/privacy.html`, `functions/api/sync/`,
+   and `DEPLOY.md`.
+2. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
+   to 10 DMs running real sessions. Then clear the pre-launch checklist and
+   submit App Verification when the bot approaches 100 servers; verification is
+   what unlocks the public listing. See `discord-bot/TESTERS.md` and
+   `discord-bot/VERIFICATION.md`.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Automated Pages deploy** — add `CLOUDFLARE_API_TOKEN` and
-   `CLOUDFLARE_ACCOUNT_ID` to GitHub Actions so `main` deploys without a manual
-   Wrangler run. See `DEPLOY.md`.
+4. **Table mode + player display** — implemented in PR #6 (open): a full-screen
+   runner and a `BroadcastChannel` second window for the TV. Merge it, then move
+   to the audio-craft slice. See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 5.
+5. **Duck, panic, and mood** — the audio-craft slice after table mode. See
+   `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 3.
+
+## DM session conductor
+
+**Shipped in PR #4:** `TableEvents` + `TableAudio`, auto-score cues with the cue
+toast, session run sheets, the conductor view, and the end-session recap.
+
+**In review in PR #6:** table mode + player display — the safe `BroadcastChannel`
+display, the shared snapshot contract, and the full-screen runner with wake lock.
+The rows below are the follow-ons; see `HANDOFF.md` for the current order.
+
+| Item | Priority | Trigger / next step | Details |
+|---|---|---|---|
+| Table mode + player display | Next (PR #6 open) | Full-screen runner and a `BroadcastChannel` second window for the TV; merge PR #6 | `DM-EXPANSION.md` §6 bet 5 |
+| Duck, panic, and mood layer | Soon | Audio craft pass on the mini player's gain/filter graph | `DM-EXPANSION.md` §6 bet 3 |
+| Command palette + global undo | Soon | One search/command surface over the compendium and runner | `DM-EXPANSION.md` §6 bet 6 |
+| Discord recap and loot | Later | When the campaign recap ships and bot users ask for it | `DM-EXPANSION.md` §6 bet 7 |
+| Remote/hybrid room code | Later | Only after table mode proves the in-person loop | `DM-EXPANSION.md` §6 bet 7 |
+| Convention one-shot kit | Later | When convention or demo play is a target | `DM-EXPANSION.md` §6 bet 7 |
+| Between-sessions tools | Later | Travel, downtime, NPC cards, rumors; after the session loop is a habit | `DM-EXPANSION.md` §6 bet 7 |
+| Handout templates | Later | Printable letters, notices, riddles, menus | `DM-EXPANSION.md` §6 bet 7 |
+| Smart-light / room cue | Watch | Only if a DM asks and a local bridge is acceptable; never a dependency | `DM-EXPANSION.md` §7 |
+
+## DM notebook / campaign memory
+
+The second track of `DM-EXPANSION.md` (parent workspace): the notebook the
+session conductor writes into. It is a set of typed, linked cards — NPCs,
+locations, factions, threads, items, notes, handouts — not a general wiki. The
+object model and phase gates live in `DM-EXPANSION.md` §6 bet 8 and §11.
+
+**Shipped in PRs #1–#3 and #5:** Phase 0 session memory, Phase 1 typed entities
+and links, Phase 2a party/loot ledger, and Phase 2b combat history and
+end-session write-back. The rows below are what remains.
+
+| Item | Priority | Trigger / next step | Details |
+|---|---|---|---|
+| Phase 3 — The builder | Soon | Authored NPC/faction/thread/twist/location generators; generate into the notebook | `DM-EXPANSION.md` §11 |
+| Phase 4 — The shareable layer | Later | Player-safe view, handouts, read-only recap links, import/export | `DM-EXPANSION.md` §11 |
+| Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
+
+Phase 3 is the next notebook slice after the table-mode/audio work. Phase 4 needs
+Phase 3 content. Phase 5 waits for real usage. See `HANDOFF.md` for the current
+order.
 
 ## Site, launch & infrastructure
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Landing page Discord section | Soon | After first tester feedback: what the bot does, the Avrae bridge, the support-server invite, and a join action | `SESSION_LOG.md` (2026-12-08) |
-| Automated Pages deploy from Actions | Soon | Add the two Cloudflare secrets | `DEPLOY.md` |
+| Site privacy notice and cookie statement | Next | After the DM/site expansion PRs merge: site-wide `/privacy` covering Cloudflare logs, Ko-fi, D1 sync, and encounters; no-cookie statement; footer link | `site/about.html#privacy`, `site/bot/privacy.html`, `DEPLOY.md` |
 | iOS Safari smoke coverage | Later | Before a mobile-focused release | `SESSION_LOG.md`: hardware mute and autoplay are the known traps |
 | Chromium smoke coverage | Later | Before a browser-focused release | `SESSION_LOG.md`: in-app browser review covers it today |
 | `impeccable init` / `document` pass | Later | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
@@ -84,7 +143,7 @@ Relevant files: `blog/src/pages/index.astro`,
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
 | Optional cached Open5e proxy | Later | If snapshot lag becomes a complaint | `TOOLKIT-ROADMAP.md` |
-| Foundry/VTT import and export | Later | When VTT users ask for it | `TOOLKIT-ROADMAP.md` |
+| Foundry/VTT import and export | Later | When VTT users ask for it | `TOOLKIT-ROADMAP.md`; `DM-EXPANSION.md` §6 bet 7 |
 | Public character-sheet links | Later | Public sheets only; no D&D Beyond internals | `TOOLKIT-ROADMAP.md` |
 | Optional service worker for offline use | Later | When offline table use matters | `TOOLKIT-ROADMAP.md` |
 | Show and edit homebrew in the compendium | Later | When homebrew usage grows | `SESSION_LOG.md` (2026-12-07) |
@@ -107,6 +166,9 @@ Relevant files: `blog/src/pages/index.astro`,
 | Account deletion UI | Later | Before account features expand | `SESSION_LOG.md` (2026-12-05): D1 rows cascade manually |
 | Discord campaign-state sync | Watch | Only if bot users ask; needs a separate design | `discord-bot/DESIGN.md` non-goals |
 
+The **DM notebook / campaign memory** section above extends this hub with typed
+entities and links; it is not a separate product.
+
 ## Audio & scenes
 
 | Item | Priority | Trigger / next step | Details |
@@ -124,7 +186,7 @@ Relevant files: `blog/src/pages/index.astro`,
 |---|---|---|---|
 | Avrae bridge tester pass | Next | Install the alias in the test server; verify signature, DJ role, voice lookup, and `!ds sync` diffs | `discord-bot/AVRAE.md` |
 | Message Content intent approval | Before 100 servers | The Avrae bridge uses the limited intent; request the privileged intent during App Verification | `discord-bot/VERIFICATION.md`, `discord-bot/PRIVACY.md` |
-| M5 testers, verification, and public listing | Next | Recruit 2–5 then 10 DMs; submit App Verification | `discord-bot/TESTERS.md`, `discord-bot/VERIFICATION.md` |
+| M5 testers, verification, and public listing | Next | Recruit 2–5 then 10 DMs; clear the pre-launch checklist, then submit App Verification near 100 servers | `discord-bot/TESTERS.md`, `discord-bot/VERIFICATION.md` |
 | Pre-launch operations checklist | Soon | Before public listing | `discord-bot/VERIFICATION.md`: health alerts, soak, migration drill, off-host snapshots, support channels, rollback tag |
 | Filter sweeps on crossfades | Later | If transitions need more polish | `discord-bot/DESIGN.md`, `discord-bot/TESTERS.md` |
 | Native Opus encoder | Later | When stream count justifies it | `SESSION_LOG.md` (2026-12-08) |
@@ -147,12 +209,19 @@ These are deliberate non-goals, not backlog items:
 - D&D Beyond internal APIs or character-sheet reproduction.
 - OGL-only content without the corresponding Section 15 compliance.
 - Loot item GP prices; the SRD has no prices.
+- LLM-generated recaps or a model-driven DM. Recaps are templates over the DM's
+  own notes; the product's promise is authored, deterministic, and
+  license-clean.
+- A generic music player or sample-library import; it erases the licensing moat.
+- A general-purpose wiki, rich-text worldbuilding suite, or image/map storage.
+  The notebook is a table-side memory, not a world bible.
 - Discord stems or per-listener mixing, recording/transcription, or a general
   music bot.
 
 ## Detail docs
 
 - Blog: `BLOG-PLAN.md`, `blog/README.md`, `blog/PUBLISHING.md`
+- DM expansion: `DM-EXPANSION.md` (parent workspace) — session conductor and campaign memory
 - Toolkit: `TOOLKIT-ROADMAP.md`
 - Campaign hub: `SESSION_LOG.md`
 - Loot: `LOOT-DROPS.md` (parent workspace)
