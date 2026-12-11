@@ -1447,6 +1447,41 @@
 .conductor-next { margin: 0; color: var(--faint); font-size: var(--type-small); }
 .conductor-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .conductor-controls .button { padding: 10px 15px; font-size: var(--type-small); }
+.conductor-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--soft-1);
+}
+.conductor-score-label {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.conductor-moods { display: flex; flex-wrap: wrap; gap: 5px; }
+.conductor-mood {
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.conductor-mood:hover { border-color: var(--line-strong); color: var(--text); }
+.conductor-mood[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+  color: var(--text);
+}
+.conductor-panic { margin-left: auto; }
 .conductor-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .conductor-beat {
   display: flex;

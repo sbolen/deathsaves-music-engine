@@ -1077,6 +1077,7 @@
     renderReminders();
     renderStingers();
     renderAudio();
+    renderScore();
     renderLoot();
     renderDay();
     updateEditLink();
@@ -1114,6 +1115,7 @@
       hold(document, window.TableState.EVENT, () => {
         publishDisplay();
         renderTableMode();
+        renderScore();
       });
     }
     if (window.SiteNav && typeof window.SiteNav.onLeave === "function") {
@@ -1165,6 +1167,7 @@
     panel.hidden = false;
     document.body.classList.add("is-table-mode");
     renderTableMode();
+    renderScore();
     acquireWakeLock();
     const root = document.documentElement;
     if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
@@ -2541,6 +2544,128 @@
     link.href = `encounter.html?${params.toString()}`;
   }
 
+  /* -------------------------------------------------------------- score */
+
+  function currentMood() {
+    if (window.TableAudio && typeof window.TableAudio.currentMood === "function") {
+      return window.TableAudio.currentMood();
+    }
+    if (window.MiniPlayer && typeof window.MiniPlayer.mood === "function") {
+      return window.MiniPlayer.mood();
+    }
+    if (window.TableState) return window.TableState.read().mood || "neutral";
+    return "neutral";
+  }
+
+  function scoreDucked() {
+    if (window.TableAudio && typeof window.TableAudio.isDucked === "function") {
+      return window.TableAudio.isDucked();
+    }
+    return Boolean(window.MiniPlayer && window.MiniPlayer.isDucked && window.MiniPlayer.isDucked());
+  }
+
+  function setScoreDuck(on) {
+    if (window.TableAudio && typeof window.TableAudio.duck === "function") {
+      window.TableAudio.duck(on);
+    } else if (window.MiniPlayer && typeof window.MiniPlayer.setDucked === "function") {
+      window.MiniPlayer.setDucked(on);
+    }
+    renderScore();
+  }
+
+  function toggleScoreDuck() {
+    setScoreDuck(!scoreDucked());
+  }
+
+  function panicScore() {
+    if (window.TableAudio && typeof window.TableAudio.panic === "function") {
+      window.TableAudio.panic();
+    } else if (window.MiniPlayer && typeof window.MiniPlayer.panic === "function") {
+      window.MiniPlayer.panic();
+    }
+    announce("The score dropped to silence.");
+    renderScore();
+  }
+
+  function setScoreMood(value) {
+    if (window.TableAudio && typeof window.TableAudio.mood === "function") {
+      window.TableAudio.mood(value);
+    } else if (window.MiniPlayer && typeof window.MiniPlayer.setMood === "function") {
+      window.MiniPlayer.setMood(value);
+    }
+    renderScore();
+  }
+
+  function cycleScoreMood(direction) {
+    const next = window.TableMood
+      ? window.TableMood.next(currentMood(), direction)
+      : "neutral";
+    setScoreMood(next);
+  }
+
+  function renderScore() {
+    const ducked = scoreDucked();
+    const mood = window.TableMood
+      ? window.TableMood.normalise(currentMood())
+      : currentMood();
+    const label = window.TableMood ? window.TableMood.spec(mood).label : "Neutral";
+    ["#score-duck", "#tm-duck"].forEach((selector) => {
+      const button = $(selector);
+      if (!button) return;
+      button.textContent = ducked ? "Unduck" : "Duck";
+      button.setAttribute("aria-pressed", String(ducked));
+    });
+    $$("[data-score-mood]").forEach((button) => {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.scoreMood === mood)
+      );
+    });
+    const tableMood = $("#tm-mood");
+    if (tableMood) tableMood.textContent = `Mood: ${label}`;
+  }
+
+  function bindDuckControl(button) {
+    if (!button) return;
+    let timer = 0;
+    let holding = false;
+    let suppressClick = false;
+    const clear = () => {
+      if (!timer) return;
+      window.clearTimeout(timer);
+      timer = 0;
+    };
+    const release = () => {
+      clear();
+      if (!holding) return;
+      holding = false;
+      setScoreDuck(false);
+      suppressClick = true;
+    };
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      suppressClick = false;
+      clear();
+      /* A quick click toggles; a press held past the threshold ducks only
+         while the button is down, then restores the chosen level. */
+      timer = window.setTimeout(() => {
+        timer = 0;
+        holding = true;
+        setScoreDuck(true);
+      }, 220);
+    });
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("pointerleave", release);
+    button.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      toggleScoreDuck();
+    });
+  }
+
   /* ---------------------------------------------------------------- actions */
 
   function compareInitiative(a, b) {
@@ -3088,6 +3213,22 @@
       });
     }
 
+    bindDuckControl($("#score-duck"));
+    bindDuckControl($("#tm-duck"));
+    const scorePanic = $("#score-panic");
+    if (scorePanic) scorePanic.addEventListener("click", panicScore);
+    const tmPanic = $("#tm-panic");
+    if (tmPanic) tmPanic.addEventListener("click", panicScore);
+    const tmMood = $("#tm-mood");
+    if (tmMood) {
+      tmMood.addEventListener("click", (event) => {
+        cycleScoreMood(event.shiftKey ? -1 : 1);
+      });
+    }
+    $$("[data-score-mood]").forEach((button) => {
+      button.addEventListener("click", () => setScoreMood(button.dataset.scoreMood));
+    });
+
     hold(document, "fullscreenchange", () => {
       if (!document.fullscreenElement && isTableModeOpen()) {
         closeTableMode({ skipFullscreen: true });
@@ -3369,11 +3510,27 @@
           nextTurn();
           return;
         }
-        if (event.key === "ArrowLeft" || event.key.toLowerCase() === "p") {
+        if (event.key === "ArrowLeft") {
           event.preventDefault();
           prevTurn();
           return;
         }
+      }
+      const scoreKey = event.key.toLowerCase();
+      if (scoreKey === "d") {
+        event.preventDefault();
+        toggleScoreDuck();
+        return;
+      }
+      if (scoreKey === "p") {
+        event.preventDefault();
+        panicScore();
+        return;
+      }
+      if (scoreKey === "m") {
+        event.preventDefault();
+        cycleScoreMood(event.shiftKey ? -1 : 1);
+        return;
       }
       if (event.shiftKey) {
         const shiftMatch = QUICK_STINGERS_SHIFT.find(([code]) => code === event.code);

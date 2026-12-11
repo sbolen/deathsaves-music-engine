@@ -12,6 +12,7 @@
  *     scene: { src, title, key, kind, position } | null,
  *     stems: { drone, air, bells, pulse },   // 0..1
  *     volume: 0..1,
+ *     mood: "neutral",                       // filter layer for the score
  *     autoStinger: true,                     // score combat/boss entries
  *     lastTool: "compendium" | "encounter" | "runner" | "sound" | null,
  *     updatedAt: epoch ms
@@ -43,6 +44,7 @@
       scene: null,
       stems: { ...DEFAULT_STEMS },
       volume: DEFAULT_VOLUME,
+      mood: "neutral",
       autoStinger: true,
       lastTool: null,
       updatedAt: 0,
@@ -82,6 +84,7 @@
         pulse: cleanLevel(stems.pulse, DEFAULT_STEMS.pulse),
       },
       volume: cleanLevel(raw.volume, DEFAULT_VOLUME),
+      mood: typeof raw.mood === "string" && raw.mood ? raw.mood : "neutral",
       autoStinger: typeof raw.autoStinger === "boolean" ? raw.autoStinger : true,
       lastTool: typeof raw.lastTool === "string" && raw.lastTool ? raw.lastTool : null,
       updatedAt: Number(raw.updatedAt) || 0,
@@ -151,6 +154,7 @@
     setScene: (scene) => patch({ scene }),
     setStems: (stems) => patch({ stems }),
     setVolume: (volume) => patch({ volume }),
+    setMood: (mood) => patch({ mood: typeof mood === "string" && mood ? mood : "neutral" }),
     setAutoStinger: (autoStinger) => patch({ autoStinger: Boolean(autoStinger) }),
     setLastTool: (tool) => patch({ lastTool: tool }),
     scenePosition: (position) => {

@@ -1,12 +1,15 @@
 /* Table audio — the one audio path for the runner and the campaign conductor.
  *
  * Scenes go through the persistent mini player. Stingers are one-shots. Duck
- * lowers the scene without changing the volume the visitor chose.
+ * lowers the scene without changing the volume the visitor chose; panic fades
+ * out; mood changes the filter layer rather than the scene file.
  *
  * It listens to TableEvents, so a page only has to say what happened:
  *   TableEvents.emit("table.stinger", { src: "/audio/stingers/nat20.mp3" })
  *   TableEvents.emit("table.scene", { entry })
  *   TableEvents.emit("table.duck", { on: true })
+ *   TableEvents.emit("table.mood", { mood: "distant" })
+ *   TableEvents.emit("table.panic", {})
  */
 (function (root) {
   "use strict";
@@ -14,11 +17,13 @@
 
   const STINGER_ROOT = "/audio/stingers/";
   const active = new Set();
-  let ducked = false;
-  let baseVolume = null;
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
+  }
+
+  function player() {
+    return root.MiniPlayer || null;
   }
 
   function stingerSource(src) {
@@ -51,24 +56,35 @@
   }
 
   function setVolume(value) {
-    if (!root.MiniPlayer || typeof root.MiniPlayer.setVolume !== "function") return;
-    root.MiniPlayer.setVolume(value);
+    const mini = player();
+    if (!mini || typeof mini.setVolume !== "function") return;
+    mini.setVolume(value);
   }
 
   function duck(on) {
-    const enabled = Boolean(on);
-    if (enabled) {
-      if (ducked) return;
-      const table = root.TableState;
-      baseVolume = table && typeof table.read === "function" ? table.read().volume : 0.8;
-      ducked = true;
-      setVolume(Math.max(0.03, Number(baseVolume) * 0.35));
-      return;
+    const mini = player();
+    if (!mini || typeof mini.setDucked !== "function") return false;
+    return mini.setDucked(on);
+  }
+
+  function mood(value) {
+    const mini = player();
+    if (!mini || typeof mini.setMood !== "function") return "neutral";
+    return mini.setMood(value);
+  }
+
+  function panic() {
+    const mini = player();
+    if (mini && typeof mini.panic === "function") {
+      mini.panic();
+      return true;
     }
-    if (!ducked) return;
-    ducked = false;
-    setVolume(baseVolume == null ? 0.8 : baseVolume);
-    baseVolume = null;
+    return false;
+  }
+
+  function isDucked() {
+    const mini = player();
+    return Boolean(mini && typeof mini.isDucked === "function" && mini.isDucked());
   }
 
   function wire() {
@@ -77,6 +93,8 @@
     events.on("table.stinger", (event) => stinger(event.src, { volume: event.volume }));
     events.on("table.scene", (event) => scene(event.entry));
     events.on("table.duck", (event) => duck(event.on));
+    events.on("table.mood", (event) => mood(event.mood));
+    events.on("table.panic", () => panic());
   }
 
   root.TableAudio = {
@@ -84,8 +102,12 @@
     scene,
     setVolume,
     duck,
-    isDucked: () => ducked,
+    mood,
+    panic,
+    isDucked,
     active,
+    currentMood: () =>
+      player() && typeof player().mood === "function" ? player().mood() : "neutral",
   };
 
   wire();

@@ -15,9 +15,9 @@
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
-  <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="runner.css?v=2026-12-15a">
+  <link rel="stylesheet" href="runner.css?v=2026-12-15b">
   <link rel="stylesheet" href="loot.css?v=2026-12-10c">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
@@ -145,6 +145,26 @@
             <div id="day-body"></div>
           </section>
 
+          <section class="runner-panel score-panel" aria-labelledby="score-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="score-heading">The score.</h2>
+              </div>
+            </div>
+            <div class="score-actions">
+              <button class="button ghost runner-small" id="score-duck" type="button" aria-pressed="false">Duck</button>
+              <button class="button ghost runner-small" id="score-panic" type="button">Panic</button>
+            </div>
+            <div class="score-moods" id="score-moods" role="group" aria-label="Score mood">
+              <button class="score-mood" type="button" data-score-mood="bright" aria-pressed="false">Bright</button>
+              <button class="score-mood" type="button" data-score-mood="neutral" aria-pressed="true">Neutral</button>
+              <button class="score-mood" type="button" data-score-mood="muffled" aria-pressed="false">Muffled</button>
+              <button class="score-mood" type="button" data-score-mood="distant" aria-pressed="false">Distant</button>
+              <button class="score-mood" type="button" data-score-mood="tense" aria-pressed="false">Tense</button>
+            </div>
+            <p class="runner-hint score-hint">D duck · P panic · M mood (Shift+M back).</p>
+          </section>
+
           <section class="runner-panel loot-runner-panel" aria-labelledby="runner-loot-heading">
             <div class="panel-head">
               <div>
@@ -257,6 +277,11 @@
               <button class="button ghost tm-big" type="button" data-tm-hp="heal" data-amount="5">+5 HP</button>
             </div>
             <div class="table-mode-controls">
+              <button class="button ghost tm-big" id="tm-duck" type="button" aria-pressed="false">Duck</button>
+              <button class="button ghost tm-big" id="tm-panic" type="button">Panic</button>
+              <button class="button ghost tm-big" id="tm-mood" type="button">Mood: Neutral</button>
+            </div>
+            <div class="table-mode-controls">
               <button class="button ghost tm-big" id="tm-roll" type="button">Roll initiative</button>
               <button class="button ghost tm-big" id="tm-reset" type="button">Reset</button>
             </div>
@@ -309,10 +334,11 @@
 
   <script src="page-nav.js?v=2026-12-14e" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
-  <script src="table-state.js?v=2026-12-13c" defer></script>
-  <script src="mini-player.js?v=2026-12-14e" defer></script>
+  <script src="table-state.js?v=2026-12-15a" defer></script>
+  <script src="table-mood.js?v=2026-12-15a" defer></script>
+  <script src="mini-player.js?v=2026-12-15a" defer></script>
   <script src="table-events.js?v=2026-12-14e" defer></script>
-  <script src="table-audio.js?v=2026-12-14e" defer></script>
+  <script src="table-audio.js?v=2026-12-15a" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
   <script src="campaign-state.js?v=2026-12-14h" defer></script>
@@ -320,7 +346,7 @@
   <script src="homebrew.js?v=2026-12-07a" defer></script>
   <script src="loot.js?v=2026-12-09c" defer></script>
   <script src="table-display.js?v=2026-12-15a" defer></script>
-  <script src="runner.js?v=2026-12-15a" defer></script>
+  <script src="runner.js?v=2026-12-15b" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>

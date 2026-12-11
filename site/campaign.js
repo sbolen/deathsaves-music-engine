@@ -110,6 +110,8 @@
     conductorAdvance: $("#conductor-advance"),
     conductorHold: $("#conductor-hold"),
     conductorDuck: $("#conductor-duck"),
+    conductorPanic: $("#conductor-panic"),
+    conductorMoods: $("#conductor-moods"),
     conductorEnd: $("#conductor-end"),
     conductorList: $("#conductor-list"),
     conductorClose: $("#conductor-close"),
@@ -2563,6 +2565,18 @@
     els.conductorAdvance.disabled = !kit.length || index >= kit.length - 1;
     els.conductorHold.textContent = conductor.held ? "Resume" : "Hold";
     els.conductorDuck.textContent = conductor.ducked ? "Unduck" : "Duck";
+    els.conductorDuck.setAttribute("aria-pressed", String(conductor.ducked));
+    const mood = window.TableMood
+      ? window.TableMood.normalise(conductor.mood)
+      : "neutral";
+    if (els.conductorMoods) {
+      $$(".conductor-mood", els.conductorMoods).forEach((button) => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.conductorMood === mood)
+        );
+      });
+    }
 
     els.conductorList.replaceChildren();
     kit.forEach((entry, beatIndex) => {
@@ -2608,12 +2622,19 @@
     if (!session || !els.conductorDialog) return;
     if (els.conductorDialog.open) return;
     if (els.recapDialog && els.recapDialog.open) els.recapDialog.close();
+    const mood =
+      window.TableAudio && typeof window.TableAudio.currentMood === "function"
+        ? window.TableAudio.currentMood()
+        : window.TableState
+          ? window.TableState.read().mood
+          : "neutral";
     conductor = {
       sessionId: session.id,
       index: 0,
       startedAt: Date.now(),
       held: false,
       ducked: false,
+      mood: window.TableMood ? window.TableMood.normalise(mood) : "neutral",
       currentEntry: null,
     };
     startConductorClock();
@@ -2670,6 +2691,57 @@
       window.TableEvents.emit("table.duck", { on: conductor.ducked });
     }
     renderConductor();
+  }
+
+  function panicConductor() {
+    if (!conductor) return;
+    if (window.TableEvents) window.TableEvents.emit("table.panic", {});
+    toast("The score dropped to silence.");
+  }
+
+  function moodConductor(value) {
+    if (!conductor) return;
+    conductor.mood = window.TableMood
+      ? window.TableMood.normalise(value)
+      : "neutral";
+    if (window.TableEvents) {
+      window.TableEvents.emit("table.mood", { mood: conductor.mood });
+    }
+    renderConductor();
+  }
+
+  function cycleConductorMood(direction) {
+    if (!conductor) return;
+    const next = window.TableMood
+      ? window.TableMood.next(conductor.mood, direction)
+      : "neutral";
+    moodConductor(next);
+  }
+
+  function onConductorKeydown(event) {
+    if (!conductor || !els.conductorDialog || !els.conductorDialog.open) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === "d") {
+      event.preventDefault();
+      duckConductor();
+    } else if (key === "p") {
+      event.preventDefault();
+      panicConductor();
+    } else if (key === "m") {
+      event.preventDefault();
+      cycleConductorMood(event.shiftKey ? -1 : 1);
+    }
   }
 
   function endConductor() {
@@ -3279,6 +3351,13 @@
     hold(els.conductorAdvance, "click", advanceConductor);
     hold(els.conductorHold, "click", holdConductor);
     hold(els.conductorDuck, "click", duckConductor);
+    if (els.conductorPanic) hold(els.conductorPanic, "click", panicConductor);
+    if (els.conductorMoods) {
+      $$(".conductor-mood", els.conductorMoods).forEach((button) => {
+        hold(button, "click", () => moodConductor(button.dataset.conductorMood));
+      });
+    }
+    hold(document, "keydown", onConductorKeydown);
     hold(els.conductorEnd, "click", endConductor);
     hold(els.conductorDialog, "click", (event) => {
       if (event.target === els.conductorDialog) closeConductor();

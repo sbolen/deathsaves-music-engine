@@ -29,6 +29,15 @@
   box-shadow: 0 24px 70px var(--shadow-bar);
 }
 .mini-player[hidden] { display: none; }
+.mini-player.is-ducked {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.mini-player.is-ducked .mini-player-eyebrow::after {
+  content: " · ducked";
+  color: var(--accent);
+  letter-spacing: normal;
+  text-transform: lowercase;
+}
 .mini-player-eq {
   grid-area: eq;
   display: block;

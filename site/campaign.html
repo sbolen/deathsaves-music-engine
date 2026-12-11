@@ -17,8 +17,8 @@
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
-  <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-14h">
+  <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-15a">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -527,6 +527,18 @@
 
         <p class="conductor-next" id="conductor-next">Next: —</p>
 
+        <div class="conductor-score" aria-label="Score controls">
+          <span class="conductor-score-label">Mood</span>
+          <div class="conductor-moods" id="conductor-moods" role="group" aria-label="Score mood">
+            <button class="conductor-mood" type="button" data-conductor-mood="bright" aria-pressed="false">Bright</button>
+            <button class="conductor-mood" type="button" data-conductor-mood="neutral" aria-pressed="true">Neutral</button>
+            <button class="conductor-mood" type="button" data-conductor-mood="muffled" aria-pressed="false">Muffled</button>
+            <button class="conductor-mood" type="button" data-conductor-mood="distant" aria-pressed="false">Distant</button>
+            <button class="conductor-mood" type="button" data-conductor-mood="tense" aria-pressed="false">Tense</button>
+          </div>
+          <button class="button ghost conductor-panic" id="conductor-panic" type="button">Panic</button>
+        </div>
+
         <div class="conductor-controls">
           <button class="button primary" id="conductor-start" type="button">Start</button>
           <button class="button" id="conductor-back" type="button">Back</button>
@@ -580,16 +592,17 @@
   </noscript>
   <script src="page-nav.js?v=2026-12-14e" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
-  <script src="table-state.js?v=2026-12-13c" defer></script>
+  <script src="table-state.js?v=2026-12-15a" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
   <script src="campaign-state.js?v=2026-12-14h" defer></script>
   <script src="notebook.js?v=2026-12-14h" defer></script>
-  <script src="mini-player.js?v=2026-12-14f" defer></script>
+  <script src="table-mood.js?v=2026-12-15a" defer></script>
+  <script src="mini-player.js?v=2026-12-15a" defer></script>
   <script src="table-events.js?v=2026-12-14f" defer></script>
-  <script src="table-audio.js?v=2026-12-14f" defer></script>
+  <script src="table-audio.js?v=2026-12-15a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-14h" defer></script>
+  <script src="campaign.js?v=2026-12-15a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

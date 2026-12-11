@@ -10,10 +10,10 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#5 are merged; `main` is `818325c`. Table mode +
-player display is implemented on `feature/table-mode-display` and open as PR #6;
-the next slice after it merges is duck, panic, and mood. See `HANDOFF.md` (parent
-workspace) before starting.
+**Current state:** PRs #1–#6 are merged; `main` is `d8105a9`. Duck, panic, and
+mood is implemented on `feature/duck-panic-mood` and open as PR #7; the next
+slice after it merges is the command palette and global undo. See `HANDOFF.md`
+(parent workspace) before starting.
 
 ## Priority key
 
@@ -49,25 +49,27 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Table mode + player display** — implemented in PR #6 (open): a full-screen
-   runner and a `BroadcastChannel` second window for the TV. Merge it, then move
-   to the audio-craft slice. See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 5.
-5. **Duck, panic, and mood** — the audio-craft slice after table mode. See
-   `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 3.
+4. **Duck, panic, and mood** — implemented in PR #7 (open): hold-or-toggle duck,
+   a fast panic fade, and a filter-based mood layer. Merge it, then move to the
+   command palette. See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 3.
+5. **Command palette + global undo** — the speed layer after the score controls.
+   See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 6.
 
 ## DM session conductor
 
 **Shipped in PR #4:** `TableEvents` + `TableAudio`, auto-score cues with the cue
 toast, session run sheets, the conductor view, and the end-session recap.
 
-**In review in PR #6:** table mode + player display — the safe `BroadcastChannel`
+**Shipped in PR #6:** table mode + player display — the safe `BroadcastChannel`
 display, the shared snapshot contract, and the full-screen runner with wake lock.
-The rows below are the follow-ons; see `HANDOFF.md` for the current order.
+
+**In review in PR #7:** duck, panic, and mood — the filter-based mood layer and
+the score controls on the runner and conductor. The rows below are the
+follow-ons; see `HANDOFF.md` for the current order.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Table mode + player display | Next (PR #6 open) | Full-screen runner and a `BroadcastChannel` second window for the TV; merge PR #6 | `DM-EXPANSION.md` §6 bet 5 |
-| Duck, panic, and mood layer | Soon | Audio craft pass on the mini player's gain/filter graph | `DM-EXPANSION.md` §6 bet 3 |
+| Duck, panic, and mood layer | Next (PR #7 open) | Merge PR #7, then start the command palette | `DM-EXPANSION.md` §6 bet 3 |
 | Command palette + global undo | Soon | One search/command surface over the compendium and runner | `DM-EXPANSION.md` §6 bet 6 |
 | Discord recap and loot | Later | When the campaign recap ships and bot users ask for it | `DM-EXPANSION.md` §6 bet 7 |
 | Remote/hybrid room code | Later | Only after table mode proves the in-person loop | `DM-EXPANSION.md` §6 bet 7 |
