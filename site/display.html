@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player Display — DeathSaves.rip</title>
+  <meta name="description" content="A player-safe table display: scene, round, current turn, initiative order, party HP, and conditions synced from the DeathSaves runner.">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="theme.js?v=2026-12-13a"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-13d">
+  <link rel="stylesheet" href="display.css?v=2026-12-15a">
+</head>
+<body class="display-page">
+  <main class="display" id="main" aria-label="Player display">
+    <header class="display-header">
+      <div class="display-brand">
+        <span class="display-wordmark">DeathSaves</span>
+        <span class="display-subtitle">Player display</span>
+      </div>
+      <div class="display-header-tools">
+        <p class="display-live" id="display-live" role="status" aria-live="polite">Waiting for the runner</p>
+        <button class="display-fullscreen" id="display-fullscreen" type="button">Full screen</button>
+      </div>
+    </header>
+
+    <section class="display-scene is-quiet" id="display-scene" aria-labelledby="display-scene-title">
+      <div class="display-scene-copy">
+        <p class="display-scene-kind" id="display-scene-kind">Scene</p>
+        <h1 class="display-scene-title" id="display-scene-title">The table is quiet</h1>
+      </div>
+      <div class="display-wave" id="display-wave" aria-hidden="true"></div>
+    </section>
+
+    <div class="display-main">
+      <section class="display-current" aria-labelledby="display-current-name">
+        <div class="display-current-head">
+          <p class="display-kicker" id="display-current-kicker">Waiting</p>
+          <div class="display-tags" id="display-current-tags"></div>
+        </div>
+        <h2 class="display-current-name" id="display-current-name">Open the runner</h2>
+        <p class="display-current-meta" id="display-current-meta">Start table mode to send the fight to this window.</p>
+        <div class="display-current-hp" id="display-current-hp"></div>
+        <div class="display-conditions" id="display-current-conditions"></div>
+      </section>
+
+      <section class="display-order-panel" aria-labelledby="display-order-heading">
+        <div class="display-order-head">
+          <div>
+            <p class="display-kicker">Initiative</p>
+            <h2 id="display-order-heading">Order of battle</h2>
+          </div>
+          <div class="display-order-meta">
+            <p id="display-round">Round 1</p>
+            <p id="display-count">No combatants</p>
+          </div>
+        </div>
+        <ol class="display-order" id="display-order">
+          <li class="display-empty">The order appears here when the fight begins.</li>
+        </ol>
+      </section>
+    </div>
+
+    <footer class="display-footer">
+      <span>Synced privately from the runner on this device.</span>
+      <span>No account · no backend</span>
+    </footer>
+  </main>
+
+  <noscript>
+    <p class="display-noscript">The player display needs JavaScript and a running runner window on this device.</p>
+  </noscript>
+
+  <script src="table-display.js?v=2026-12-15a" defer></script>
+  <script src="display.js?v=2026-12-15a" defer></script>
+</body>
+</html>

@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="runner.css?v=2026-12-12c">
+  <link rel="stylesheet" href="runner.css?v=2026-12-15a">
   <link rel="stylesheet" href="loot.css?v=2026-12-10c">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
@@ -36,6 +36,8 @@
           <button class="button ghost" id="add-players-hero" type="button" aria-controls="player-form" aria-expanded="false">Add players</button>
           <button class="button ghost" id="save-encounter" type="button" aria-expanded="false" aria-controls="save-form">Save encounter</button>
           <a class="button ghost" id="edit-encounter" href="encounter.html">Edit encounter</a>
+          <button class="button ghost" id="table-mode-open" type="button">Table mode</button>
+          <a class="button ghost" href="display.html" target="deathsaves-display" rel="noopener">Open player display</a>
           <a class="button ghost" href="toolkit.html">Compendium</a>
         </div>
         <form class="saved-form" id="save-form" hidden>
@@ -225,6 +227,53 @@
       </div>
     </section>
 
+    <section class="table-mode" id="table-mode" role="dialog" aria-modal="true" aria-label="Table mode" hidden>
+      <div class="table-mode-frame">
+        <header class="table-mode-top">
+          <div class="table-mode-scene">
+            <p class="table-mode-eyebrow">Scene</p>
+            <p class="table-mode-scene-title" id="tm-scene">No scene set</p>
+          </div>
+          <p class="table-mode-round" id="tm-round">Round 1</p>
+          <button class="button ghost table-mode-exit" id="tm-exit" type="button">Exit table mode</button>
+        </header>
+
+        <div class="table-mode-body">
+          <section class="table-mode-turn" aria-labelledby="tm-current">
+            <p class="table-mode-eyebrow" id="tm-kicker">Current turn</p>
+            <h2 id="tm-current">Roll initiative</h2>
+            <p class="table-mode-meta" id="tm-meta"></p>
+            <div class="table-mode-hp" id="tm-hp"></div>
+            <div class="table-mode-conditions" id="tm-conditions"></div>
+
+            <div class="table-mode-controls">
+              <button class="button ghost tm-big" id="tm-prev" type="button" disabled>← Previous</button>
+              <button class="button primary tm-big" id="tm-next" type="button" disabled>Next turn →</button>
+            </div>
+            <div class="table-mode-controls table-mode-hp-controls" id="tm-hp-controls" hidden>
+              <button class="button ghost tm-big" type="button" data-tm-hp="damage" data-amount="5">−5 HP</button>
+              <button class="button ghost tm-big" type="button" data-tm-hp="damage" data-amount="1">−1 HP</button>
+              <button class="button ghost tm-big" type="button" data-tm-hp="heal" data-amount="1">+1 HP</button>
+              <button class="button ghost tm-big" type="button" data-tm-hp="heal" data-amount="5">+5 HP</button>
+            </div>
+            <div class="table-mode-controls">
+              <button class="button ghost tm-big" id="tm-roll" type="button">Roll initiative</button>
+              <button class="button ghost tm-big" id="tm-reset" type="button">Reset</button>
+            </div>
+          </section>
+
+          <section class="table-mode-order-panel" aria-labelledby="tm-order-heading">
+            <div class="table-mode-order-head">
+              <h2 id="tm-order-heading">Order of battle</h2>
+              <p id="tm-count"></p>
+            </div>
+            <ol class="table-mode-order" id="tm-order"></ol>
+            <p class="table-mode-hint">Tap a combatant to make it the current turn.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <section class="section toolkit-legal" id="legal">
       <div class="section-head">
         <h2>Open content, credited.</h2>
@@ -270,7 +319,8 @@
   <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
   <script src="loot.js?v=2026-12-09c" defer></script>
-  <script src="runner.js?v=2026-12-14h" defer></script>
+  <script src="table-display.js?v=2026-12-15a" defer></script>
+  <script src="runner.js?v=2026-12-15a" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>

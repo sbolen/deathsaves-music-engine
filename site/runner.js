@@ -120,6 +120,9 @@
   let lootPromise = null;
   let lootFailed = false;
   let lastLoot = null;
+  let displayChannel = null;
+  let wakeLock = null;
+  let tableModeOpener = null;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -211,6 +214,7 @@
       if (state.combatants.length) restore();
 
       bindEvents();
+      openDisplayChannel();
       renderAll();
       loadLoot();
     } catch (error) {
@@ -748,6 +752,14 @@
     return activeCombatants()[state.turn] || null;
   }
 
+  /* The scene lives in TableState so the mini player, the display, and table
+     mode all read the same record instead of a second runner-owned copy. */
+  function currentScene() {
+    if (!window.TableState || typeof window.TableState.read !== "function") return null;
+    const table = window.TableState.read();
+    return table && table.scene ? table.scene : null;
+  }
+
   function creatureFor(combatant) {
     return byKey.get(combatant.key) || null;
   }
@@ -1070,6 +1082,247 @@
     updateEditLink();
   }
 
+  /* ------------------------------------------------------- player display */
+
+  function displayInput() {
+    const current = state.started ? currentCombatant() : null;
+    return {
+      started: state.started,
+      round: state.round,
+      combatants: activeCombatants(),
+      currentId: current ? current.id : "",
+      scene: currentScene(),
+    };
+  }
+
+  function publishDisplay() {
+    if (!displayChannel || !window.TableDisplay) return;
+    try {
+      window.TableDisplay.post(displayChannel, displayInput());
+    } catch (_) {
+      /* A closed channel must never interrupt the fight. */
+    }
+  }
+
+  function openDisplayChannel() {
+    if (displayChannel || !("BroadcastChannel" in window) || !window.TableDisplay) return;
+    displayChannel = new BroadcastChannel(window.TableDisplay.CHANNEL);
+    displayChannel.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "request") publishDisplay();
+    });
+    if (window.TableState) {
+      hold(document, window.TableState.EVENT, () => {
+        publishDisplay();
+        renderTableMode();
+      });
+    }
+    if (window.SiteNav && typeof window.SiteNav.onLeave === "function") {
+      window.SiteNav.onLeave(() => {
+        if (displayChannel) displayChannel.close();
+        displayChannel = null;
+        closeTableMode({ silent: true });
+      });
+    }
+    publishDisplay();
+  }
+
+  /* ----------------------------------------------------------- table mode */
+
+  function isTableModeOpen() {
+    const panel = $("#table-mode");
+    return Boolean(panel && !panel.hidden);
+  }
+
+  function acquireWakeLock() {
+    if (!isTableModeOpen() || !("wakeLock" in navigator) || wakeLock) return;
+    navigator.wakeLock
+      .request("screen")
+      .then((lock) => {
+        if (!isTableModeOpen()) {
+          lock.release().catch(() => {});
+          return;
+        }
+        wakeLock = lock;
+        lock.addEventListener("release", () => {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      })
+      .catch(() => {
+        wakeLock = null;
+      });
+  }
+
+  function releaseWakeLock() {
+    const lock = wakeLock;
+    wakeLock = null;
+    if (lock) lock.release().catch(() => {});
+  }
+
+  function openTableMode() {
+    const panel = $("#table-mode");
+    if (!panel || !panel.hidden) return;
+    tableModeOpener = document.activeElement;
+    panel.hidden = false;
+    document.body.classList.add("is-table-mode");
+    renderTableMode();
+    acquireWakeLock();
+    const root = document.documentElement;
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+    window.setTimeout(() => {
+      const exit = $("#tm-exit");
+      if (exit) exit.focus({ preventScroll: true });
+    }, 0);
+    announce("Table mode on.");
+  }
+
+  function closeTableMode({ silent = false, skipFullscreen = false } = {}) {
+    const panel = $("#table-mode");
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    document.body.classList.remove("is-table-mode");
+    releaseWakeLock();
+    if (!skipFullscreen && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    if (silent) {
+      tableModeOpener = null;
+      return;
+    }
+    announce("Table mode off.");
+    const opener = tableModeOpener;
+    tableModeOpener = null;
+    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+  }
+
+  function setTurnTo(id) {
+    if (!state.started) return;
+    const index = activeCombatants().findIndex((combatant) => combatant.id === id);
+    if (index < 0) return;
+    state.turn = index;
+    persist();
+    renderTurn();
+    refreshCards();
+    renderReminders();
+    scrollCurrentIntoView();
+  }
+
+  function renderTableMode() {
+    const panel = $("#table-mode");
+    if (!panel || panel.hidden) return;
+    const active = activeCombatants();
+    const current = state.started ? currentCombatant() : null;
+    const scene = currentScene();
+
+    const sceneNode = $("#tm-scene");
+    if (sceneNode) sceneNode.textContent = scene ? scene.title : "No scene set";
+    const roundNode = $("#tm-round");
+    if (roundNode) roundNode.textContent = `Round ${state.round}`;
+    const count = $("#tm-count");
+    if (count) {
+      count.textContent = `${active.length} combatant${active.length === 1 ? "" : "s"}`;
+    }
+
+    const kicker = $("#tm-kicker");
+    const heading = $("#tm-current");
+    const meta = $("#tm-meta");
+    if (kicker && heading && meta) {
+      if (!active.length) {
+        kicker.textContent = "Table mode";
+        heading.textContent = "No combatants";
+        meta.textContent = "Add players or build a roster to begin.";
+      } else if (!state.started) {
+        kicker.textContent = "Waiting";
+        heading.textContent = "Roll initiative";
+        meta.textContent = `${active.length} combatant${
+          active.length === 1 ? "" : "s"
+        } · ${state.rules} rules · party of ${Math.max(state.party, state.players.length)} at level ${state.level}`;
+      } else if (!current) {
+        kicker.textContent = "Waiting";
+        heading.textContent = "No active turn";
+        meta.textContent = "The next turn will appear here.";
+      } else {
+        kicker.textContent = current.kind === "player" ? "Player turn" : "Monster turn";
+        heading.textContent = current.label;
+        const parts = [
+          `Turn ${state.turn + 1} of ${active.length}`,
+          `Initiative ${current.initiative === null ? "—" : current.initiative}`,
+          `${current.hp} / ${current.maxHp} HP`,
+        ];
+        if (current.tempHp) parts.push(`+${current.tempHp} temp`);
+        meta.textContent = parts.join(" · ");
+      }
+    }
+
+    const hp = $("#tm-hp");
+    if (hp) {
+      hp.replaceChildren();
+      if (current && state.started) {
+        const line = el("div", "tm-hp-line");
+        const bar = el("div", "tm-hp-bar");
+        const fill = el("span", "tm-hp-fill");
+        fill.style.width = `${clamp((current.hp / current.maxHp) * 100, 0, 100)}%`;
+        if (current.hp <= 0) fill.classList.add("is-down");
+        else if (current.hp <= current.maxHp / 2) fill.classList.add("is-bloodied");
+        bar.append(fill);
+        line.append(bar, el("span", "tm-hp-numbers", `${current.hp} / ${current.maxHp}`));
+        hp.append(line);
+      }
+    }
+
+    const conditions = $("#tm-conditions");
+    if (conditions) {
+      conditions.replaceChildren();
+      if (current && state.started) {
+        current.conditions.forEach((condition) => {
+          conditions.append(el("span", "table-mode-condition", condition));
+        });
+      }
+    }
+
+    const hpControls = $("#tm-hp-controls");
+    if (hpControls) hpControls.hidden = !current || !state.started;
+    const prev = $("#tm-prev");
+    const next = $("#tm-next");
+    const roll = $("#tm-roll");
+    if (prev) prev.disabled = !state.started || !active.length;
+    if (next) next.disabled = !state.started || !active.length;
+    if (roll) {
+      roll.disabled = !active.length;
+      roll.textContent = state.started ? "Reroll initiative" : "Roll initiative";
+    }
+
+    const order = $("#tm-order");
+    if (!order) return;
+    order.replaceChildren();
+    active.forEach((combatant, index) => {
+      const row = el("button", "table-mode-row");
+      row.type = "button";
+      row.dataset.tmTurn = combatant.id;
+      row.disabled = !state.started;
+      row.classList.toggle("is-current", Boolean(current && current.id === combatant.id));
+      row.classList.toggle("is-player", combatant.kind === "player");
+      row.classList.toggle("is-down", combatant.hp <= 0);
+      if (current && current.id === combatant.id) row.setAttribute("aria-current", "true");
+      const body = el("span", "tm-row-body");
+      body.append(el("span", "tm-row-name", combatant.label));
+      if (combatant.conditions.length) {
+        body.append(el("span", "tm-row-conditions", combatant.conditions.join(", ")));
+      }
+      row.append(
+        el("span", "tm-row-index", String(index + 1)),
+        el("span", "tm-row-init", combatant.initiative === null ? "—" : String(combatant.initiative)),
+        body,
+        el("span", "tm-row-hp", `${combatant.hp} / ${combatant.maxHp}`)
+      );
+      const item = el("li");
+      item.append(row);
+      order.append(item);
+    });
+    if (!active.length) {
+      order.append(el("li", "table-mode-empty", "No combatants in the order yet."));
+    }
+  }
+
   function renderPartyNudge() {
     const nudge = $("#party-nudge");
     if (!nudge) return;
@@ -1182,6 +1435,9 @@
       buttons.roll.disabled = !hasCombatants;
       buttons.roll.textContent = state.started ? "Reroll initiative" : "Roll initiative";
     }
+
+    publishDisplay();
+    renderTableMode();
   }
 
   function cssEscape(value) {
@@ -2801,6 +3057,47 @@
     const print = $("#print-runner");
     if (print) print.addEventListener("click", () => window.print());
 
+    const tableMode = $("#table-mode-open");
+    if (tableMode) tableMode.addEventListener("click", openTableMode);
+    const tmExit = $("#tm-exit");
+    if (tmExit) tmExit.addEventListener("click", () => closeTableMode());
+    const tmPrev = $("#tm-prev");
+    if (tmPrev) tmPrev.addEventListener("click", prevTurn);
+    const tmNext = $("#tm-next");
+    if (tmNext) tmNext.addEventListener("click", nextTurn);
+    const tmRoll = $("#tm-roll");
+    if (tmRoll) tmRoll.addEventListener("click", rollInitiative);
+    const tmReset = $("#tm-reset");
+    if (tmReset) tmReset.addEventListener("click", resetRunner);
+
+    const tmHp = $("#tm-hp-controls");
+    if (tmHp) {
+      tmHp.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-tm-hp]");
+        if (!button) return;
+        const current = currentCombatant();
+        if (current) applyHp(current, button.dataset.tmHp, Number(button.dataset.amount));
+      });
+    }
+
+    const tmOrder = $("#tm-order");
+    if (tmOrder) {
+      tmOrder.addEventListener("click", (event) => {
+        const row = event.target.closest("[data-tm-turn]");
+        if (row) setTurnTo(row.dataset.tmTurn);
+      });
+    }
+
+    hold(document, "fullscreenchange", () => {
+      if (!document.fullscreenElement && isTableModeOpen()) {
+        closeTableMode({ skipFullscreen: true });
+      }
+    });
+
+    hold(document, "visibilitychange", () => {
+      if (document.visibilityState === "visible" && isTableModeOpen()) acquireWakeLock();
+    });
+
     $$(".loot-mode").forEach((button) => {
       button.addEventListener("click", () => {
         const mode = button.dataset.lootMode;
@@ -3060,6 +3357,23 @@
           target.isContentEditable)
       ) {
         return;
+      }
+      if (isTableModeOpen()) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeTableMode();
+          return;
+        }
+        if (event.key === "ArrowRight" || event.key.toLowerCase() === "n") {
+          event.preventDefault();
+          nextTurn();
+          return;
+        }
+        if (event.key === "ArrowLeft" || event.key.toLowerCase() === "p") {
+          event.preventDefault();
+          prevTurn();
+          return;
+        }
       }
       if (event.shiftKey) {
         const shiftMatch = QUICK_STINGERS_SHIFT.find(([code]) => code === event.code);
