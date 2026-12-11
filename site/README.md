@@ -447,8 +447,8 @@ OpenColor hue:
   OpenColor gray-9; the light-mode alignment accents are darkened shade-8/9
   variants so every family keeps its text contrast.
 - `theme.js` runs in `<head>`, applies the saved theme before first paint,
-  fills the native **Theme Alignment** dropdown (Default first), and stores the
-  choice in `localStorage` under `deathsaves-theme`.
+  builds the **Appearance** popover's 3×3 alignment chart in the header, and
+  stores the choice in `localStorage` under `deathsaves-theme`.
 - `app.js` reads `--viz-low`, `--viz-mid`, and `--viz-high` for the EQ canvas
   gradient. On `themechange` and `modechange` it clears the palette cache and
   repaints immediately, so the resting meter follows even while playback is
@@ -458,7 +458,7 @@ OpenColor hue:
   `themechange` and `modechange`. It keeps the widget's white light-theme label
   and cup in both color modes, and falls back to a themed link if the widget
   cannot load.
-- The **sun / moon** control next to Theme Alignment switches color mode. The
+- The **sun / moon** switch inside the Appearance popover changes color mode. The
   active icon uses `--accent`; the inactive icon uses `--muted`. The choice is
   stored under `deathsaves-mode` and applied as `data-mode` before first paint.
 - Light mode uses the OpenColor gray family for the page (`#f8f9fa`, `#f1f3f5`,
@@ -476,10 +476,12 @@ OpenColor hue:
   and body text are at least 4.5:1 in both modes; visualizer graphics are at
   least 3:1. Lighthouse accessibility scores 100 on the home and about pages in
   both light and dark modes.
-- The mode and Theme Alignment controls sit under the primary nav, right-aligned,
-  and above any hub's second-row section nav. They stay hidden until `theme.js`
-  fills them, so the page still reads normally with JavaScript disabled
-  (default dark theme).
+- The Appearance control closes the primary nav row: a swatch plus the current
+  alignment name, styled like the nav links beside it. Opening it reveals the
+  nine palettes as a 3×3 chart with a Light/Dark switch and a reset. On phones
+  it joins the Play button as a round swatch and the panel right-aligns under
+  the header. It stays hidden until `theme.js` builds the chart, so the page
+  still reads normally with JavaScript disabled (default dark theme).
 
 ## Notes
 

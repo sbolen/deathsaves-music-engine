@@ -1,6 +1,6 @@
 /* Ko-fi support button.
    The stock widget takes a fixed brand color, so initialize it with the current
-   Theme Alignment accent and repaint when theme.js switches palette or mode.
+   Appearance accent and repaint when theme.js switches palette or mode.
    If the widget cannot load, fall back to a themed link. */
 (() => {
   "use strict";

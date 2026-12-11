@@ -563,6 +563,15 @@ a { color: inherit; }
 .site-nav a:focus-visible { color: var(--text); border-color: var(--accent); }
 .site-nav a[aria-current="page"] { color: var(--text); border-color: var(--highlight); }
 
+/* The action cluster: appearance and playback, the two controls that are not
+   navigation. Grouping them keeps the pair together when the header wraps. */
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: none;
+}
+
 /* Play is the one persistent action in the header. On every page it resumes
    the scene saved on this device; with nothing saved it starts the dungeon.
    The sound hub wires it to its full player instead of the mini player. */
@@ -570,7 +579,6 @@ a { color: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: 22px;
   padding: 9px 15px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -664,27 +672,104 @@ a { color: inherit; }
 }
 
 /* ---------------------------------------------------------------------------
-   Theme selector
-   A native select keeps the dropdown accessible and compact. The label and
-   swatch show the current palette. The control is a full-width row in the
-   header, directly under the primary nav and above any hub section nav, and
-   aligns to the right edge of the content. Hidden until theme.js is ready.
+   Appearance control
+   The current alignment sits at the end of the primary nav row, styled as one
+   of its items. Opening it reveals the alignment chart: the nine palettes as
+   a 3x3 grid plus the Light/Dark switch. The old full-width select row is
+   gone; a cosmetic preference no longer outranks the navigation. Hidden until
+   theme.js has built the chart and wired the popover.
    --------------------------------------------------------------------------- */
-.theme-bar {
-  position: relative;
-  z-index: 2;
-  flex-basis: 100%;
-  display: none;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-}
-.theme-bar.is-ready { display: flex; }
 .theme-control {
+  position: relative;
+  flex: none;
+  display: none;
+}
+.theme-control.is-ready { display: block; }
+
+.theme-trigger {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  min-width: 0;
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.theme-trigger:hover,
+.theme-trigger:focus-visible,
+.theme-control.is-open .theme-trigger {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.theme-control.is-open .theme-chevron { transform: rotate(225deg); }
+
+.theme-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 14px);
+  right: 0;
+  width: 336px;
+  max-width: calc(100vw - 36px);
+  padding: 15px 16px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  /* Opaque: the popover sits over the hero copy, so the translucent surface
+     tokens used by cards would let the headline read through the chart. */
+  background: var(--bg-1);
+  box-shadow: 0 24px 60px var(--shadow-bar);
+}
+.theme-menu[hidden] { display: none; }
+
+.theme-menu-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.theme-menu-title {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.theme-reset {
+  appearance: none;
+  border: 0;
+  padding: 4px 2px;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.theme-reset:hover,
+.theme-reset:focus-visible { color: var(--accent); }
+
+.theme-menu-label {
+  display: block;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.theme-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0 2px;
 }
 .mode-toggle {
   display: inline-flex;
@@ -738,62 +823,93 @@ a { color: inherit; }
 }
 .mode-veil.is-on { opacity: 1; }
 
-.theme-bar-label {
-  flex: none;
-  color: var(--faint);
-  font-size: var(--type-micro);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 .theme-swatch {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--highlight));
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
-.theme-select-wrap {
+
+/* The alignment chart: three columns (lawful to chaotic) by three rows
+   (good to evil). Each cell is a labelled radio, so the grid works from the
+   keyboard and reads as a nine-item group to a screen reader. */
+.theme-chart {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.theme-chart > legend { margin-bottom: 8px; }
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.theme-cell {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-}
-.theme-select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 34px;
-  min-width: 168px;
-  max-width: min(240px, 62vw);
-  padding: 7px 32px 7px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--soft-1);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--type-small);
-  letter-spacing: 0.01em;
+  gap: 7px;
+  padding: 9px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.theme-select:hover {
-  border-color: var(--accent-soft);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+.theme-cell:hover {
+  background: var(--soft-1);
+  border-color: var(--line-soft);
 }
-.theme-select option {
-  background: var(--option-bg);
-  color: var(--text);
+.theme-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--highlight));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  transition: transform 0.15s ease;
+}
+.theme-cell:hover .theme-chip { transform: scale(1.08); }
+.theme-cell-input:checked + .theme-chip {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-cell-input:focus-visible + .theme-chip {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.theme-cell-name {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 2.3em;
+  color: var(--muted);
+  font-size: var(--type-micro);
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.theme-cell-input:checked ~ .theme-cell-name { color: var(--text); }
+.theme-menu .mode-button {
+  width: 40px;
+  height: 32px;
+}
+.theme-menu .mode-button svg {
+  width: 17px;
+  height: 17px;
 }
 .theme-chevron {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  width: 7px;
-  height: 7px;
-  margin-top: -5px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
+  transition: transform 0.15s ease;
   pointer-events: none;
 }
 
@@ -2341,6 +2457,14 @@ h1 em {
   .build-grid { grid-template-columns: 1fr; }
 }
 
+/* Tablet: between the desktop row and the phone layout the header is too
+   narrow for wordmark + five links + alignment + Play. Let the alignment
+   trigger and Play keep the second row together on the right instead of
+   leaving the Play pill floating alone under the wordmark. */
+@media (min-width: 721px) and (max-width: 980px) {
+  .site-actions { margin-left: auto; }
+}
+
 @media (max-width: 720px) {
   /* Eight filter chips wrap to several rows and push the first scene below
      the fold. Keep them on one horizontal rail so the list starts in the
@@ -2367,14 +2491,13 @@ h1 em {
   .site-header {
     flex-wrap: wrap;
     justify-content: flex-start;
-    gap: 12px;
+    gap: 10px;
   }
   .wordmark { order: 1; }
   .nav-toggle { order: 2; }
-  .site-play { order: 3; margin-left: auto; }
+  .site-actions { order: 3; margin-left: auto; gap: 8px; }
   .site-nav { order: 4; margin-left: 0; }
-  .theme-bar { order: 5; }
-  .section-nav { order: 6; }
+  .section-nav { order: 5; }
   /* The header collapses to the round play control; the label lives in the
      accessible name so the button stays a full tap target. */
   .js .site-play {
@@ -2407,17 +2530,37 @@ h1 em {
     padding-top: 10px;
     font-size: var(--type-label);
   }
-  .theme-bar {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
+  /* On phones the trigger joins the action cluster beside Play as a round
+     swatch button; the alignment name lives in the accessible name. The
+     popover anchors to the header and spans its content width, so it stays on
+     screen even when the cluster wraps. */
+  .theme-control { position: static; }
+  .theme-trigger {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--soft-1);
+    color: var(--text);
   }
-  .theme-control { gap: 6px; }
-  .theme-bar-label {
-    font-size: var(--type-micro);
-    letter-spacing: 0.1em;
+  .theme-trigger:hover,
+  .theme-trigger:focus-visible { border-color: var(--accent); }
+  .theme-control.is-open .theme-trigger {
+    border-color: var(--accent);
+    background: var(--soft-2);
   }
-  .theme-select { min-width: 135px; font-size: var(--type-copy); }
+  .theme-trigger-label,
+  .theme-chevron { display: none; }
+  .theme-swatch { width: 14px; height: 14px; }
+  .theme-menu {
+    top: calc(100% + 10px);
+    right: 28px;
+    left: auto;
+    width: min(400px, calc(100vw - 56px));
+    max-width: none;
+  }
   .about-index { grid-template-columns: 1fr; gap: 0; }
   .license-split { grid-template-columns: 1fr; gap: 28px; }
   .build-facts { grid-template-columns: 1fr; }
@@ -2430,6 +2573,10 @@ h1 em {
 
 @media (max-width: 620px) {
   .site-header { padding: 20px 18px 0; }
+  .theme-menu {
+    right: 18px;
+    width: min(400px, calc(100vw - 36px));
+  }
   .site-nav { font-size: var(--type-small); }
   main { padding: 0 18px; }
   .scene-subnav { --nav-gutter: 18px; }
@@ -2458,16 +2605,6 @@ h1 em {
     display: block;
     -webkit-line-clamp: unset;
     line-clamp: unset;
-  }
-}
-
-/* Below this width the 16px select no longer shares a row with its label. */
-@media (max-width: 380px) {
-  .theme-control {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    max-width: 100%;
-    row-gap: 6px;
   }
 }
 
