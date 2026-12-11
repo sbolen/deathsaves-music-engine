@@ -47,14 +47,14 @@ const SCENE_GROUP_IDS = new Set(SCENE_GROUPS.map((group) => group.id));
 
 // Stinger browser groupings. The manifest's `category` selects one of these.
 const STINGER_GROUPS = [
-  { id: "checks", label: "Dice & Checks", note: "Rolls, saves, initiative, and attention." },
+  { id: "checks", label: "Dice & Checks", note: "Rolls, saves, initiative, clocks, and attention." },
   { id: "combat", label: "Combat", note: "Hits, misses, hazards, and conditions." },
-  { id: "exploration", label: "Exploration", note: "Stealth, loot, locks, doors, and puzzles." },
-  { id: "social", label: "Social", note: "Persuasion, intimidation, and deception." },
-  { id: "magic", label: "Magic", note: "Casting, countering, summoning, and travel." },
-  { id: "villain", label: "Villain & Boss", note: "Reveals, lair actions, phases, and escapes." },
-  { id: "recovery", label: "Death & Recovery", note: "Death saves, stabilization, healing, and last words." },
-  { id: "table", label: "Inspiration & Table", note: "Inspiration, level-ups, and session beats." },
+  { id: "exploration", label: "Exploration", note: "Stealth, loot, locks, doors, puzzles, and clues." },
+  { id: "social", label: "Social", note: "Persuasion, intimidation, deception, and a caught lie." },
+  { id: "magic", label: "Magic", note: "Casting, counters, concentration, surges, and travel." },
+  { id: "villain", label: "Villain & Boss", note: "Reveals, lair actions, phases, escapes, and the fall." },
+  { id: "recovery", label: "Death & Recovery", note: "Drops, death saves, stabilization, healing, and last words." },
+  { id: "table", label: "Inspiration & Table", note: "Inspiration, rests, divine aid, and session beats." },
 ];
 const STINGER_GROUP_IDS = new Set(STINGER_GROUPS.map((group) => group.id));
 

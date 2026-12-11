@@ -776,6 +776,15 @@ button.combatant-link {
   gap: 6px;
 }
 
+.stinger-bank-label {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: var(--type-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .stinger-button {
   display: flex;
   align-items: center;

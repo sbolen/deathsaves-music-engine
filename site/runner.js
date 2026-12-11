@@ -57,6 +57,23 @@
     ["B", "boss_reveal"],
   ];
 
+  // The second bank. These fire on Shift + the digit (or Shift+B) so the
+  // original twelve never move. Keyed by event.code so the mapping survives
+  // layouts where Shift+1 is not the "!" character.
+  const QUICK_STINGERS_SHIFT = [
+    ["Digit1", "downed", "⇧1"],
+    ["Digit2", "concentration_broken", "⇧2"],
+    ["Digit3", "character_death", "⇧3"],
+    ["Digit4", "short_rest", "⇧4"],
+    ["Digit5", "session_end", "⇧5"],
+    ["Digit6", "wild_magic", "⇧6"],
+    ["Digit7", "divine_intervention", "⇧7"],
+    ["Digit8", "skill_challenge", "⇧8"],
+    ["Digit9", "clue_found", "⇧9"],
+    ["Digit0", "lie_detected", "⇧0"],
+    ["KeyB", "boss_defeated", "⇧B"],
+  ];
+
   const STINGER_GROUPS = {
     checks: "Dice & Checks",
     combat: "Combat",
@@ -1602,6 +1619,15 @@
       if (stinger) quick.append(stingerButton(stinger, key));
     });
 
+    const quickShift = $("#quick-stingers-shift");
+    if (quickShift) {
+      quickShift.replaceChildren();
+      QUICK_STINGERS_SHIFT.forEach(([, name, label]) => {
+        const stinger = stingerByKey.get(name);
+        if (stinger) quickShift.append(stingerButton(stinger, label));
+      });
+    }
+
     const groups = new Map();
     stingerByKey.forEach((stinger) => {
       const id = stinger.category || "table";
@@ -2341,6 +2367,7 @@
 
   function applyHp(combatant, kind, amount) {
     if (!combatant) return;
+    const wasDown = combatant.hp <= 0;
     const value = Math.max(0, Math.floor(Number(amount) || 0));
     if (kind === "damage") {
       const absorbed = Math.min(combatant.tempHp, value);
@@ -2354,6 +2381,11 @@
     persist();
     updateCombatant(combatant.id);
     renderTurn();
+    // The moment a player character hits 0 HP. Monsters falling are already
+    // covered by the finishing-blow palette; this is the table's "oh no".
+    if (kind === "damage" && !wasDown && combatant.hp <= 0 && combatant.kind === "player") {
+      playStinger("downed");
+    }
   }
 
   function toggleCondition(id, condition) {
@@ -2704,6 +2736,13 @@
           target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
+        return;
+      }
+      if (event.shiftKey) {
+        const shiftMatch = QUICK_STINGERS_SHIFT.find(([code]) => code === event.code);
+        if (!shiftMatch) return;
+        event.preventDefault();
+        playStinger(shiftMatch[1]);
         return;
       }
       const pressed = String(event.key).toLowerCase();

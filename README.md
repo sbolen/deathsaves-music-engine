@@ -306,14 +306,14 @@ Recovery**, and **Inspiration & Table**. The newer moments are:
 
 | Category | Stingers | Musical ideas |
 |---|---|---|
-| Dice & Checks | `insight` | Clear high bell and rising third for the “aha” moment. |
+| Dice & Checks | `insight`, `skill_challenge` | Clear high bell and rising third for the “aha” moment; a clock that tightens as an attempt slips. |
 | Combat | `ambush`, `trap_triggered`, `afflicted` | Sudden threat, mechanical snap, and a sour condition sting. |
-| Exploration | `stealth`, `treasure`, `secret_door`, `lock_picked`, `puzzle_solved` | Hushed footfalls, coin shimmer, stone shift, delicate ticks, resolving notes. |
-| Social | `persuasion`, `intimidation`, `deception` | Warm cadence, low pressure, and a slippery unresolved run. |
-| Magic | `dispel_magic`, `summon`, `teleport`, `banish`, `ritual_complete` | Unweaving, portal bloom, fold-in, collapse, and a final ritual bell. |
-| Villain & Boss | `legendary_resistance`, `villain_phase`, `escape`, `capture`, `minion_summon` | Flat refusal, second-phase reveal, fading escape, chains, and overlapping summons. |
-| Death & Recovery | `healing`, `stabilized`, `revived`, `last_words` | Warm rise, slowing heartbeat, returning breath, and a final low bell. |
-| Inspiration & Table | `session_start`, `session_recap`, `long_rest` | Warm opening motif, resolving recap, and a dawn exhale. |
+| Exploration | `stealth`, `treasure`, `secret_door`, `lock_picked`, `puzzle_solved`, `clue_found` | Hushed footfalls, coin shimmer, stone shift, delicate ticks, resolving notes, and a page-turn “aha”. |
+| Social | `persuasion`, `intimidation`, `deception`, `lie_detected` | Warm cadence, low pressure, a slippery unresolved run, and the hard unison when the lie lands. |
+| Magic | `dispel_magic`, `summon`, `teleport`, `banish`, `ritual_complete`, `concentration_broken`, `wild_magic` | Unweaving, portal bloom, fold-in, collapse, a final ritual bell, a held fifth snapping, and a chaotic surge. |
+| Villain & Boss | `legendary_resistance`, `villain_phase`, `escape`, `capture`, `minion_summon`, `boss_defeated` | Flat refusal, second-phase reveal, fading escape, chains, overlapping summons, and a bright chord resolving into a final gong. |
+| Death & Recovery | `healing`, `stabilized`, `revived`, `last_words`, `downed`, `character_death` | Warm rise, slowing heartbeat, returning breath, a final low bell, an impact and skipped heartbeat, and one low toll. |
+| Inspiration & Table | `session_start`, `session_recap`, `long_rest`, `short_rest`, `session_end`, `divine_intervention` | Warm opening motif, resolving recap, a dawn exhale, gear hitting the floor, a book closing, and a choir on the fifth. |
 
 `--tune-to <scene>` renders the library in that scene's root/scale, so a combat
 table can have combat-keyed stingers.
@@ -548,8 +548,9 @@ party-only session:
 - the 15 standard conditions as toggle pips, with creature immunities disabled;
 - current turn, previous/next, round counter, and legendary/lair reminders that
   reset on a new round;
-- stinger hotkeys (`1`–`0`, `L`, `B`) plus the full library, layering over the
-  scene in the mini player;
+- stinger hotkeys (`1`–`0`, `L`, `B`, plus a `Shift` bank) and the full
+  library, layering over the scene in the mini player; the `downed` stinger
+  fires automatically when a player character reaches 0 HP;
 - custom homebrew monsters from the builder, with HP, initiative, and condition
   immunities like any SRD creature;
 - per-encounter `localStorage` persistence and a printable tracker sheet.
@@ -603,7 +604,7 @@ warns and keeps the WAVs.
 1. **Scene presets** — done. Seventy-six presets over one engine in `scenes.py`.
 2. **Length parameter** — done. Block streaming, 12 s to 2 h+; bounded memory.
 3. **Stem export** — done. Four loop-safe stems per scene, `sum(stems) == mix`.
-4. **Stinger library** — done. Twenty one-shots tuned to the dungeon scale.
+4. **Stinger library** — done. Sixty one-shots tuned to the dungeon scale.
 5. **Seeded reproducibility** — done. Byte-identical re-renders, tested.
 
 Licensing is settled: MIT for code, CC0 for rendered audio. The remaining owner

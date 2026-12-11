@@ -11,7 +11,12 @@ from pathlib import Path
 from . import SAMPLE_RATE, __version__
 from .render import render_scene, validate_length
 from .scenes import SCENES, get_scene
-from .stingers import STINGERS, render_stinger_library, stinger_duration_s
+from .stingers import (
+    STINGER_CATEGORIES,
+    STINGERS,
+    render_stinger_library,
+    stinger_duration_s,
+)
 
 
 def parse_duration(text: str) -> float:
@@ -56,12 +61,16 @@ def _print_list() -> None:
     for name, scene in SCENES.items():
         print(f"  {name:<12} {scene.description}")
     print("\nStingers:")
-    current_category = None
+    groups: dict[str, list] = {}
     for name, spec in STINGERS.items():
-        if spec.category != current_category:
-            current_category = spec.category
-            print(f"  [{current_category}]")
-        print(f"  {name:<30} {stinger_duration_s(spec):.1f}s  {spec.event}")
+        groups.setdefault(spec.category, []).append((name, spec))
+    for category in dict.fromkeys(STINGER_CATEGORIES.values()):
+        entries = groups.get(category)
+        if not entries:
+            continue
+        print(f"  [{category}]")
+        for name, spec in entries:
+            print(f"  {name:<30} {stinger_duration_s(spec):.1f}s  {spec.event}")
 
 
 def _build_parser() -> argparse.ArgumentParser:

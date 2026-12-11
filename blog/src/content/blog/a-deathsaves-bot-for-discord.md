@@ -27,7 +27,7 @@ and plays the rendered DeathSaves audio. The commands are deliberately small:
 | Command | What it does |
 |---|---|
 | `/scene <name>` | Join your voice channel and play a scene, or crossfade to a new one. Autocomplete covers all 77 scenes. |
-| `/stinger <name>` | Fire a one-shot over the current bed. Autocomplete covers all 49 stingers by name, event, and category. |
+| `/stinger <name>` | Fire a one-shot over the current bed. Autocomplete covers all 60 stingers by name, event, and category. |
 | `/volume <0-100>` | Set the ambience bed level for the server. Stingers stay audible when the bed is turned down. |
 | `/now` | Show the current scene, how long it has been playing, and the volume. |
 | `/stop` | Stop playback and leave the voice channel. |

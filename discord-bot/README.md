@@ -1,7 +1,7 @@
 # DeathSaves Discord bot
 
 Slash-command ambience for a tabletop voice channel. Plays the 77 scenes and
-49 stingers from `deathsaves.rip` with the same crossfade policy as the site.
+60 stingers from `deathsaves.rip` with the same crossfade policy as the site.
 
 Status: **M4 trial build** — scene playback, crossfade, stingers, per-guild
 volume, startup preflight, readiness health, metrics, rate limits, reconnect

@@ -20,7 +20,7 @@ import numpy as np
 
 from . import SAMPLE_RATE, __version__
 from .dsp import frame_count, hz
-from .instruments import bell, brass, noise_hit, pad, riser, thump, whoosh
+from .instruments import bell, brass, choir, noise_hit, pad, riser, thump, whoosh, wood
 from .reverb import make_ir, reverb_full
 from .scenes import DUNGEON_ROOT, DUNGEON_SCALE, DUNGEON_SCALE_NAME, note_midi
 from .wavio import WavWriter
@@ -689,6 +689,218 @@ def _long_rest(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
     return out
 
 
+def _downed(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    # The hit that drops a character, then a heartbeat that misses a beat.
+    _add(out, thump(_t(1.0), 120.0, 34.0, decay=5.0, sweep=8.0), 0.0, 0.90)
+    _add(out, noise_hit(_t(0.18), decay=26.0, seed=seed, offset=4601), 0.0, 0.40)
+    for at, amp in ((0.30, 0.85), (0.62, 0.70), (1.55, 0.45)):
+        _add(out, thump(_t(0.70), 62.0, 30.0, decay=10.0, sweep=12.0), at, amp)
+    # A bell falls from the fifth through the root to the b2.
+    for i, (degree, octave) in enumerate(((4, 2), (2, 2), (1, 1), (0, 1))):
+        _add(out, bell(_t(1.4), note_hz(root, scale, degree, octave), "bell", 1.4),
+             0.06 + 0.30 * i, 0.30 - 0.04 * i)
+    _add(out, pad(_t(2.2), note_hz(root, scale, 0, 0), 2.2,
+                  attack=0.05, release=1.2), 0.0, 0.20)
+    _add(out, bell(_t(1.6), note_hz(root, scale, 0, 1), "gong", 1.6), 1.30, 0.35)
+    return out
+
+
+def _concentration_broken(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    # A held fifth wavers like a spell under strain...
+    _add(out, pad(_t(1.4), note_hz(root, scale, 0, 1), 1.4,
+                  attack=0.30, release=0.5), 0.0, 0.22)
+    _add(out, pad(_t(1.4), note_hz(root, scale, 4, 1), 1.4,
+                  attack=0.36, release=0.5), 0.0, 0.15)
+    _add(out, pad(_t(1.4), note_hz(root, scale, 7, 1), 1.4,
+                  attack=0.42, release=0.5), 0.0, 0.08)
+    # ...the pitch bends out, and the harmonic shatters.
+    _add(out, brass(_t(1.1), note_hz(root, scale, 4, 1), 1.1,
+                    bright=0.55, attack=0.01, release=0.6, bend_cents=-220.0),
+         0.86, 0.40)
+    _add(out, thump(_t(0.7), 140.0, 42.0, decay=12.0, sweep=16.0), 0.92, 0.55)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 1, 2), "clang", 1.2), 0.93, 0.40)
+    _add(out, bell(_t(1.1), note_hz(root, scale, 0, 4), "crystal", 1.1), 0.98, 0.20)
+    _add(out, noise_hit(_t(0.20), decay=26.0, seed=seed, offset=4701), 0.90, 0.28)
+    _add(out, noise_hit(_t(0.9), decay=4.0, seed=seed, offset=4711, bright=False),
+         1.10, 0.08)
+    return out
+
+
+def _character_death(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.4)
+    # One low toll, a breath, and a second toll that never resolves.
+    _add(out, bell(_t(3.0), note_hz(root, scale, 0, 0), "gong", 3.0), 0.0, 0.70)
+    _add(out, thump(_t(1.2), 58.0, 28.0, decay=3.0, sweep=4.0), 0.0, 0.60)
+    _add(out, noise_hit(_t(2.2), decay=1.6, seed=seed, offset=4801, bright=False),
+         0.0, 0.08)
+    _add(out, pad(_t(3.0), note_hz(root, scale, 0, 1), 3.0,
+                  attack=0.20, release=1.5), 0.0, 0.20)
+    _add(out, bell(_t(2.2), note_hz(root, scale, 1, 1), "gong", 2.2), 1.15, 0.40)
+    _add(out, bell(_t(1.6), note_hz(root, scale, 0, 2), "bell", 1.6), 2.10, 0.14)
+    return out
+
+
+def _short_rest(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.6)
+    # Gear hits the floor, a canteen is uncorked, and the table exhales.
+    _add(out, noise_hit(_t(1.8), decay=2.2, seed=seed, offset=4901, bright=False),
+         0.0, 0.10)
+    for at, amp in ((0.10, 0.28), (0.22, 0.22), (0.34, 0.16)):
+        _add(out, thump(_t(0.30), 220.0, 90.0, decay=28.0, sweep=34.0), at, amp)
+    _add(out, wood(_t(0.5), seed=seed, offset=4911), 0.16, 0.10)
+    _add(out, noise_hit(_t(0.5), decay=9.0, seed=seed, offset=4921, bright=False),
+         0.20, 0.08)
+    _add(out, pad(_t(2.3), note_hz(root, scale, 0, 1), 2.3,
+                  attack=0.25, release=1.2), 0.0, 0.20)
+    _add(out, pad(_t(2.3), note_hz(root, scale, 4, 1), 2.3,
+                  attack=0.32, release=1.2), 0.0, 0.12)
+    for i, (degree, octave) in enumerate(((0, 2), (2, 2), (4, 2))):
+        _add(out, bell(_t(1.2), note_hz(root, scale, degree, octave), "bell", 1.2),
+             0.55 + 0.16 * i, 0.20 - 0.02 * i)
+    return out
+
+
+def _session_end(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.2)
+    # The night's motif descends and hangs on the b2...
+    for i, (degree, octave) in enumerate(((7, 2), (4, 2), (2, 2), (1, 2))):
+        _add(out, bell(_t(1.8), note_hz(root, scale, degree, octave), "bell", 1.8),
+             0.04 + 0.30 * i, 0.28 - 0.02 * i)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 0, 1), 2.8,
+                  attack=0.25, release=1.4), 0.0, 0.18)
+    _add(out, pad(_t(2.8), note_hz(root, scale, 1, 1), 2.8,
+                  attack=0.35, release=1.4), 0.0, 0.10)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 1, 1), "gong", 1.4), 1.85, 0.26)
+    # ...and the book closes.
+    _add(out, thump(_t(0.5), 180.0, 70.0, decay=20.0, sweep=24.0), 2.45, 0.35)
+    _add(out, noise_hit(_t(0.30), decay=18.0, seed=seed, offset=5001, bright=False),
+         2.46, 0.20)
+    return out
+
+
+def _wild_magic(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.8)
+    # Pitch keeps slipping: a rising run detunes against itself.
+    _add(out, riser(_t(1.1), 1.1, seed=seed, offset=5101), 0.0, 0.30)
+    line = ((0, 2, 0.00, 120.0), (4, 2, 0.22, -160.0), (1, 2, 0.44, 90.0),
+            (6, 2, 0.66, -210.0), (4, 2, 0.88, 260.0))
+    for degree, octave, at, bend in line:
+        _add(out, brass(_t(1.0), note_hz(root, scale, degree, octave), 1.0,
+                       bright=0.62, attack=0.01, release=0.5, bend_cents=bend),
+             at, 0.26)
+    # The surge lands on the b2 and scatters into glass.
+    _add(out, bell(_t(1.6), note_hz(root, scale, 1, 2), "clang", 1.6), 1.10, 0.42)
+    _add(out, thump(_t(0.8), 150.0, 48.0, decay=10.0, sweep=14.0), 1.12, 0.55)
+    _add(out, noise_hit(_t(0.22), decay=24.0, seed=seed, offset=5121), 1.10, 0.30)
+    scatter = ((0, 4, 1.35), (4, 3, 1.50), (1, 4, 1.66), (7, 4, 1.84),
+               (2, 4, 2.02), (14, 4, 2.22))
+    for i, (degree, octave, at) in enumerate(scatter):
+        _add(out, bell(_t(0.7), note_hz(root, scale, degree, octave), "crystal", 0.7),
+             at, 0.13 - 0.01 * i)
+    _add(out, pad(_t(2.4), note_hz(root, scale, 0, 0), 2.4,
+                  attack=0.05, release=1.0), 0.0, 0.18)
+    return out
+
+
+def _divine_intervention(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.6)
+    # A low drone opens into a choir on the root and fifth.
+    _add(out, pad(_t(3.2), note_hz(root, scale, 0, -1), 3.2,
+                  attack=1.10, release=1.2), 0.0, 0.42)
+    _add(out, choir(_t(2.6), note_hz(root, scale, 0, 1), 2.6,
+                    vibrato_hz=0.13, vibrato_cents=5.0), 0.35, 0.30)
+    _add(out, choir(_t(2.6), note_hz(root, scale, 4, 1), 2.6,
+                    vibrato_hz=0.11, vibrato_cents=6.0), 0.50, 0.22)
+    _add(out, choir(_t(2.4), note_hz(root, scale, 7, 1), 2.4,
+                    vibrato_hz=0.09, vibrato_cents=4.0), 0.70, 0.16)
+    _add(out, riser(_t(1.4), 1.4, seed=seed, offset=5201), 0.0, 0.16)
+    # One high bell answers.
+    _add(out, bell(_t(2.2), note_hz(root, scale, 0, 4), "chime", 2.2), 1.45, 0.34)
+    _add(out, bell(_t(1.8), note_hz(root, scale, 4, 4), "crystal", 1.8), 1.62, 0.18)
+    _add(out, noise_hit(_t(2.4), decay=1.4, seed=seed, offset=5221, bright=False),
+         0.0, 0.07)
+    return out
+
+
+def _skill_challenge(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.4)
+    # A clock ticks, then compresses as the attempt slips away.
+    for i, at in enumerate((0.00, 0.24, 0.44, 0.60, 0.72, 0.81)):
+        _add(out, noise_hit(_t(0.04), decay=120.0, seed=seed, offset=5301 + i * 9),
+             at, 0.10 + 0.015 * i)
+        _add(out, thump(_t(0.10), 520.0, 260.0, decay=60.0, sweep=70.0), at, 0.06)
+    # The pulse tightens under a held, unresolved chord.
+    _add(out, pad(_t(2.0), note_hz(root, scale, 0, 1), 2.0,
+                  attack=0.08, release=0.9), 0.0, 0.18)
+    _add(out, pad(_t(2.0), note_hz(root, scale, 1, 1), 2.0,
+                  attack=0.10, release=0.9), 0.0, 0.12)
+    for i, at in enumerate((0.20, 0.52, 0.80, 1.02)):
+        _add(out, thump(_t(0.5), 90.0, 38.0, decay=9.0, sweep=12.0),
+             at, 0.35 + 0.05 * i)
+    # The last tick is the failure.
+    _add(out, bell(_t(1.2), note_hz(root, scale, 1, 2), "clang", 1.2), 1.28, 0.34)
+    _add(out, thump(_t(0.7), 120.0, 40.0, decay=10.0, sweep=14.0), 1.30, 0.55)
+    _add(out, noise_hit(_t(0.25), decay=22.0, seed=seed, offset=5341), 1.29, 0.22)
+    return out
+
+
+def _clue_found(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.0)
+    # A page turns, a hush, and a low rising third of understanding.
+    _add(out, noise_hit(_t(0.10), decay=60.0, seed=seed, offset=5401, bright=False),
+         0.02, 0.18)
+    _add(out, noise_hit(_t(0.45), decay=10.0, seed=seed, offset=5411, bright=False),
+         0.06, 0.10)
+    _add(out, pad(_t(1.8), note_hz(root, scale, 0, 1), 1.8,
+                  attack=0.08, release=0.9), 0.0, 0.14)
+    _add(out, bell(_t(1.4), note_hz(root, scale, 0, 2), "bell", 1.4), 0.24, 0.26)
+    _add(out, bell(_t(1.2), note_hz(root, scale, 2, 2), "bell", 1.2), 0.42, 0.20)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 4, 2), "chime", 1.0), 0.62, 0.14)
+    _add(out, bell(_t(0.9), note_hz(root, scale, 0, 3), "crystal", 0.9), 0.86, 0.10)
+    return out
+
+
+def _lie_detected(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(2.2)
+    # A slippery run slides down...
+    line = ((0, 2, 0.00, -40.0), (2, 2, 0.16, -90.0), (3, 2, 0.32, -150.0),
+            (4, 2, 0.48, -210.0), (3, 2, 0.64, -280.0))
+    for degree, octave, at, bend in line:
+        _add(out, brass(_t(0.7), note_hz(root, scale, degree, octave), 0.7,
+                       bright=0.50, attack=0.01, release=0.35, bend_cents=bend),
+             at, 0.24)
+    _add(out, noise_hit(_t(0.7), decay=8.0, seed=seed, offset=5501, bright=False),
+         0.0, 0.10)
+    # ...and lands on a hard unison.
+    _add(out, bell(_t(1.4), note_hz(root, scale, 0, 2), "clang", 1.4), 0.82, 0.42)
+    _add(out, thump(_t(0.7), 130.0, 45.0, decay=11.0, sweep=15.0), 0.84, 0.60)
+    _add(out, bell(_t(1.0), note_hz(root, scale, 0, 3), "crystal", 1.0), 0.90, 0.16)
+    _add(out, noise_hit(_t(0.2), decay=26.0, seed=seed, offset=5511), 0.83, 0.25)
+    return out
+
+
+def _boss_defeated(root: int, scale: tuple[int, ...], seed: int) -> np.ndarray:
+    out = _buf(3.8)
+    # A bright open chord breaks over the villain...
+    for i, (degree, octave) in enumerate(((0, 1), (4, 1), (7, 1))):
+        _add(out, brass(_t(1.6), note_hz(root, scale, degree, octave), 1.6,
+                       bright=0.50, attack=0.06, release=0.8), 0.05 + 0.03 * i, 0.28)
+    _add(out, thump(_t(1.2), 90.0, 32.0, decay=5.0, sweep=7.0), 0.05, 0.65)
+    # ...then the minor cadence falls and the hall goes quiet.
+    for i, (degree, octave) in enumerate(((7, 2), (4, 2), (2, 2), (1, 2), (0, 1))):
+        _add(out, bell(_t(1.8), note_hz(root, scale, degree, octave), "bell", 1.8),
+             0.55 + 0.30 * i, 0.32 - 0.03 * i)
+    _add(out, bell(_t(2.6), note_hz(root, scale, 0, 0), "gong", 2.6), 1.80, 0.60)
+    _add(out, thump(_t(1.4), 70.0, 28.0, decay=2.0, sweep=3.0), 1.80, 0.70)
+    _add(out, pad(_t(3.2), note_hz(root, scale, 0, 0), 3.2,
+                  attack=0.30, release=1.4), 0.0, 0.16)
+    _add(out, noise_hit(_t(2.4), decay=1.2, seed=seed, offset=5601, bright=False),
+         2.60, 0.08)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Registry / rendering
 # ---------------------------------------------------------------------------
@@ -964,6 +1176,61 @@ STINGERS: dict[str, StingerSpec] = {
         "A slow exhale, dawn chime, and restored drone.",
         3.0, (0, 4, 7), _long_rest,
     ),
+    "downed": StingerSpec(
+        "downed", "A character drops to 0 HP",
+        "An impact, a heartbeat that misses a beat, and a bell falling to the floor.",
+        2.6, (0, 1, 2, 4), _downed,
+    ),
+    "concentration_broken": StingerSpec(
+        "concentration_broken", "Concentration broken",
+        "A held fifth wavers, the pitch bends out, and the spell shatters.",
+        2.2, (0, 1, 4, 7), _concentration_broken,
+    ),
+    "character_death": StingerSpec(
+        "character_death", "A character dies",
+        "One low toll, a breath, and a second toll that never resolves.",
+        3.4, (0, 1), _character_death,
+    ),
+    "short_rest": StingerSpec(
+        "short_rest", "Short rest",
+        "Gear hits the floor, the table exhales, and a warm fifth returns.",
+        2.6, (0, 2, 4), _short_rest,
+    ),
+    "session_end": StingerSpec(
+        "session_end", "That's where we'll stop",
+        "The night's motif descends onto the b2 and a book closes.",
+        3.2, (0, 1, 2, 4, 7), _session_end,
+    ),
+    "wild_magic": StingerSpec(
+        "wild_magic", "Wild magic surge",
+        "Slipping, detuned pitches snap onto the b2 and scatter into glass.",
+        2.8, (0, 1, 2, 4, 6, 7, 14), _wild_magic,
+    ),
+    "divine_intervention": StingerSpec(
+        "divine_intervention", "Divine intervention",
+        "A low drone opens into a choir on root and fifth, answered by one high bell.",
+        3.6, (0, 4, 7, 14), _divine_intervention,
+    ),
+    "skill_challenge": StingerSpec(
+        "skill_challenge", "Skill challenge setback",
+        "A clock ticks faster, the pulse tightens, and the attempt slips.",
+        2.4, (0, 1, 4), _skill_challenge,
+    ),
+    "clue_found": StingerSpec(
+        "clue_found", "Clue found",
+        "A page turns, a hush, and a low rising third of understanding.",
+        2.0, (0, 2, 4, 7), _clue_found,
+    ),
+    "lie_detected": StingerSpec(
+        "lie_detected", "Caught in a lie",
+        "A slippery descending run lands on a hard unison and a low impact.",
+        2.2, (0, 2, 3, 4), _lie_detected,
+    ),
+    "boss_defeated": StingerSpec(
+        "boss_defeated", "Boss defeated",
+        "A bright open chord, a minor cadence, and a final gong into air.",
+        3.8, (0, 1, 2, 4, 7), _boss_defeated,
+    ),
 }
 
 #: Site/CLI grouping for the stinger library.  Every stinger must appear here.
@@ -1017,6 +1284,17 @@ STINGER_CATEGORIES: dict[str, str] = {
     "session_start": "table",
     "session_recap": "table",
     "long_rest": "table",
+    "downed": "recovery",
+    "concentration_broken": "magic",
+    "character_death": "recovery",
+    "short_rest": "table",
+    "session_end": "table",
+    "wild_magic": "magic",
+    "divine_intervention": "table",
+    "skill_challenge": "checks",
+    "clue_found": "exploration",
+    "lie_detected": "social",
+    "boss_defeated": "villain",
 }
 
 

@@ -714,28 +714,31 @@ class RenderedScene(unittest.TestCase):
         """The stinger library is grouped like the scenes, with no orphan entries."""
         expected_categories = {
             "checks": {"nat20", "crit_fail", "saving_throw", "perception_check",
-                       "roll_for_initiative", "insight"},
+                       "roll_for_initiative", "insight", "skill_challenge"},
             "combat": {"hit", "miss", "finishing_blow", "area_of_effect",
                        "ambush", "trap_triggered", "afflicted"},
             "exploration": {"stealth", "treasure", "secret_door", "lock_picked",
-                            "puzzle_solved"},
-            "social": {"persuasion", "intimidation", "deception"},
+                            "puzzle_solved", "clue_found"},
+            "social": {"persuasion", "intimidation", "deception", "lie_detected"},
             "magic": {"casting_spell", "counterspell", "dispel_magic", "summon",
-                      "teleport", "banish", "ritual_complete"},
+                      "teleport", "banish", "ritual_complete",
+                      "concentration_broken", "wild_magic"},
             "villain": {"boss_reveal", "lair_action", "recharge_legendary_action",
                         "legendary_resistance", "villain_phase", "escape",
-                        "capture", "minion_summon"},
+                        "capture", "minion_summon", "boss_defeated"},
             "recovery": {"failed_death_save", "succeeded_death_save", "tpk",
-                         "healing", "stabilized", "revived", "last_words"},
+                         "healing", "stabilized", "revived", "last_words",
+                         "downed", "character_death"},
             "table": {"level_up", "heroic_inspiration", "divine_inspiration",
-                      "session_start", "session_recap", "long_rest"},
+                      "session_start", "session_recap", "long_rest",
+                      "short_rest", "session_end", "divine_intervention"},
         }
         actual: dict[str, set[str]] = {}
         for name, spec in STINGERS.items():
             self.assertIn(spec.category, expected_categories, name)
             actual.setdefault(spec.category, set()).add(name)
         self.assertEqual(actual, expected_categories)
-        self.assertEqual(len(STINGERS), 49)
+        self.assertEqual(len(STINGERS), 60)
         for name in (
             "stealth", "trap_triggered", "treasure", "healing", "stabilized",
             "afflicted", "insight", "legendary_resistance", "secret_door",
@@ -743,7 +746,10 @@ class RenderedScene(unittest.TestCase):
             "intimidation", "deception", "dispel_magic", "summon", "teleport",
             "banish", "ritual_complete", "villain_phase", "escape", "capture",
             "minion_summon", "revived", "last_words", "session_start",
-            "session_recap", "long_rest",
+            "session_recap", "long_rest", "downed", "concentration_broken",
+            "character_death", "short_rest", "session_end", "wild_magic",
+            "divine_intervention", "skill_challenge", "clue_found",
+            "lie_detected", "boss_defeated",
         ):
             self.assertIn(name, STINGERS)
             self.assertGreaterEqual(STINGERS[name].duration_s, 1.0)

@@ -91,7 +91,7 @@ The site's transition token becomes a per-guild token so a fast
 
 ### Stingers
 
-Decode the 49 stinger files at boot (each is 2–5 s, ~150 KB MP3). Mix one-shot
+Decode the 60 stinger files at boot (each is 2–5 s, ~150 KB MP3). Mix one-shot
 over the bed at 0.95, matching the site. The site does not duck the bed; the
 bot can dip it 2–3 dB for the stinger duration, but A/B it before committing —
 the stingers already have a 0.6 s fade-out.
@@ -192,7 +192,7 @@ The bridge is optional per guild (`/avrae mode off`) and has its own counters:
 ## Catalog
 
 Read the deployed `manifest.json` at boot — the same contract the site uses.
-Do not duplicate the 77 scene names or 49 stinger names in bot code.
+Do not duplicate the 77 scene names or 60 stinger names in bot code.
 
 - Scene: `name`, `description`, `category`, `game_state`, `intensity`,
   `transition`, `mix`.
@@ -280,7 +280,7 @@ The bot should be a replaceable container, not a pet.
 - Discord identity is the bot token. There is no DNS entry, IP allowlist, or
   host-specific callback to move. The same token works on any host.
 - Audio comes from the site/CDN (`AUDIO_BASE_URL`), not from the host's disk.
-  The 77 scene mixes and 49 stingers do not need to move with the bot.
+  The 77 scene mixes and 60 stingers do not need to move with the bot.
 - Config is environment-only: token, app ID, optional guild ID, audio base URL,
   log level, port. Nothing host-specific in code.
 - State lives in SQLite on a Docker volume and is backed up nightly to R2, so a
