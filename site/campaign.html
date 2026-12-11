@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-14f">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-14h">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -374,6 +374,7 @@
 
           <div class="camp-notebook-tabs" id="notebook-tabs" role="group" aria-label="Notebook type">
             <button class="camp-notebook-tab" type="button" data-scope="sessions" aria-pressed="true">Sessions</button>
+            <button class="camp-notebook-tab" type="button" data-scope="combats" aria-pressed="false">Combats</button>
             <button class="camp-notebook-tab" type="button" data-scope="party" aria-pressed="false">Party</button>
             <button class="camp-notebook-tab" type="button" data-scope="loot" aria-pressed="false">Loot</button>
             <button class="camp-notebook-tab" type="button" data-scope="npc" aria-pressed="false">People</button>
@@ -549,6 +550,18 @@
           <span>Recap</span>
           <textarea id="recap-text" rows="14" maxlength="8000"></textarea>
         </label>
+        <div class="recap-writeback" id="recap-writeback" hidden>
+          <p class="status-label">Write-back</p>
+          <label class="recap-check">
+            <input type="checkbox" id="write-npcs" checked>
+            <span>Update last seen for <b id="write-npcs-count">0</b> <span id="write-npcs-noun">people</span></span>
+          </label>
+          <label class="recap-check">
+            <input type="checkbox" id="write-threads" checked>
+            <span>Advance clocks for <b id="write-threads-count">0</b> <span id="write-threads-noun">threads</span></span>
+          </label>
+          <p class="recap-writeback-note" id="recap-writeback-note"></p>
+        </div>
         <div class="recap-actions">
           <button class="button primary" id="recap-save" type="button">Save to session</button>
           <button class="button ghost" id="recap-copy" type="button">Copy</button>
@@ -569,14 +582,14 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="campaign-state.js?v=2026-12-14f" defer></script>
-  <script src="notebook.js?v=2026-12-14f" defer></script>
+  <script src="campaign-state.js?v=2026-12-14h" defer></script>
+  <script src="notebook.js?v=2026-12-14h" defer></script>
   <script src="mini-player.js?v=2026-12-14f" defer></script>
   <script src="table-events.js?v=2026-12-14f" defer></script>
   <script src="table-audio.js?v=2026-12-14f" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-14f" defer></script>
+  <script src="campaign.js?v=2026-12-14h" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

@@ -34,6 +34,7 @@
       secret: "Secret",
       voice: "Voice",
       status: "Status",
+      lastSeen: "Last seen",
     },
     location: {
       scene: "Scene",
@@ -51,6 +52,7 @@
       status: "Status",
       stakes: "Stakes",
       nextStep: "Next step",
+      clock: "Clock",
     },
     note: {},
   };
@@ -187,6 +189,60 @@
       );
       return terms.every((term) => hay.includes(term));
     });
+  }
+
+  function filterCombats(campaign, options = {}) {
+    const combats = campaign && Array.isArray(campaign.combats) ? campaign.combats : [];
+    const terms = queryTerms(options.query || "");
+    const sessionId = options.sessionId || "";
+    return combats.filter((combat) => {
+      if (sessionId && combat.sessionId !== sessionId) return false;
+      if (!terms.length) return true;
+      const hay = fold(
+        [
+          combat.name,
+          combat.notes,
+          combat.outcome,
+          ...(combat.events || []).map((event) => event.label || event.type),
+        ].join(" ")
+      );
+      return terms.every((term) => hay.includes(term));
+    });
+  }
+
+  function combatSummary(campaign) {
+    const combats = campaign && Array.isArray(campaign.combats) ? campaign.combats : [];
+    return {
+      total: combats.length,
+      victories: combats.filter((combat) => combat.outcome === "victory").length,
+      xp: combats.reduce((sum, combat) => sum + (Number(combat.xp) || 0), 0),
+    };
+  }
+
+  function combatOutcomeLabel(outcome) {
+    return (
+      {
+        "in-progress": "In progress",
+        victory: "Victory",
+        tpk: "TPK",
+        ended: "Ended",
+      }[outcome] || "Ended"
+    );
+  }
+
+  function sessionWriteBack(campaign, sessionId) {
+    const linked = entityList(campaign).filter((entity) =>
+      (entity.links || []).some(
+        (link) => link.type === "session" && link.id === sessionId
+      )
+    );
+    return {
+      npcs: linked.filter((entity) => entity.type === "npc"),
+      threads: linked.filter((entity) => entity.type === "thread"),
+      combats: (campaign && Array.isArray(campaign.combats) ? campaign.combats : []).filter(
+        (combat) => combat.sessionId === sessionId && combat.outcome === "in-progress"
+      ),
+    };
   }
 
   function partyMemberLabel(campaign, id) {
@@ -574,6 +630,28 @@
       }
     }
 
+    const combats = Array.isArray(campaign.combats) ? campaign.combats : [];
+    if (combats.length) {
+      lines.push("---", "", "## Combat history", "");
+      combats.forEach((combat) => {
+        const sessionLabel = combat.sessionId
+          ? linkLabel(campaign, { type: "session", id: combat.sessionId })
+          : "";
+        const bits = [
+          sessionLabel,
+          combatOutcomeLabel(combat.outcome),
+          `${combat.rounds} ${combat.rounds === 1 ? "round" : "rounds"}`,
+          `${formatNumber(combat.xp)} XP`,
+        ].filter(Boolean);
+        lines.push(`- **${cleanInline(combat.name)}** — ${bits.join(" · ")}`);
+        const events = (combat.events || [])
+          .map((event) => event.label)
+          .filter(Boolean);
+        if (events.length) lines.push(`  - ${events.join(" · ")}`);
+      });
+      lines.push("");
+    }
+
     return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
   }
 
@@ -603,6 +681,25 @@
         lines.push(encounterLine(entry));
       });
       lines.push("", `Total: ${formatNumber(totalXp)} XP`, "");
+    }
+
+    const combats = (campaign.combats || []).filter(
+      (combat) => combat.sessionId === session.id
+    );
+    if (combats.length) {
+      lines.push("## Combats", "");
+      combats.forEach((combat) => {
+        lines.push(
+          `- **${cleanInline(combat.name)}** — ${combatOutcomeLabel(combat.outcome)} · ${
+            combat.rounds
+          } ${combat.rounds === 1 ? "round" : "rounds"} · ${formatNumber(combat.xp)} XP`
+        );
+        const events = (combat.events || [])
+          .map((event) => event.label)
+          .filter(Boolean);
+        if (events.length) lines.push(`  - ${events.join(" · ")}`);
+      });
+      lines.push("");
     }
 
     const loot = (campaign.inventory || []).filter(
@@ -667,6 +764,10 @@
     filterParty,
     inventorySummary,
     filterInventory,
+    filterCombats,
+    combatSummary,
+    combatOutcomeLabel,
+    sessionWriteBack,
     partyMemberLabel,
     inventoryOwnerLabel,
     tagCounts,

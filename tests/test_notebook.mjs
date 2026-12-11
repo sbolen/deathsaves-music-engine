@@ -290,6 +290,71 @@ test("party and inventory can be searched and summarised", () => {
   assert.equal(Notebook.inventoryOwnerLabel(ledgerCampaign, ledgerCampaign.inventory[1]), "Mira");
 });
 
+const combatCampaign = {
+  ...entityCampaign,
+  combats: [
+    {
+      id: "c1",
+      sessionId: "s1",
+      name: "Ghoul ×6",
+      startedAt: 1,
+      endedAt: 2,
+      rounds: 5,
+      outcome: "victory",
+      xp: 1200,
+      events: [
+        { type: "combat.start", label: "Combat starts", at: 1 },
+        { type: "combat.victory", label: "Victory", at: 2 },
+      ],
+      notes: "",
+    },
+    {
+      id: "c2",
+      sessionId: "s3",
+      name: "The thing below",
+      startedAt: 3,
+      endedAt: 4,
+      rounds: 3,
+      outcome: "ended",
+      xp: 0,
+      events: [],
+      notes: "The party retreated.",
+    },
+  ],
+};
+
+test("combats can be searched, filtered by session, and summarised", () => {
+  assert.deepEqual(
+    Notebook.filterCombats(combatCampaign, { query: "ghoul" }).map((combat) => combat.id),
+    ["c1"]
+  );
+  assert.deepEqual(
+    Notebook.filterCombats(combatCampaign, { sessionId: "s3" }).map((combat) => combat.id),
+    ["c2"]
+  );
+  assert.deepEqual(Notebook.combatSummary(combatCampaign), {
+    total: 2,
+    victories: 1,
+    xp: 1200,
+  });
+  assert.equal(Notebook.combatOutcomeLabel("tpk"), "TPK");
+});
+
+test("session write-back counts linked NPCs, threads, and in-progress combats", () => {
+  const writeBack = Notebook.sessionWriteBack(combatCampaign, "s1");
+  assert.deepEqual(writeBack.npcs.map((entity) => entity.name), ["Sera Vann"]);
+  assert.deepEqual(writeBack.threads, []);
+  assert.deepEqual(writeBack.combats, []);
+});
+
+test("a session recap includes combat history", () => {
+  const recap = Notebook.sessionRecap(combatCampaign, combatCampaign.sessions[0], {
+    date: "2026-12-11",
+  });
+  assert.match(recap, /## Combats/);
+  assert.match(recap, /Ghoul ×6.*Victory.*5 rounds.*1,200 XP/);
+});
+
 test("a session recap gathers the night's fights, loot, party, and next step", () => {
   const recapCampaign = {
     ...ledgerCampaign,
@@ -341,6 +406,15 @@ test("markdown export includes party and loot ledgers", () => {
   assert.match(markdown, /Wand of Magic Detection/);
   assert.match(markdown, /Mira · Hoard · claimed/);
   assert.match(markdown, /Party stash · Hoard · level 5 Moderate · unclaimed/);
+});
+
+test("markdown export includes the combat history", () => {
+  const markdown = Notebook.exportMarkdown(combatCampaign, {
+    exportedAt: "2026-12-11T12:00:00Z",
+  });
+  assert.match(markdown, /## Combat history/);
+  assert.match(markdown, /\*\*Ghoul ×6\*\* — Session 01 — The Gate · Victory · 5 rounds · 1,200 XP/);
+  assert.match(markdown, /Combat starts · Victory/);
 });
 
 test("a campaign with loot but no sessions still exports the ledger", () => {

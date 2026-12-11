@@ -118,6 +118,14 @@
     recapSave: $("#recap-save"),
     recapCopy: $("#recap-copy"),
     recapClose: $("#recap-close"),
+    recapWriteBack: $("#recap-writeback"),
+    writeNpcs: $("#write-npcs"),
+    writeNpcsCount: $("#write-npcs-count"),
+    writeNpcsNoun: $("#write-npcs-noun"),
+    writeThreads: $("#write-threads"),
+    writeThreadsCount: $("#write-threads-count"),
+    writeThreadsNoun: $("#write-threads-noun"),
+    recapWriteBackNote: $("#recap-writeback-note"),
     editorEmpty: $("#editor-empty"),
     form: $("#session-form"),
     kicker: $("#editor-kicker"),
@@ -199,6 +207,7 @@
       { key: "want", label: "Want", placeholder: "What do they want?", span: "full" },
       { key: "secret", label: "Secret", placeholder: "What are they hiding?", span: "full" },
       { key: "voice", label: "Voice", placeholder: "Clipped, apologetic", span: "full" },
+      { key: "lastSeen", label: "Last seen", placeholder: "Session 03 — The Drowned Vault" },
     ],
     location: [
       { key: "scene", label: "Scene", placeholder: "harbor" },
@@ -216,6 +225,7 @@
       { key: "status", label: "Status", placeholder: "Open, active, closed" },
       { key: "stakes", label: "Stakes", placeholder: "What happens if it resolves badly?" },
       { key: "nextStep", label: "Next step", placeholder: "What does the party do next?", span: "full" },
+      { key: "clock", label: "Clock", placeholder: "0", type: "number", min: 0, max: 8 },
     ],
     note: [],
   };
@@ -228,6 +238,7 @@
   let conductor = null;
   let conductorTimer = null;
   let recapSessionId = null;
+  let recapWriteBack = false;
   let bestiary = new Map();
   let bestiaryPromise = null;
   let fieldTimer = null;
@@ -502,7 +513,8 @@
     const isSessions = notebookScope === "sessions";
     const isParty = notebookScope === "party";
     const isLoot = notebookScope === "loot";
-    const isLedger = isParty || isLoot;
+    const isCombats = notebookScope === "combats";
+    const isLedger = isParty || isLoot || isCombats;
     const isAll = notebookScope === "all";
 
     if (els.captureRow) els.captureRow.hidden = isLedger;
@@ -512,7 +524,9 @@
         ? "Search party members"
         : isLoot
           ? "Search loot"
-          : "Search names, notes, tags";
+          : isCombats
+            ? "Search combats"
+            : "Search names, notes, tags";
     }
 
     if (isParty) {
@@ -553,6 +567,39 @@
         const message = totals.entries
           ? "No loot matches that search."
           : "No loot yet. Award a parcel from the runner.";
+        els.notebookEmpty.replaceChildren(document.createTextNode(message));
+        const link = document.createElement("a");
+        link.className = "link-button";
+        link.href = "runner.html";
+        link.textContent = "Open the runner →";
+        els.notebookEmpty.append(document.createTextNode(" "), link);
+      }
+      return;
+    }
+
+    if (isCombats) {
+      els.notebookTags.replaceChildren();
+      const visible = window.Notebook.filterCombats(campaign, {
+        query: notebookQuery,
+        sessionId: notebookSession,
+      });
+      const totals = window.Notebook.combatSummary(campaign);
+      els.notebookStatus.textContent = totals.total === 0
+        ? "No combats yet"
+        : `${plural(totals.total, "combat", "combats")} · ${plural(
+            totals.victories,
+            "victory",
+            "victories"
+          )} · ${formatNumber(totals.xp)} XP`;
+      els.notebookList.replaceChildren();
+      visible.forEach((combat) => {
+        els.notebookList.append(renderCombatItem(combat));
+      });
+      els.notebookEmpty.hidden = visible.length > 0;
+      if (!visible.length) {
+        const message = totals.total
+          ? "No combats match that search."
+          : "No combats yet. Roll initiative in the runner.";
         els.notebookEmpty.replaceChildren(document.createTextNode(message));
         const link = document.createElement("a");
         link.className = "link-button";
@@ -835,7 +882,14 @@
     const bits = [];
     if (entity.summary) bits.push(entity.summary);
     if (entity.fields && entity.fields.status) bits.push(entity.fields.status);
-    if (entity.type === "faction" && entity.fields && entity.fields.clock) {
+    if (entity.type === "npc" && entity.fields && entity.fields.lastSeen) {
+      bits.push(`Last seen ${entity.fields.lastSeen}`);
+    }
+    if (
+      (entity.type === "faction" || entity.type === "thread") &&
+      entity.fields &&
+      entity.fields.clock
+    ) {
       bits.push(`Clock ${entity.fields.clock}/8`);
     }
     const summary = document.createElement("p");
@@ -1091,6 +1145,98 @@
     if (!next) return;
     campaign = next;
     maybeSync();
+  }
+
+  function renderCombatItem(combat) {
+    const item = document.createElement("li");
+    const card = document.createElement("article");
+    card.className = "nb-card";
+
+    const head = document.createElement("div");
+    head.className = "nb-head";
+    const kind = document.createElement("p");
+    kind.className = "nb-num";
+    kind.textContent = "Combat";
+    const name = document.createElement("h3");
+    name.className = "ledger-name";
+    appendHighlighted(name, combat.name, notebookQuery);
+    const status = document.createElement("span");
+    status.className = `nb-status is-${combat.outcome}`;
+    status.textContent = window.Notebook.combatOutcomeLabel(combat.outcome);
+    head.append(kind, name, status);
+
+    const bits = [];
+    if (combat.sessionId) {
+      const sessionLabel = window.Notebook.linkLabel(campaign, {
+        type: "session",
+        id: combat.sessionId,
+      });
+      if (sessionLabel) bits.push(sessionLabel);
+    }
+    if (combat.startedAt) {
+      bits.push(
+        new Date(combat.startedAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        })
+      );
+    }
+    bits.push(plural(combat.rounds, "round", "rounds"));
+    bits.push(`${formatNumber(combat.xp)} XP`);
+    const summary = document.createElement("p");
+    summary.className = "nb-meta";
+    summary.textContent = bits.join(" · ");
+
+    const events = (combat.events || [])
+      .map((event) => event.label || event.type)
+      .filter(Boolean);
+    const eventLine = document.createElement("p");
+    eventLine.className = "nb-links";
+    if (events.length) {
+      const label = document.createElement("strong");
+      label.textContent = "Events: ";
+      eventLine.append(
+        label,
+        document.createTextNode(
+          events.slice(0, 6).join(" · ") +
+            (events.length > 6 ? ` · +${events.length - 6}` : "")
+        )
+      );
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "ledger-actions";
+    if (combat.sessionId) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "link-button";
+      open.textContent = "Open session →";
+      open.addEventListener("click", () => openSession(combat.sessionId, { reveal: true }));
+      actions.append(open);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "link-button danger";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      if (!window.confirm(`Remove ${combat.name} from the combat history?`)) return;
+      const next = window.CampaignState.removeCombat(campaign.id, combat.id);
+      if (!next) return;
+      campaign = next;
+      renderNotebook();
+      maybeSync();
+      toast("Combat removed from the history.");
+    });
+    actions.append(remove);
+
+    card.append(head, summary, eventLine);
+    const notes = document.createElement("p");
+    notes.className = "nb-notes";
+    if (combat.notes) notes.textContent = combat.notes;
+    if (combat.notes) card.append(notes);
+    card.append(actions);
+    item.append(card);
+    return item;
   }
 
   function openSession(id, options = {}) {
@@ -2181,6 +2327,21 @@
         sourceLabel: "Hoard",
       },
     ]);
+    created = window.CampaignState.addCombat(created.id, {
+      sessionId: gate.id,
+      encounterId: "example-gate",
+      name: "The Gate ghouls",
+      startedAt: Date.now() - 86400000,
+      endedAt: Date.now() - 86400000 + 1800000,
+      rounds: 5,
+      outcome: "victory",
+      xp: 1200,
+      events: [
+        { type: "combat.start", label: "Combat starts", at: Date.now() - 86400000 },
+        { type: "combat.bossBloodied", label: "Ghoul leader bloodied", at: Date.now() - 86300000 },
+        { type: "combat.victory", label: "Victory", at: Date.now() - 86200000 },
+      ],
+    });
     created = window.CampaignState.updateSession(created.id, vault.id, {
       kit: [
         {
@@ -2515,13 +2676,18 @@
     const session = conductorSession();
     if (!session) return;
     if (!window.confirm(`End “${session.title}” and draft the recap?`)) return;
+    const sessionId = session.id;
     const index = campaign.sessions.indexOf(session);
     playStingerByName("session_end");
     if (window.MiniPlayer && window.MiniPlayer.pause) window.MiniPlayer.pause();
-    const recap = window.Notebook.sessionRecap(campaign, session);
-    campaign = window.CampaignState.updateSession(campaign.id, session.id, {
+    campaign = window.CampaignState.applySessionWriteBack(campaign.id, sessionId, {
+      lastSeen: false,
+      threadClocks: false,
+      combats: true,
+    });
+    if (!campaign) return;
+    campaign = window.CampaignState.updateSession(campaign.id, sessionId, {
       status: "played",
-      recap,
     });
     if (campaign) {
       const upcoming = campaign.sessions
@@ -2533,36 +2699,73 @@
         });
       }
     }
+    if (!campaign) return;
+    const current = campaign.sessions.find((entry) => entry.id === sessionId) || session;
+    const recap = window.Notebook.sessionRecap(campaign, current);
+    campaign = window.CampaignState.updateSession(campaign.id, sessionId, { recap });
+    if (!campaign) return;
     closeConductor();
     render();
     maybeSync();
-    openRecap(session.id, recap);
+    openRecap(sessionId, recap, { writeBack: true });
     toast("Session saved. The recap is ready to edit.");
   }
 
-  function openRecap(sessionIdValue, text) {
+  function openRecap(sessionIdValue, text, options = {}) {
     if (!campaign || !els.recapDialog) return;
     const session = campaign.sessions.find((entry) => entry.id === sessionIdValue);
     if (!session) return;
     recapSessionId = session.id;
+    recapWriteBack = Boolean(options.writeBack);
     els.recapText.value = text == null ? session.recap || "" : text;
+    const writeBack = window.Notebook.sessionWriteBack(campaign, session.id);
+    const showWriteBack =
+      recapWriteBack && (writeBack.npcs.length > 0 || writeBack.threads.length > 0);
+    els.recapWriteBack.hidden = !showWriteBack;
+    if (showWriteBack) {
+      const nn = writeBack.npcs.length;
+      const nt = writeBack.threads.length;
+      els.writeNpcsCount.textContent = String(nn);
+      els.writeThreadsCount.textContent = String(nt);
+      if (els.writeNpcsNoun) els.writeNpcsNoun.textContent = nn === 1 ? "person" : "people";
+      if (els.writeThreadsNoun) {
+        els.writeThreadsNoun.textContent = nt === 1 ? "thread" : "threads";
+      }
+      const npcLabel = els.writeNpcs.closest("label");
+      const threadLabel = els.writeThreads.closest("label");
+      if (npcLabel) npcLabel.hidden = nn === 0;
+      if (threadLabel) threadLabel.hidden = nt === 0;
+      els.writeNpcs.checked = nn > 0;
+      els.writeThreads.checked = nt > 0;
+      els.recapWriteBackNote.textContent =
+        "These updates land in the notebook when you save.";
+    } else {
+      recapWriteBack = false;
+    }
     if (!els.recapDialog.open) els.recapDialog.showModal();
+    els.recapText.scrollTop = 0;
     els.recapText.focus();
+    els.recapText.setSelectionRange(0, 0);
   }
 
   function saveRecap() {
     if (!campaign || !recapSessionId) return;
+    if (recapWriteBack) {
+      campaign = window.CampaignState.applySessionWriteBack(campaign.id, recapSessionId, {
+        lastSeen: els.writeNpcs.checked,
+        threadClocks: els.writeThreads.checked,
+        combats: false,
+      });
+      if (!campaign) return;
+    }
     campaign = window.CampaignState.updateSession(campaign.id, recapSessionId, {
       recap: els.recapText.value,
     });
     if (!campaign) return;
-    if (els.fRecap && editingId === recapSessionId) {
-      const session = campaign.sessions.find((entry) => entry.id === recapSessionId);
-      els.fRecap.hidden = !(session && session.recap);
-    }
+    closeRecap();
+    render();
     maybeSync();
     toast("Recap saved.");
-    closeRecap();
   }
 
   async function copyRecap() {
@@ -2579,6 +2782,7 @@
   function closeRecap() {
     if (els.recapDialog && els.recapDialog.open) els.recapDialog.close();
     recapSessionId = null;
+    recapWriteBack = false;
   }
 
   function startSession(session) {
@@ -3089,6 +3293,7 @@
     });
     hold(els.recapDialog, "close", () => {
       recapSessionId = null;
+      recapWriteBack = false;
     });
 
     els.createForm.addEventListener("submit", (event) => {
