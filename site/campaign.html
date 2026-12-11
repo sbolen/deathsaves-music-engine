@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-12b">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-14a">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -146,7 +146,12 @@
           </dl>
         </section>
 
-        <section class="camp-board" aria-labelledby="arc-title">
+        <div class="camp-viewbar" id="camp-viewbar" role="group" aria-label="Campaign view">
+          <button class="camp-view" id="view-arc" type="button" data-view="arc" aria-pressed="true">Arc</button>
+          <button class="camp-view" id="view-notebook" type="button" data-view="notebook" aria-pressed="false">Notebook</button>
+        </div>
+
+        <section class="camp-board" id="camp-arc-board" aria-labelledby="arc-title">
           <div class="camp-board-head">
             <div>
               <h2 id="arc-title">The arc</h2>
@@ -161,7 +166,7 @@
           </p>
         </section>
 
-        <section class="camp-grid">
+        <section class="camp-grid" id="camp-arc-grid">
           <div class="camp-editor" id="camp-editor">
             <div class="camp-editor-empty" id="editor-empty">
               <h2>Pick a session.</h2>
@@ -188,6 +193,12 @@
                   <span class="chevron" aria-hidden="true"></span>
                 </span>
               </label>
+
+              <label class="field">
+                <span>Tags <em>comma-separated</em></span>
+                <input id="f-tags" maxlength="240" autocomplete="off" placeholder="harbor, sera, the-ledger">
+              </label>
+              <div class="tag-suggest" id="f-tag-suggest" aria-label="Existing tags"></div>
 
               <fieldset class="day-budget" id="day-budget">
                 <legend class="sr-only">Daily budget</legend>
@@ -337,6 +348,35 @@
             </section>
           </aside>
         </section>
+
+        <section class="camp-notebook" id="camp-notebook" aria-labelledby="notebook-title" hidden>
+          <div class="camp-notebook-head">
+            <div class="camp-notebook-copy">
+              <p class="status-label">The notebook</p>
+              <h2 id="notebook-title">Every session, searchable.</h2>
+              <p class="camp-notebook-lede">
+                Find the night you met someone, the promise you made, or the note you wrote.
+                Tags and notes stay with the campaign.
+              </p>
+            </div>
+            <div class="camp-export" aria-label="Export this campaign">
+              <button class="button ghost" id="export-markdown" type="button">Download Markdown</button>
+              <button class="button ghost" id="export-json" type="button">Download JSON</button>
+            </div>
+          </div>
+
+          <div class="camp-notebook-tools">
+            <label class="camp-search">
+              <span class="sr-only">Search sessions, notes, and tags</span>
+              <input id="notebook-search" type="search" placeholder="Search sessions, notes, tags" autocomplete="off">
+            </label>
+            <p class="camp-notebook-status" id="notebook-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="camp-tag-filter" id="notebook-tags" aria-label="Filter by tag"></div>
+          <ol class="camp-notebook-list" id="notebook-list"></ol>
+          <p class="camp-notebook-empty" id="notebook-empty" hidden></p>
+        </section>
       </div>
     </div>
 
@@ -364,15 +404,16 @@
   <noscript>
     <p class="noscript">The campaign board needs JavaScript. Everything you have saved stays in this browser.</p>
   </noscript>
-  <script src="page-nav.js?v=2026-12-11b" defer></script>
+  <script src="page-nav.js?v=2026-12-14a" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="campaign-state.js?v=2026-12-12b" defer></script>
+  <script src="campaign-state.js?v=2026-12-14a" defer></script>
+  <script src="notebook.js?v=2026-12-14a" defer></script>
   <script src="mini-player.js?v=2026-12-13a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-12c" defer></script>
+  <script src="campaign.js?v=2026-12-14a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

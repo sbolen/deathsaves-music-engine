@@ -58,6 +58,7 @@
     "nav.js",
     "table-state.js",
     "campaign-state.js",
+    "notebook.js",
     "sync.js",
     "saved-encounters.js",
     "homebrew.js",

@@ -21,7 +21,7 @@
  *   }
  *
  *   session = {
- *     id, title, scene, sceneTitle, notes, status, updatedAt,
+ *     id, title, scene, sceneTitle, notes, tags: [], status, updatedAt,
  *     encounters: [{ id, name, url, key, rules, party, level, xp, count, addedAt }],
  *     budget: { rules, level, party },
  *     encounter   // legacy mirror of encounters[0].url for older readers
@@ -50,6 +50,8 @@
   const PARTY_LIMIT = 24;
   const PLAYER_NAME_MAX = 48;
   const ENCOUNTER_LIMIT = 40;
+  const TAG_LIMIT = 12;
+  const TAG_MAX = 32;
 
   const listeners = new Set();
 
@@ -65,6 +67,33 @@
 
   function text(value, max = 200) {
     return String(value == null ? "" : value).trim().slice(0, max);
+  }
+
+  /* Tags are a light index, not a taxonomy: comma-separated in the editor,
+     stored as a small array, deduped case-insensitively. */
+  function normaliseTags(raw) {
+    const source = (Array.isArray(raw) ? raw : [raw]).flatMap((value) =>
+      String(value == null ? "" : value).split(",")
+    );
+    const seen = new Set();
+    const tags = [];
+    source.forEach((value) => {
+      const tag = String(value == null ? "" : value)
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .replace(/,/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^#+/, "")
+        .trim()
+        .slice(0, TAG_MAX)
+        .trim();
+      if (!tag) return;
+      const key = tag.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      tags.push(tag);
+    });
+    return tags.slice(0, TAG_LIMIT);
   }
 
   /* The table party belongs to the campaign, not one session: the same people
@@ -108,6 +137,7 @@
       encounter: encounters[0] ? encounters[0].url : "",
       budget,
       notes: text(raw.notes, 2000),
+      tags: normaliseTags(raw.tags),
       status,
       updatedAt: Number(raw.updatedAt) || 0,
     };
@@ -438,6 +468,7 @@
         encounters: patch.encounters,
         budget: patch.budget || (previous ? previous.budget : null),
         notes: patch.notes || "",
+        tags: patch.tags,
         status: patch.status || (isFirst ? "next" : "planned"),
         updatedAt: Date.now(),
       },
@@ -652,6 +683,7 @@
     updateParty,
     setActiveParty,
     normaliseParty,
+    normaliseTags,
     removeCampaign,
     addSession,
     updateSession,
