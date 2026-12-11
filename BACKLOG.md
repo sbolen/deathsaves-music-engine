@@ -10,9 +10,10 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#8 are merged; `main` is `1799936`. Notebook Phase 3
-(the builder) is implemented on `feature/notebook-builder` and open as PR #9;
-the next slice after it merges is the Phase 4 shareable layer. See `HANDOFF.md`
+**Current state:** PRs #1–#9 are merged; `main` is `eabdc25`. Notebook Phase 4
+(player-safe sharing, handouts, and JSON restore) is implemented on
+`feature/notebook-share` and open as PR #10; the next slice after it merges is
+the first reach surface (Foundry or Discord recap/loot). See `HANDOFF.md`
 (parent workspace) before starting.
 
 ## Priority key
@@ -49,13 +50,13 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Notebook Phase 3 — the builder** — implemented in PR #9 (open): authored
-   generators for NPCs, factions, threads, twists, and locations, with preview,
-   reroll, and edit-before-save. Merge it, then move to the shareable layer. See
-   `HANDOFF.md` and `DM-EXPANSION.md` §11.
-5. **Notebook Phase 4 — the shareable layer** — player-safe view, handouts,
-   read-only recap links, and import/export after the builder. See
-   `HANDOFF.md` and `DM-EXPANSION.md` §11.
+4. **Notebook Phase 4 — the shareable layer** — implemented in PR #10 (open):
+   player-safe view, D1 read-only recap links, handout templates, and JSON
+   restore. Merge it, then pick one reach surface. See `HANDOFF.md` and
+   `DM-EXPANSION.md` §11.
+5. **Reach — pick one surface** — Foundry module, Discord `/recap` + `/loot`,
+   remote/hybrid room code, or a convention one-shot kit. Do not combine them.
+   See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 7.
 
 ## DM session conductor
 
@@ -78,7 +79,6 @@ surface and the bounded undo history. The rows below are the follow-ons; see
 | Remote/hybrid room code | Later | Only after table mode proves the in-person loop | `DM-EXPANSION.md` §6 bet 7 |
 | Convention one-shot kit | Later | When convention or demo play is a target | `DM-EXPANSION.md` §6 bet 7 |
 | Between-sessions tools | Later | Travel, downtime, NPC cards, rumors; after the session loop is a habit | `DM-EXPANSION.md` §6 bet 7 |
-| Handout templates | Later | Printable letters, notices, riddles, menus | `DM-EXPANSION.md` §6 bet 7 |
 | Smart-light / room cue | Watch | Only if a DM asks and a local bridge is acceptable; never a dependency | `DM-EXPANSION.md` §7 |
 
 ## DM notebook / campaign memory
@@ -92,13 +92,16 @@ object model and phase gates live in `DM-EXPANSION.md` §6 bet 8 and §11.
 and links, Phase 2a party/loot ledger, and Phase 2b combat history and
 end-session write-back.
 
-**In review in PR #9:** Phase 3 — the builder — authored generators, preview,
-reroll, edit-before-save, thread truths, and encounter twist notes. The rows
-below are what remains.
+**Shipped in PR #9:** Phase 3 — the builder — authored generators, preview,
+reroll, edit-before-save, thread truths, and encounter twist notes.
+
+**In review in PR #10:** Phase 4 — the shareable layer — player-safe projection,
+read-only D1 recap links, handout templates, and JSON restore. The rows below
+are what remains.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Phase 3 — The builder | Next (PR #9 open) | Merge PR #9, then start the shareable layer | `DM-EXPANSION.md` §11 |
+| Phase 4 — The shareable layer | Next (PR #10 open) | Merge PR #10, then pick one reach surface | `DM-EXPANSION.md` §11 |
 | Phase 4 — The shareable layer | Later | Player-safe view, handouts, read-only recap links, import/export | `DM-EXPANSION.md` §11 |
 | Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
 
