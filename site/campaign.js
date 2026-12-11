@@ -2863,6 +2863,94 @@
     renderTable();
   }
 
+  function startNextSession() {
+    if (!campaign) return;
+    const stats = window.CampaignState.stats(campaign);
+    if (stats.next) {
+      editingId = stats.next.id;
+      render();
+      startSession(stats.next);
+      return;
+    }
+    if (campaign.sessions.length) {
+      const last = campaign.sessions[campaign.sessions.length - 1];
+      editingId = last.id;
+      render();
+      startSession(last);
+      return;
+    }
+    addSession();
+  }
+
+  function registerCampaignPalette() {
+    const palette = window.CommandPalette;
+    if (!palette || typeof palette.register !== "function") return;
+    const unregister = palette.register({
+      id: "campaign",
+      label: "Campaign",
+      order: 10,
+      search(query) {
+        const actions = [];
+        const add = (id, title, subtitle, keywords, run, available = true) => {
+          if (!available) return;
+          const item = { id, title, subtitle, keywords, group: "Campaign", run };
+          if (palette.matches(item, query)) actions.push(item);
+        };
+        add(
+          "campaign:start",
+          "Start the next session",
+          "Open the conductor",
+          "start session conductor run",
+          startNextSession,
+          Boolean(campaign)
+        );
+        add(
+          "campaign:new",
+          "Add a session",
+          "Create a new session",
+          "add new session",
+          addSession,
+          Boolean(campaign)
+        );
+        add(
+          "campaign:arc",
+          "Open the arc",
+          "Session history and the day",
+          "arc sessions history",
+          () => {
+            view = "arc";
+            renderView();
+          },
+          Boolean(campaign)
+        );
+        add(
+          "campaign:notebook",
+          "Open the notebook",
+          "People, places, threads, and notes",
+          "notebook memory people places threads",
+          () => {
+            view = "notebook";
+            renderView();
+          },
+          Boolean(campaign)
+        );
+        add(
+          "campaign:runner",
+          "Open the table runner",
+          "Run the current fight",
+          "runner fight initiative",
+          () => {
+            location.href = "runner.html";
+          }
+        );
+        return actions;
+      },
+    });
+    if (window.SiteNav && typeof window.SiteNav.onLeave === "function") {
+      window.SiteNav.onLeave(unregister);
+    }
+  }
+
   function queueFieldSave() {
     window.clearTimeout(fieldTimer);
     fieldTimer = window.setTimeout(() => {
@@ -3422,21 +3510,7 @@
 
     els.add.addEventListener("click", addSession);
 
-    els.start.addEventListener("click", () => {
-      const stats = window.CampaignState.stats(campaign);
-      if (stats.next) {
-        editingId = stats.next.id;
-        render();
-        startSession(stats.next);
-      } else if (campaign.sessions.length) {
-        const last = campaign.sessions[campaign.sessions.length - 1];
-        editingId = last.id;
-        render();
-        startSession(last);
-      } else {
-        addSession();
-      }
-    });
+    els.start.addEventListener("click", startNextSession);
 
     els.form.addEventListener("submit", (event) => event.preventDefault());
     [els.fTitle, els.fNotes, els.fTags].forEach((input) => {
@@ -3636,6 +3710,7 @@
     campaign = store ? window.CampaignState.read() : null;
     editingId = campaign ? campaign.activeSessionId : null;
     render();
+    registerCampaignPalette();
 
     /* Price any link migrated from the single-encounter era without holding
        up the first paint. Only redraw when a day actually had an unpriced
