@@ -10,9 +10,9 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#6 are merged; `main` is `d8105a9`. Duck, panic, and
-mood is implemented on `feature/duck-panic-mood` and open as PR #7; the next
-slice after it merges is the command palette and global undo. See `HANDOFF.md`
+**Current state:** PRs #1–#7 are merged; `main` is `06d7087`. Command palette +
+runner undo is implemented on `feature/command-palette-undo` and open as PR #8;
+the next slice after it merges is the notebook Phase 3 builder. See `HANDOFF.md`
 (parent workspace) before starting.
 
 ## Priority key
@@ -49,11 +49,13 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Duck, panic, and mood** — implemented in PR #7 (open): hold-or-toggle duck,
-   a fast panic fade, and a filter-based mood layer. Merge it, then move to the
-   command palette. See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 3.
-5. **Command palette + global undo** — the speed layer after the score controls.
-   See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 6.
+4. **Command palette + global undo** — implemented in PR #8 (open): one
+   search/command surface over the compendium, scenes, stingers, and table
+   actions, plus runner undo. Merge it, then move to the builder. See
+   `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 6.
+5. **Notebook Phase 3 — the builder** — authored generators for NPCs, factions,
+   threads, twists, and location dressing after the speed layer. See
+   `HANDOFF.md` and `DM-EXPANSION.md` §11.
 
 ## DM session conductor
 
@@ -63,14 +65,16 @@ toast, session run sheets, the conductor view, and the end-session recap.
 **Shipped in PR #6:** table mode + player display — the safe `BroadcastChannel`
 display, the shared snapshot contract, and the full-screen runner with wake lock.
 
-**In review in PR #7:** duck, panic, and mood — the filter-based mood layer and
-the score controls on the runner and conductor. The rows below are the
-follow-ons; see `HANDOFF.md` for the current order.
+**Shipped in PR #7:** duck, panic, and mood — the filter-based mood layer and
+the score controls on the runner and conductor.
+
+**In review in PR #8:** command palette + runner undo — the shared Cmd/Ctrl-K
+surface and the bounded undo history. The rows below are the follow-ons; see
+`HANDOFF.md` for the current order.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Duck, panic, and mood layer | Next (PR #7 open) | Merge PR #7, then start the command palette | `DM-EXPANSION.md` §6 bet 3 |
-| Command palette + global undo | Soon | One search/command surface over the compendium and runner | `DM-EXPANSION.md` §6 bet 6 |
+| Command palette + global undo | Next (PR #8 open) | Merge PR #8, then start the builder | `DM-EXPANSION.md` §6 bet 6 |
 | Discord recap and loot | Later | When the campaign recap ships and bot users ask for it | `DM-EXPANSION.md` §6 bet 7 |
 | Remote/hybrid room code | Later | Only after table mode proves the in-person loop | `DM-EXPANSION.md` §6 bet 7 |
 | Convention one-shot kit | Later | When convention or demo play is a target | `DM-EXPANSION.md` §6 bet 7 |
@@ -91,7 +95,7 @@ end-session write-back. The rows below are what remains.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Phase 3 — The builder | Soon | Authored NPC/faction/thread/twist/location generators; generate into the notebook | `DM-EXPANSION.md` §11 |
+| Phase 3 — The builder | Next (after PR #8) | Authored NPC/faction/thread/twist/location generators; generate into the notebook | `DM-EXPANSION.md` §11 |
 | Phase 4 — The shareable layer | Later | Player-safe view, handouts, read-only recap links, import/export | `DM-EXPANSION.md` §11 |
 | Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
 
