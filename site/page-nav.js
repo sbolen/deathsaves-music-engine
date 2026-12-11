@@ -63,6 +63,8 @@
     "saved-encounters.js",
     "homebrew.js",
     "mini-player.js",
+    "table-events.js",
+    "table-audio.js",
     "site-play.js",
   ]);
 

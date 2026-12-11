@@ -157,7 +157,47 @@ test("entity fields are clamped to their type and old campaigns gain an empty no
   });
   assert.deepEqual(plain(old.campaigns[0].entities), []);
   assert.deepEqual(plain(old.campaigns[0].inventory), []);
+  assert.deepEqual(plain(old.campaigns[0].sessions[0].kit), []);
+  assert.equal(old.campaigns[0].sessions[0].recap, "");
   assert.equal(old.campaigns[0].version, 3);
+});
+
+test("run-sheet beats normalise their fields and minutes", () => {
+  const { CampaignState } = loadCampaignState();
+  const kit = CampaignState.normaliseKit([
+    { title: "Open", scene: "tavern", cue: "session_start", minutes: 15 },
+    { title: "The vault", scene: "dungeon", encounter: "encounter.html?x=1", minutes: 500 },
+    { title: "", minutes: -4 },
+  ]);
+  assert.equal(kit.length, 3);
+  assert.equal(kit[0].title, "Open");
+  assert.equal(kit[1].minutes, 240);
+  assert.equal(kit[2].title, "Beat 3");
+  assert.equal(kit[2].minutes, 0);
+
+  const many = CampaignState.normaliseKit(
+    Array.from({ length: 20 }, (_, index) => ({ title: `Beat ${index}` }))
+  );
+  assert.equal(many.length, 12);
+});
+
+test("sessions keep a run sheet and recap through save and update", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Run sheet");
+  const withSession = CampaignState.addSession(created.id, {
+    title: "The Gate",
+    kit: [{ title: "Open", scene: "tavern", cue: "session_start", minutes: 10 }],
+  });
+  const session = withSession.sessions[0];
+  assert.equal(session.kit.length, 1);
+  assert.equal(session.kit[0].title, "Open");
+
+  const updated = CampaignState.updateSession(created.id, session.id, {
+    kit: [{ title: "The vault", scene: "dungeon", cue: "boss_reveal", minutes: 30 }],
+    recap: "The party opened the gate.",
+  });
+  assert.equal(updated.sessions[0].kit[0].title, "The vault");
+  assert.equal(updated.sessions[0].recap, "The party opened the gate.");
 });
 
 test("runner party writes preserve level, XP, and the away flag", () => {

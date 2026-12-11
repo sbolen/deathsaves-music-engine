@@ -1009,3 +1009,38 @@ button.combatant-link {
   .condition-pill { border-color: #999999; background: none; }
   .condition-pill::after { content: ""; }
 }
+
+/* ------------------------------------------------------------- auto-score */
+
+.stinger-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: var(--type-label);
+  white-space: nowrap;
+}
+.stinger-auto input { accent-color: var(--accent); }
+
+.cue-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 620px);
+  padding: 11px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bar-1);
+  color: var(--text);
+  font-size: var(--type-small);
+  box-shadow: 0 20px 60px var(--shadow-bar);
+  transform: translateX(-50%);
+}
+.cue-toast[hidden] { display: none; }
+.cue-toast .link-button { color: var(--accent); white-space: nowrap; }
+.cue-toast .link-button:hover { color: var(--highlight); }
+

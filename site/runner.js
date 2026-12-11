@@ -96,6 +96,8 @@
     round: 1,
     turn: 0,
     started: false,
+    victoryFired: false,
+    mutedCues: [],
     loot: { seed: 1, mode: "auto", gen: 100, claimed: false },
   };
 
@@ -530,6 +532,8 @@
       turn: state.turn,
       currentId: current ? current.id : null,
       started: state.started,
+      victoryFired: state.victoryFired,
+      mutedCues: [...state.mutedCues],
       loot: { ...state.loot },
       combatants: state.combatants
         .filter((combatant) => combatant.kind !== "player")
@@ -541,6 +545,7 @@
           initiative: combatant.initiative,
           legendaryUsed: combatant.legendaryUsed,
           lairUsed: combatant.lairUsed,
+          bossPhaseFired: Boolean(combatant.bossPhaseFired),
           removed: combatant.removed,
         })),
       updatedAt: Date.now(),
@@ -555,6 +560,10 @@
   function restore() {
     const saved = readStore()[state.signature];
     if (!saved) return;
+    state.victoryFired = Boolean(saved.victoryFired);
+    state.mutedCues = Array.isArray(saved.mutedCues)
+      ? saved.mutedCues.filter((type) => typeof type === "string")
+      : [];
 
     const url = new URLSearchParams(location.search);
     const lootFromUrl =
@@ -596,6 +605,7 @@
             : Number(old.initiative),
         legendaryUsed: clamp(Number(old.legendaryUsed) || 0, 0, combatant.legendaryMax),
         lairUsed: Boolean(old.lairUsed),
+        bossPhaseFired: Boolean(old.bossPhaseFired),
         removed: Boolean(old.removed),
       };
     });
@@ -647,6 +657,10 @@
     const legendary = legendaryNames(creature);
     const legendaryMax = legendary.length ? 3 : 0;
     const maxHp = Math.max(1, Number(creature.hp) || 1);
+    const boss =
+      legendaryMax > 0 ||
+      hasLairText(creature) ||
+      Number(creature.cr) >= Math.max(5, state.level + 2);
     return {
       id: `${creature.key}#${index}`,
       key: creature.key,
@@ -662,6 +676,8 @@
       legendaryUsed: 0,
       lair: legendaryMax > 0 || hasLairText(creature),
       lairUsed: false,
+      boss,
+      bossPhaseFired: false,
       removed: false,
     };
   }
@@ -1674,20 +1690,93 @@
     const file = stinger.file_mp3 || stinger.file;
     if (!file) return;
 
-    const audio = new Audio(`${AUDIO}stingers/${file}`);
-    audio.volume = 0.95;
-    activeStingers.add(audio);
-    const release = () => activeStingers.delete(audio);
-    audio.addEventListener("ended", release);
-    audio.addEventListener("error", release);
-    setTimeout(release, 15000);
-    audio.play().catch(() => release());
+    const src = `${AUDIO}stingers/${file}`;
+    if (window.TableEvents) {
+      window.TableEvents.emit("table.stinger", { name, src, volume: 0.95 });
+    } else {
+      const audio = new Audio(src);
+      audio.volume = 0.95;
+      activeStingers.add(audio);
+      const release = () => activeStingers.delete(audio);
+      audio.addEventListener("ended", release);
+      audio.addEventListener("error", release);
+      setTimeout(release, 15000);
+      audio.play().catch(() => release());
+    }
 
     $$(`[data-stinger="${name}"]`).forEach((button) => {
       button.classList.add("firing");
       clearTimeout(button._firingTimer);
       button._firingTimer = setTimeout(() => button.classList.remove("firing"), 280);
     });
+  }
+
+  /* -------------------------------------------------------------- auto-score */
+
+  function autoScoreEnabled() {
+    if (!window.TableState) return true;
+    return window.TableState.read().autoStinger !== false;
+  }
+
+  function setAutoScore(on) {
+    const enabled = Boolean(on);
+    if (window.TableState) window.TableState.setAutoStinger(enabled);
+    if (enabled) state.mutedCues = [];
+    const toggle = $("#auto-score");
+    if (toggle) toggle.checked = enabled;
+    persist();
+    announce(enabled ? "Auto-score on." : "Auto-score off.");
+  }
+
+  let cueToastTimer = null;
+
+  function hideCueToast() {
+    const toast = $("#cue-toast");
+    if (!toast) return;
+    toast.hidden = true;
+    window.clearTimeout(cueToastTimer);
+  }
+
+  function showCueToast(text, options = {}) {
+    const toast = $("#cue-toast");
+    const label = $("#cue-toast-text");
+    const undo = $("#cue-toast-undo");
+    const hold = $("#cue-toast-hold");
+    if (!toast || !label) return;
+    label.textContent = text;
+    if (undo) {
+      undo.hidden = typeof options.undo !== "function";
+      undo.onclick = () => {
+        if (typeof options.undo === "function") options.undo();
+        hideCueToast();
+      };
+    }
+    if (hold) {
+      hold.hidden = typeof options.hold !== "function";
+      hold.onclick = () => {
+        if (typeof options.hold === "function") options.hold();
+        hideCueToast();
+      };
+    }
+    toast.hidden = false;
+    window.clearTimeout(cueToastTimer);
+    cueToastTimer = window.setTimeout(hideCueToast, 6500);
+  }
+
+  function autoCue(type, stingerName, label) {
+    if (!autoScoreEnabled() || state.mutedCues.includes(type)) return false;
+    const stinger = stingerByKey.get(stingerName);
+    if (!stinger) return false;
+    playStinger(stingerName);
+    showCueToast(`Cue: ${label} — ${stinger.event || titleCase(stingerName)}`, {
+      undo: () => {
+        if (!state.mutedCues.includes(type)) state.mutedCues = [...state.mutedCues, type];
+        persist();
+        announce(`${label} cue muted for this encounter.`);
+      },
+      hold: () => setAutoScore(false),
+    });
+    return true;
   }
 
   /* ------------------------------------------------------------------ audio */
@@ -2165,10 +2254,15 @@
     state.started = true;
     state.round = 1;
     state.turn = 0;
+    state.victoryFired = false;
+    state.combatants.forEach((combatant) => {
+      combatant.bossPhaseFired = false;
+    });
     resetRoundActions();
     persist();
     renderAll();
     announce(`Initiative rolled for ${activeCombatants().length} combatants.`);
+    autoCue("combat.start", "roll_for_initiative", "Combat starts");
   }
 
   function resetRoundActions() {
@@ -2488,13 +2582,41 @@
     } else if (kind === "temp") {
       combatant.tempHp = value;
     }
+    let bossBloodied = false;
+    if (
+      kind === "damage" &&
+      combatant.kind !== "player" &&
+      combatant.boss &&
+      !combatant.bossPhaseFired &&
+      combatant.hp > 0 &&
+      combatant.hp <= combatant.maxHp * 0.5
+    ) {
+      combatant.bossPhaseFired = true;
+      bossBloodied = true;
+    }
+
+    let victory = false;
+    if (kind === "damage" && !state.victoryFired) {
+      const monsters = activeCombatants().filter((entry) => entry.kind !== "player");
+      if (monsters.length && monsters.every((entry) => entry.hp <= 0)) {
+        state.victoryFired = true;
+        victory = true;
+      }
+    }
+
     persist();
     updateCombatant(combatant.id);
     renderTurn();
     // The moment a player character hits 0 HP. Monsters falling are already
     // covered by the finishing-blow palette; this is the table's "oh no".
     if (kind === "damage" && !wasDown && combatant.hp <= 0 && combatant.kind === "player") {
-      playStinger("downed");
+      autoCue("combat.playerDown", "downed", `${combatant.label} down`);
+    }
+    if (bossBloodied) {
+      autoCue("combat.bossBloodied", "villain_phase", `${combatant.label} bloodied`);
+    }
+    if (victory) {
+      autoCue("combat.victory", "boss_defeated", "Victory");
     }
   }
 
@@ -2663,6 +2785,12 @@
     const lootAward = $("#runner-loot-award");
     if (lootAward) {
       lootAward.addEventListener("click", awardLootToParty);
+    }
+
+    const autoScore = $("#auto-score");
+    if (autoScore) {
+      autoScore.checked = autoScoreEnabled();
+      autoScore.addEventListener("change", () => setAutoScore(autoScore.checked));
     }
 
     const heroAddPlayers = $("#add-players-hero");

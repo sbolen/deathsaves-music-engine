@@ -194,6 +194,10 @@
               <div>
                 <h2 id="stingers-heading">Hit the dice.</h2>
               </div>
+              <label class="stinger-auto">
+                <input type="checkbox" id="auto-score" checked>
+                <span>Auto-score</span>
+              </label>
             </div>
             <p class="runner-hint">
               Press a key while focus is outside a text field; hold Shift for the
@@ -246,19 +250,27 @@
     </section>
   </main>
 
+  <div class="cue-toast" id="cue-toast" role="status" aria-live="polite" hidden>
+    <span id="cue-toast-text"></span>
+    <button class="link-button" id="cue-toast-undo" type="button">Undo</button>
+    <button class="link-button" id="cue-toast-hold" type="button">Hold cues</button>
+  </div>
+
   <!-- @include footer section="toolkit" -->
 
-  <script src="page-nav.js?v=2026-12-11b" defer></script>
+  <script src="page-nav.js?v=2026-12-14e" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
-  <script src="mini-player.js?v=2026-12-13a" defer></script>
+  <script src="mini-player.js?v=2026-12-14e" defer></script>
+  <script src="table-events.js?v=2026-12-14e" defer></script>
+  <script src="table-audio.js?v=2026-12-14e" defer></script>
   <script src="sync.js?v=2026-12-11a" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
   <script src="campaign-state.js?v=2026-12-14d" defer></script>
   <script src="saved-encounters.js?v=2026-12-11b" defer></script>
   <script src="homebrew.js?v=2026-12-07a" defer></script>
   <script src="loot.js?v=2026-12-09c" defer></script>
-  <script src="runner.js?v=2026-12-14d" defer></script>
+  <script src="runner.js?v=2026-12-14e" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>

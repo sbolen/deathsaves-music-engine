@@ -26,6 +26,8 @@
  *     id, title, scene, sceneTitle, notes, tags: [], status, updatedAt,
  *     encounters: [{ id, name, url, key, rules, party, level, xp, count, addedAt }],
  *     budget: { rules, level, party },
+ *     kit: [{ id, title, scene, encounter, cue, note, minutes }],
+ *     recap,
  *     encounter   // legacy mirror of encounters[0].url for older readers
  *   }
  *
@@ -69,6 +71,8 @@
   const ENTITY_LINK_LIMIT = 40;
   const INVENTORY_LIMIT = 300;
   const INVENTORY_KINDS = ["item", "valuable", "coins"];
+  const KIT_LIMIT = 12;
+  const RECAP_MAX = 8000;
   const ENTITY_TYPES = ["npc", "location", "faction", "thread", "note"];
   const ENTITY_FIELDS = {
     npc: {
@@ -120,6 +124,11 @@
     return `i-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
+  function beatId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
   function text(value, max = 200) {
     return String(value == null ? "" : value).trim().slice(0, max);
   }
@@ -149,6 +158,29 @@
       tags.push(tag);
     });
     return tags.slice(0, TAG_LIMIT);
+  }
+
+  function normaliseBeat(raw, index) {
+    if (!raw || typeof raw !== "object") return null;
+    const minutes = Number(raw.minutes);
+    return {
+      id: text(raw.id, 64) || beatId(),
+      title: text(raw.title, 120) || `Beat ${index + 1}`,
+      scene: text(raw.scene, 64),
+      encounter: text(raw.encounter, 500),
+      cue: text(raw.cue, 64),
+      note: text(raw.note, 500),
+      minutes: Number.isFinite(minutes)
+        ? Math.min(240, Math.max(0, Math.round(minutes)))
+        : 0,
+    };
+  }
+
+  function normaliseKit(raw) {
+    return (Array.isArray(raw) ? raw : [])
+      .map(normaliseBeat)
+      .filter(Boolean)
+      .slice(0, KIT_LIMIT);
   }
 
   function normaliseEntityFields(type, raw) {
@@ -285,6 +317,8 @@
       budget,
       notes: text(raw.notes, 2000),
       tags: normaliseTags(raw.tags),
+      kit: normaliseKit(raw.kit),
+      recap: text(raw.recap, RECAP_MAX),
       status,
       updatedAt: Number(raw.updatedAt) || 0,
     };
@@ -633,6 +667,8 @@
         budget: patch.budget || (previous ? previous.budget : null),
         notes: patch.notes || "",
         tags: patch.tags,
+        kit: patch.kit,
+        recap: patch.recap,
         status: patch.status || (isFirst ? "next" : "planned"),
         updatedAt: Date.now(),
       },
@@ -1010,6 +1046,7 @@
     setActiveParty,
     normaliseParty,
     normaliseTags,
+    normaliseKit,
     ENTITY_TYPES,
     normaliseEntity,
     findEntity,
@@ -1038,5 +1075,6 @@
     subscribe,
     newSessionId: sessionId,
     newEntityId: entityId,
+    newBeatId: beatId,
   };
 })();
