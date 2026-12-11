@@ -12,10 +12,11 @@
  *   }
  *
  *   campaign = {
- *     version: 1,
+ *     version: 2,
  *     id, name,
  *     party: [{ id, name, maxHp, dex }],
  *     sessions: [session, ...],
+ *     entities: [entity, ...],
  *     activeSessionId,
  *     createdAt, updatedAt
  *   }
@@ -25,6 +26,11 @@
  *     encounters: [{ id, name, url, key, rules, party, level, xp, count, addedAt }],
  *     budget: { rules, level, party },
  *     encounter   // legacy mirror of encounters[0].url for older readers
+ *   }
+ *
+ *   entity = {
+ *     id, type, name, summary, body, tags: [], secret,
+ *     links: [{ type, id }], fields: {}, createdAt, updatedAt
  *   }
  *
  * One session is one in-game day: its encounter list is what the party has
@@ -45,13 +51,43 @@
   const LEGACY_KEY = "deathsaves.campaign.v1";
   const EVENT = "deathsaves:campaignchange";
   const VERSION = 2;
-  const CAMPAIGN_VERSION = 1;
+  const CAMPAIGN_VERSION = 2;
   const STATUSES = ["planned", "next", "played"];
   const PARTY_LIMIT = 24;
   const PLAYER_NAME_MAX = 48;
   const ENCOUNTER_LIMIT = 40;
   const TAG_LIMIT = 12;
   const TAG_MAX = 32;
+  const ENTITY_LIMIT = 300;
+  const ENTITY_LINK_LIMIT = 40;
+  const ENTITY_TYPES = ["npc", "location", "faction", "thread", "note"];
+  const ENTITY_FIELDS = {
+    npc: {
+      role: { max: 200 },
+      want: { max: 300 },
+      secret: { max: 300 },
+      voice: { max: 200 },
+      status: { max: 80 },
+    },
+    location: {
+      scene: { max: 80 },
+      occupants: { max: 300 },
+      connections: { max: 300 },
+    },
+    faction: {
+      goal: { max: 300 },
+      method: { max: 300 },
+      weakness: { max: 300 },
+      resource: { max: 300 },
+      clock: { number: true, max: 8 },
+    },
+    thread: {
+      status: { max: 80 },
+      stakes: { max: 300 },
+      nextStep: { max: 300 },
+    },
+    note: {},
+  };
 
   const listeners = new Set();
 
@@ -63,6 +99,11 @@
   function sessionId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function entityId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
   function text(value, max = 200) {
@@ -94,6 +135,64 @@
       tags.push(tag);
     });
     return tags.slice(0, TAG_LIMIT);
+  }
+
+  function normaliseEntityFields(type, raw) {
+    const config = ENTITY_FIELDS[type] || {};
+    const source = raw && typeof raw === "object" ? raw : {};
+    const fields = {};
+    Object.keys(config).forEach((key) => {
+      const rule = config[key];
+      if (rule.number) {
+        const value = Number(source[key]);
+        fields[key] = Number.isFinite(value)
+          ? Math.min(rule.max || 99, Math.max(0, Math.round(value)))
+          : 0;
+      } else {
+        fields[key] = text(source[key], rule.max || 240);
+      }
+    });
+    return fields;
+  }
+
+  function normaliseEntityLink(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const type = text(raw.type, 16);
+    if (type !== "session" && !ENTITY_TYPES.includes(type)) return null;
+    const entityIdValue = text(raw.id, 64);
+    if (!entityIdValue) return null;
+    return { type, id: entityIdValue };
+  }
+
+  function normaliseEntity(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const type = ENTITY_TYPES.includes(raw.type) ? raw.type : "note";
+    const id = text(raw.id, 64) || entityId();
+    const links = [];
+    const seen = new Set();
+    (Array.isArray(raw.links) ? raw.links : [])
+      .map(normaliseEntityLink)
+      .filter(Boolean)
+      .forEach((link) => {
+        if (link.type === type && link.id === id) return;
+        const key = `${link.type}:${link.id}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        links.push(link);
+      });
+    return {
+      id,
+      type,
+      name: text(raw.name, 120) || "Untitled",
+      summary: text(raw.summary, 240),
+      body: text(raw.body, 4000),
+      tags: normaliseTags(raw.tags),
+      links: links.slice(0, ENTITY_LINK_LIMIT),
+      secret: Boolean(raw.secret),
+      fields: normaliseEntityFields(type, raw.fields),
+      createdAt: Number(raw.createdAt) || Date.now(),
+      updatedAt: Number(raw.updatedAt) || Date.now(),
+    };
   }
 
   /* The table party belongs to the campaign, not one session: the same people
@@ -261,6 +360,10 @@
     const sessions = (Array.isArray(raw.sessions) ? raw.sessions : [])
       .map(normaliseSession)
       .filter(Boolean);
+    const entities = (Array.isArray(raw.entities) ? raw.entities : [])
+      .map(normaliseEntity)
+      .filter(Boolean)
+      .slice(0, ENTITY_LIMIT);
     const active = sessions.some((s) => s.id === raw.activeSessionId)
       ? raw.activeSessionId
       : (sessions.find((s) => s.status === "next") || sessions[0] || {}).id || null;
@@ -270,6 +373,7 @@
       name: text(raw.name, 120) || "Untitled campaign",
       party: normaliseParty(raw.party),
       sessions,
+      entities,
       activeSessionId: active,
       createdAt: Number(raw.createdAt) || Date.now(),
       updatedAt: Number(raw.updatedAt) || Date.now(),
@@ -587,6 +691,12 @@
     const campaign = find(store, campaignId);
     if (!campaign) return null;
     const sessions = campaign.sessions.filter((session) => session.id !== sessionIdValue);
+    const entities = campaign.entities.map((entity) => ({
+      ...entity,
+      links: entity.links.filter(
+        (link) => !(link.type === "session" && link.id === sessionIdValue)
+      ),
+    }));
     const active =
       campaign.activeSessionId === sessionIdValue
         ? (sessions.find((s) => s.status === "next") || sessions[0] || {}).id || null
@@ -594,7 +704,7 @@
     const next = commitCampaign(
       store,
       campaignId,
-      normaliseCampaign({ ...campaign, sessions, activeSessionId: active })
+      normaliseCampaign({ ...campaign, sessions, entities, activeSessionId: active })
     );
     return next ? find(next, campaignId) : null;
   }
@@ -607,6 +717,87 @@
       store,
       campaignId,
       normaliseCampaign({ ...campaign, activeSessionId: sessionIdValue })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  /* --------------------------------------------------------------- entities */
+
+  function findEntity(campaign, entityIdValue) {
+    if (!campaign || !Array.isArray(campaign.entities)) return null;
+    return campaign.entities.find((entity) => entity.id === entityIdValue) || null;
+  }
+
+  function addEntity(campaignId, patch = {}) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    if (!ENTITY_TYPES.includes(patch.type)) return null;
+    if (campaign.entities.length >= ENTITY_LIMIT) return campaign;
+    const now = Date.now();
+    const entity = normaliseEntity({
+      ...patch,
+      id: entityId(),
+      type: patch.type,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (!entity) return null;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, entities: [...campaign.entities, entity] })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function updateEntity(campaignId, entityIdValue, patch) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const current = findEntity(campaign, entityIdValue);
+    if (!current) return null;
+    const nextEntity = normaliseEntity({
+      ...current,
+      ...patch,
+      id: current.id,
+      type: current.type,
+      createdAt: current.createdAt,
+      updatedAt: Date.now(),
+    });
+    if (!nextEntity) return null;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({
+        ...campaign,
+        entities: campaign.entities.map((entity) =>
+          entity.id === entityIdValue ? nextEntity : entity
+        ),
+      })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function removeEntity(campaignId, entityIdValue) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const target = findEntity(campaign, entityIdValue);
+    if (!target) return campaign;
+    /* Drop the backlinks as well as the card, so nothing points at a ghost. */
+    const entities = campaign.entities
+      .filter((entity) => entity.id !== entityIdValue)
+      .map((entity) => ({
+        ...entity,
+        links: entity.links.filter(
+          (link) => !(link.type === target.type && link.id === target.id)
+        ),
+      }));
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, entities })
     );
     return next ? find(next, campaignId) : null;
   }
@@ -684,6 +875,12 @@
     setActiveParty,
     normaliseParty,
     normaliseTags,
+    ENTITY_TYPES,
+    normaliseEntity,
+    findEntity,
+    addEntity,
+    updateEntity,
+    removeEntity,
     removeCampaign,
     addSession,
     updateSession,
@@ -699,5 +896,6 @@
     stats,
     subscribe,
     newSessionId: sessionId,
+    newEntityId: entityId,
   };
 })();

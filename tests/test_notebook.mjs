@@ -54,6 +54,202 @@ const campaign = {
   ],
 };
 
+const entityCampaign = {
+  ...campaign,
+  entities: [
+    {
+      id: "npc-sera",
+      type: "npc",
+      name: "Sera Vann",
+      summary: "Harbor clerk with a debt",
+      body: "She sold the manifest and has been hiding the ledger ever since.",
+      tags: ["sera", "harbor"],
+      links: [
+        { type: "session", id: "s1" },
+        { type: "location", id: "loc-harbor" },
+      ],
+      secret: false,
+      fields: {
+        role: "Harbor clerk",
+        want: "the ledger back",
+        secret: "sold the manifest",
+        voice: "clipped, apologetic",
+        status: "alive",
+      },
+      createdAt: 1,
+      updatedAt: 1,
+    },
+    {
+      id: "loc-harbor",
+      type: "location",
+      name: "The Harbor",
+      summary: "Docks, gulls, and a bell across the water",
+      body: "The Salt Guild owns more of the docks than the watch admits.",
+      tags: ["harbor"],
+      links: [{ type: "session", id: "s1" }],
+      secret: false,
+      fields: {
+        scene: "harbor",
+        occupants: "dockhands, gulls, the Salt Guild",
+        connections: "The Undercroft",
+      },
+      createdAt: 2,
+      updatedAt: 2,
+    },
+    {
+      id: "fac-salt",
+      type: "faction",
+      name: "The Salt Guild",
+      summary: "They own the docks and the debts",
+      body: "A patient organization that prefers a ledger to a knife.",
+      tags: ["guild"],
+      links: [{ type: "npc", id: "npc-sera" }],
+      secret: true,
+      fields: {
+        goal: "control the harbor",
+        method: "debt and favors",
+        weakness: "the original ledger",
+        resource: "smugglers and dockhands",
+        clock: 3,
+      },
+      createdAt: 3,
+      updatedAt: 3,
+    },
+    {
+      id: "thread-ledger",
+      type: "thread",
+      name: "The Ledger",
+      summary: "The book that can break the Salt Guild",
+      body: "Sera knows where it is. The party has not asked the right question.",
+      tags: ["ledger"],
+      links: [
+        { type: "npc", id: "npc-sera" },
+        { type: "session", id: "s3" },
+      ],
+      secret: false,
+      fields: {
+        status: "open",
+        stakes: "the harbor",
+        nextStep: "find the third stone",
+      },
+      createdAt: 4,
+      updatedAt: 4,
+    },
+    {
+      id: "note-voice",
+      type: "note",
+      name: "Voice notes",
+      summary: "",
+      body: "Sera speaks in clipped sentences and never says the guild's name.",
+      tags: ["voice"],
+      links: [{ type: "npc", id: "npc-sera" }],
+      secret: false,
+      fields: {},
+      createdAt: 5,
+      updatedAt: 5,
+    },
+  ],
+};
+
+test("entity search matches names, summaries, bodies, fields, and tags", () => {
+  assert.deepEqual(
+    Notebook.filterEntities(entityCampaign, { type: "npc" }).map((entity) => entity.id),
+    ["npc-sera"]
+  );
+  assert.deepEqual(
+    Notebook.filterEntities(entityCampaign, { query: "ledger" }).map((entity) => entity.id),
+    ["npc-sera", "fac-salt", "thread-ledger"]
+  );
+  assert.deepEqual(
+    Notebook.filterEntities(entityCampaign, { tag: "guild" }).map((entity) => entity.id),
+    ["fac-salt"]
+  );
+});
+
+test("entities can be filtered by linked session", () => {
+  assert.deepEqual(
+    Notebook.filterEntities(entityCampaign, { sessionId: "s1" }).map((entity) => entity.id),
+    ["npc-sera", "loc-harbor"]
+  );
+  assert.deepEqual(
+    Notebook.filterEntities(entityCampaign, { type: "thread", sessionId: "s3" }).map((entity) => entity.id),
+    ["thread-ledger"]
+  );
+});
+
+test("links resolve to readable labels and produce backlinks", () => {
+  const sera = Notebook.entityById(entityCampaign, "npc-sera");
+  assert.deepEqual(
+    Notebook.entityLinks(entityCampaign, sera).map((entry) => entry.label),
+    ["Session 01 — The Gate", "Place: The Harbor"]
+  );
+  assert.deepEqual(
+    Notebook.backlinksFor(entityCampaign, "npc", "npc-sera").map((entry) => entry.label),
+    ["Faction: The Salt Guild", "Thread: The Ledger", "Note: Voice notes"]
+  );
+  assert.deepEqual(
+    Notebook.backlinksFor(entityCampaign, "session", "s1").map((entry) => entry.label),
+    ["Person: Sera Vann", "Place: The Harbor"]
+  );
+});
+
+test("tag counts can be scoped to sessions or entities", () => {
+  assert.deepEqual(
+    Notebook.tagCounts(entityCampaign, { scope: "sessions" }).map((entry) => entry.label),
+    ["harbor", "sera", "tavern", "travel", "vault"]
+  );
+  assert.deepEqual(
+    Notebook.tagCounts(entityCampaign, { scope: "entities" }).map((entry) => [entry.label, entry.count]),
+    [
+      ["guild", 1],
+      ["harbor", 2],
+      ["ledger", 1],
+      ["sera", 1],
+      ["voice", 1],
+    ]
+  );
+  assert.deepEqual(
+    Notebook.tagCounts(entityCampaign, { scope: "entities", type: "npc" }).map((entry) => entry.label),
+    ["harbor", "sera"]
+  );
+});
+
+test("summary includes notebook entities", () => {
+  assert.deepEqual(Notebook.summary(entityCampaign), {
+    sessions: 3,
+    played: 1,
+    entities: 5,
+    tags: 8,
+    encounters: 1,
+  });
+});
+
+test("link targets omit the entity itself and existing links", () => {
+  const sera = Notebook.entityById(entityCampaign, "npc-sera");
+  const targets = Notebook.linkTargets(entityCampaign, sera).map((target) => target.label);
+  assert.ok(!targets.includes("Person: Sera Vann"));
+  assert.ok(!targets.includes("Session 01 — The Gate"));
+  assert.ok(targets.includes("Faction: The Salt Guild"));
+});
+
+test("markdown export includes notebook entities, fields, links, and secrets", () => {
+  const markdown = Notebook.exportMarkdown(entityCampaign, { exportedAt: "2026-12-11T12:00:00Z" });
+  assert.match(markdown, /## Notebook/);
+  assert.match(markdown, /### People/);
+  assert.match(markdown, /#### Sera Vann/);
+  assert.match(markdown, /\*\*Want:\*\* the ledger back/);
+  assert.match(markdown, /\*\*Links:\*\* Session 01 — The Gate; Place: The Harbor/);
+  assert.match(markdown, /### Factions/);
+  assert.match(markdown, /- \*\*DM only\*\*/);
+  assert.match(markdown, /\*\*Clock:\*\* 3/);
+});
+
+test("json export includes notebook entities", () => {
+  const json = JSON.parse(Notebook.exportJson(entityCampaign, { exportedAt: "2026-12-11T12:00:00Z" }));
+  assert.equal(json.entities.length, 5);
+  assert.equal(json.entities[0].name, "Sera Vann");
+});
+
 test("search matches titles, notes, and tags in any case", () => {
   assert.deepEqual(
     Notebook.filterSessions(campaign, { query: "undercroft" }).map((session) => session.id),
@@ -119,6 +315,7 @@ test("summary counts sessions, played, tags, and encounters", () => {
   assert.deepEqual(Notebook.summary(campaign), {
     sessions: 3,
     played: 1,
+    entities: 0,
     tags: 5,
     encounters: 1,
   });

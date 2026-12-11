@@ -19,6 +19,42 @@
 
   const PREVIEW_LENGTH = 300;
 
+  const ENTITY_TYPES = [
+    { type: "npc", label: "Person", plural: "People" },
+    { type: "location", label: "Place", plural: "Places" },
+    { type: "faction", label: "Faction", plural: "Factions" },
+    { type: "thread", label: "Thread", plural: "Threads" },
+    { type: "note", label: "Note", plural: "Notes" },
+  ];
+  const ENTITY_INDEX = new Map(ENTITY_TYPES.map((entry) => [entry.type, entry]));
+  const ENTITY_FIELD_LABELS = {
+    npc: {
+      role: "Role",
+      want: "Want",
+      secret: "Secret",
+      voice: "Voice",
+      status: "Status",
+    },
+    location: {
+      scene: "Scene",
+      occupants: "Occupants",
+      connections: "Connections",
+    },
+    faction: {
+      goal: "Goal",
+      method: "Method",
+      weakness: "Weakness",
+      resource: "Resource",
+      clock: "Clock",
+    },
+    thread: {
+      status: "Status",
+      stakes: "Stakes",
+      nextStep: "Next step",
+    },
+    note: {},
+  };
+
   function text(value) {
     return String(value == null ? "" : value);
   }
@@ -59,6 +95,51 @@
     return terms.every((term) => hay.includes(term));
   }
 
+  function entityList(campaign) {
+    return campaign && Array.isArray(campaign.entities) ? campaign.entities : [];
+  }
+
+  function entityTypeMeta(type) {
+    return ENTITY_INDEX.get(type) || { type: "note", label: "Note", plural: "Notes" };
+  }
+
+  function entityHaystack(entity) {
+    return fold(
+      [
+        entity ? entity.name : "",
+        entity ? entity.summary : "",
+        entity ? entity.body : "",
+        entity ? Object.values(entity.fields || {}).join(" ") : "",
+        tagList(entity).join(" "),
+      ].join("\n")
+    );
+  }
+
+  function matchesEntity(entity, query) {
+    const terms = queryTerms(query);
+    if (!terms.length) return true;
+    const hay = entityHaystack(entity);
+    return terms.every((term) => hay.includes(term));
+  }
+
+  function filterEntities(campaign, options = {}) {
+    const type = options.type || "all";
+    const tag = fold(options.tag || "");
+    const sessionId = options.sessionId || "";
+    const query = options.query || "";
+    return entityList(campaign).filter((entity) => {
+      if (type && type !== "all" && entity.type !== type) return false;
+      if (tag && !tagList(entity).some((value) => fold(value) === tag)) return false;
+      if (
+        sessionId &&
+        !(entity.links || []).some((link) => link.type === "session" && link.id === sessionId)
+      ) {
+        return false;
+      }
+      return matchesEntity(entity, query);
+    });
+  }
+
   function filterSessions(campaign, options = {}) {
     const sessions = campaign && Array.isArray(campaign.sessions) ? campaign.sessions : [];
     const tag = fold(options.tag || "");
@@ -69,24 +150,36 @@
     });
   }
 
-  /* One row per unique tag, preserving the first spelling the campaign used. */
-  function tagCounts(campaign) {
+  /* One row per unique tag, preserving the first spelling the campaign used.
+     The notebook scopes tags to sessions or to one entity type so a filter
+     never offers a tag that cannot match the current view. */
+  function tagCounts(campaign, options = {}) {
+    const scope = options.scope || "all";
+    const type = options.type || "";
     const seen = new Map();
-    const sessions = campaign && Array.isArray(campaign.sessions) ? campaign.sessions : [];
-    sessions.forEach((session) => {
-      tagList(session).forEach((tag) => {
+    const add = (tags) => {
+      tagList({ tags }).forEach((tag) => {
         const key = fold(tag).trim();
         if (!key) return;
         const entry = seen.get(key);
         if (entry) entry.count += 1;
         else seen.set(key, { label: tag, key, count: 1 });
       });
-    });
+    };
+    if (scope !== "entities") {
+      const sessions = campaign && Array.isArray(campaign.sessions) ? campaign.sessions : [];
+      sessions.forEach((session) => add(session.tags));
+    }
+    if (scope !== "sessions") {
+      entityList(campaign)
+        .filter((entity) => !type || type === "all" || entity.type === type)
+        .forEach((entity) => add(entity.tags));
+    }
     return Array.from(seen.values()).sort((a, b) => a.label.localeCompare(b.label));
   }
 
-  function allTags(campaign) {
-    return tagCounts(campaign).map((entry) => entry.label);
+  function allTags(campaign, options = {}) {
+    return tagCounts(campaign, options).map((entry) => entry.label);
   }
 
   function summary(campaign) {
@@ -98,6 +191,7 @@
     return {
       sessions: sessions.length,
       played: sessions.filter((session) => session.status === "played").length,
+      entities: entityList(campaign).length,
       tags: tagCounts(campaign).length,
       encounters,
     };
@@ -136,6 +230,75 @@
       text: `${start > 0 ? "… " : ""}${body}${end < notes.length ? " …" : ""}`,
       truncated: start > 0 || end < notes.length,
     };
+  }
+
+  function sessionById(campaign, id) {
+    const sessions = campaign && Array.isArray(campaign.sessions) ? campaign.sessions : [];
+    const index = sessions.findIndex((session) => session.id === id);
+    return index < 0 ? null : { session: sessions[index], index };
+  }
+
+  function entityById(campaign, id) {
+    return entityList(campaign).find((entity) => entity.id === id) || null;
+  }
+
+  function linkLabel(campaign, link) {
+    if (!link) return "";
+    if (link.type === "session") {
+      const found = sessionById(campaign, link.id);
+      if (!found) return "";
+      return `Session ${String(found.index + 1).padStart(2, "0")} — ${found.session.title}`;
+    }
+    const entity = entityById(campaign, link.id);
+    if (!entity || entity.type !== link.type) return "";
+    return `${entityTypeMeta(entity.type).label}: ${entity.name}`;
+  }
+
+  function entityLinks(campaign, entity) {
+    return (entity && Array.isArray(entity.links) ? entity.links : [])
+      .map((link) => ({
+        link,
+        label: linkLabel(campaign, link),
+      }))
+      .filter((entry) => entry.label);
+  }
+
+  function backlinksFor(campaign, targetType, targetId) {
+    return entityList(campaign)
+      .filter((entity) => {
+        if (targetType !== "session" && entity.type === targetType && entity.id === targetId) {
+          return false;
+        }
+        return (entity.links || []).some(
+          (link) => link.type === targetType && link.id === targetId
+        );
+      })
+      .map((entity) => ({
+        entity,
+        label: `${entityTypeMeta(entity.type).label}: ${entity.name}`,
+      }));
+  }
+
+  function linkTargets(campaign, entity) {
+    if (!entity) return [];
+    const used = new Set((entity.links || []).map((link) => `${link.type}:${link.id}`));
+    const sessions = (campaign && Array.isArray(campaign.sessions) ? campaign.sessions : [])
+      .map((session, index) => ({
+        type: "session",
+        id: session.id,
+        label: `Session ${String(index + 1).padStart(2, "0")} — ${session.title}`,
+      }))
+      .filter((target) => !used.has(`session:${target.id}`));
+    const entities = entityList(campaign)
+      .filter((candidate) => candidate.id !== entity.id)
+      .filter((candidate) => !used.has(`${candidate.type}:${candidate.id}`))
+      .map((candidate) => ({
+        type: candidate.type,
+        id: candidate.id,
+        label: `${entityTypeMeta(candidate.type).label}: ${candidate.name}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return [...sessions, ...entities];
   }
 
   function escapeRegExp(value) {
@@ -217,7 +380,12 @@
     lines.push(`# ${cleanInline(campaign.name) || "Untitled campaign"}`, "");
     lines.push(`_Exported from DeathSaves.rip on ${date}._`, "");
     lines.push(
-      `${stats.sessions} session${stats.sessions === 1 ? "" : "s"} · ${stats.played} played · ${stats.tags} tag${stats.tags === 1 ? "" : "s"}`,
+      [
+        `${stats.sessions} session${stats.sessions === 1 ? "" : "s"}`,
+        `${stats.played} played`,
+        `${stats.entities} notebook entr${stats.entities === 1 ? "y" : "ies"}`,
+        `${stats.tags} tag${stats.tags === 1 ? "" : "s"}`,
+      ].join(" · "),
       ""
     );
 
@@ -271,6 +439,35 @@
       if (index < sessions.length - 1) lines.push("---", "");
     });
 
+    const entities = entityList(campaign);
+    if (entities.length) {
+      lines.push("---", "", "## Notebook", "");
+      ENTITY_TYPES.forEach((meta) => {
+        const group = entities.filter((entity) => entity.type === meta.type);
+        if (!group.length) return;
+        lines.push(`### ${meta.plural}`, "");
+        group.forEach((entity) => {
+          lines.push(`#### ${cleanInline(entity.name) || "Untitled"}`, "");
+          if (entity.secret) lines.push("- **DM only**");
+          if (entity.summary) lines.push(`- **Summary:** ${cleanInline(entity.summary)}`);
+          if (tagList(entity).length) lines.push(`- **Tags:** ${tagList(entity).join(", ")}`);
+          const labels = ENTITY_FIELD_LABELS[entity.type] || {};
+          Object.keys(labels).forEach((key) => {
+            const value = entity.fields ? entity.fields[key] : "";
+            if (value === "" || value == null) return;
+            lines.push(`- **${labels[key]}:** ${value}`);
+          });
+          const links = entityLinks(campaign, entity);
+          if (links.length) {
+            lines.push(`- **Links:** ${links.map((entry) => entry.label).join("; ")}`);
+          }
+          lines.push("");
+          const body = text(entity.body).trim();
+          if (body) lines.push(body, "");
+        });
+      });
+    }
+
     return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
   }
 
@@ -282,14 +479,25 @@
 
   return {
     PREVIEW_LENGTH,
+    ENTITY_TYPES,
+    ENTITY_FIELD_LABELS,
     fold,
     queryTerms,
     matches,
+    entityList,
+    entityTypeMeta,
+    matchesEntity,
+    filterEntities,
     filterSessions,
     tagCounts,
     allTags,
     summary,
     notePreview,
+    entityById,
+    linkLabel,
+    entityLinks,
+    backlinksFor,
+    linkTargets,
     segments,
     formatNumber,
     formatDate,
@@ -297,6 +505,6 @@
     filename,
     exportMarkdown,
     exportJson,
-    _internal: { tagList, haystack, sceneLabel, encounterLine },
+    _internal: { tagList, haystack, entityHaystack, sceneLabel, encounterLine },
   };
 });

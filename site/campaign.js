@@ -61,8 +61,32 @@
     notebookList: $("#notebook-list"),
     notebookStatus: $("#notebook-status"),
     notebookEmpty: $("#notebook-empty"),
+    notebookTabs: $("#notebook-tabs"),
+    notebookSessionFilterWrap: $("#notebook-session-filter-wrap"),
+    notebookSessionFilter: $("#notebook-session-filter"),
+    captureForm: $("#notebook-capture"),
+    captureInput: $("#notebook-capture-input"),
+    newType: $("#notebook-new-type"),
+    newEntity: $("#notebook-new"),
     exportMarkdown: $("#export-markdown"),
     exportJson: $("#export-json"),
+    entityDialog: $("#entity-dialog"),
+    entityForm: $("#entity-form"),
+    entityKicker: $("#entity-kicker"),
+    entityDialogTitle: $("#entity-dialog-title"),
+    entityClose: $("#entity-close"),
+    entityName: $("#entity-name"),
+    entitySummary: $("#entity-summary"),
+    entityFields: $("#entity-fields"),
+    entityBody: $("#entity-body"),
+    entityTags: $("#entity-tags"),
+    entitySecret: $("#entity-secret"),
+    entityLinkList: $("#entity-link-list"),
+    entityLinkTarget: $("#entity-link-target"),
+    entityLinkAdd: $("#entity-link-add"),
+    entityBacklinks: $("#entity-backlinks"),
+    entityDelete: $("#entity-delete"),
+    entityCancel: $("#entity-cancel"),
     editorEmpty: $("#editor-empty"),
     form: $("#session-form"),
     kicker: $("#editor-kicker"),
@@ -131,6 +155,34 @@
     sound: ["Sound hub", "/sound.html"],
   };
 
+  const ENTITY_FIELD_CONFIG = {
+    npc: [
+      { key: "role", label: "Role", placeholder: "Harbor clerk" },
+      { key: "status", label: "Status", placeholder: "Alive, missing, dead" },
+      { key: "want", label: "Want", placeholder: "What do they want?", span: "full" },
+      { key: "secret", label: "Secret", placeholder: "What are they hiding?", span: "full" },
+      { key: "voice", label: "Voice", placeholder: "Clipped, apologetic", span: "full" },
+    ],
+    location: [
+      { key: "scene", label: "Scene", placeholder: "harbor" },
+      { key: "occupants", label: "Occupants", placeholder: "Dockhands, gulls, the Salt Guild", span: "full" },
+      { key: "connections", label: "Connections", placeholder: "The Undercroft, the open sea", span: "full" },
+    ],
+    faction: [
+      { key: "clock", label: "Clock", placeholder: "0", type: "number", min: 0, max: 8 },
+      { key: "resource", label: "Resource", placeholder: "Smugglers and dockhands" },
+      { key: "goal", label: "Goal", placeholder: "What are they trying to do?", span: "full" },
+      { key: "method", label: "Method", placeholder: "How do they do it?", span: "full" },
+      { key: "weakness", label: "Weakness", placeholder: "What can break them?", span: "full" },
+    ],
+    thread: [
+      { key: "status", label: "Status", placeholder: "Open, active, closed" },
+      { key: "stakes", label: "Stakes", placeholder: "What happens if it resolves badly?" },
+      { key: "nextStep", label: "Next step", placeholder: "What does the party do next?", span: "full" },
+    ],
+    note: [],
+  };
+
   let store = null;
   let campaign = null;
   let editingId = null;
@@ -148,6 +200,10 @@
   let view = "arc";
   let notebookQuery = "";
   let notebookTag = "";
+  let notebookScope = "sessions";
+  let notebookSession = "";
+  let entityDraft = null;
+  let entityDraftIsNew = false;
 
   const titleCase = (value) =>
     String(value || "")
@@ -318,17 +374,84 @@
   /* The notebook is a reading surface, not a second editor. It reuses the
      session data, renders only the fields Phase 0 knows, and hands a row back
      to the arc when the GM wants to change something. */
+  function notebookCountLabel(count, scope) {
+    if (scope === "sessions") return plural(count, "session", "sessions");
+    if (scope === "all") return plural(count, "entry", "entries");
+    const meta = window.Notebook.entityTypeMeta(scope);
+    return plural(count, meta.label.toLowerCase(), meta.plural.toLowerCase());
+  }
+
+  function renderNotebookTabs() {
+    if (!els.notebookTabs) return;
+    Array.from(els.notebookTabs.querySelectorAll("[data-scope]")).forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.scope === notebookScope));
+    });
+    if (
+      els.newType &&
+      ["npc", "location", "faction", "thread", "note"].includes(notebookScope)
+    ) {
+      els.newType.value = notebookScope;
+    }
+  }
+
+  function renderNotebookSessionFilter() {
+    const wrap = els.notebookSessionFilterWrap;
+    const select = els.notebookSessionFilter;
+    if (!wrap || !select) return;
+    const show = notebookScope !== "sessions";
+    wrap.hidden = !show;
+    if (!show) {
+      notebookSession = "";
+      select.value = "";
+      return;
+    }
+    const sessions = campaign.sessions;
+    if (notebookSession && !sessions.some((session) => session.id === notebookSession)) {
+      notebookSession = "";
+    }
+    const signature = sessions.map((session) => `${session.id}:${session.title}`).join("|");
+    if (select.dataset.signature !== signature) {
+      select.replaceChildren(new Option("Any session", ""));
+      sessions.forEach((session, index) => {
+        select.append(
+          new Option(`Session ${String(index + 1).padStart(2, "0")} — ${session.title}`, session.id)
+        );
+      });
+      select.dataset.signature = signature;
+    }
+    select.value = notebookSession;
+  }
+
   function renderNotebook() {
     if (!els.notebook || !campaign || !window.Notebook) return;
-    const sessions = campaign.sessions;
-    const tags = window.Notebook.tagCounts(campaign);
+    renderNotebookTabs();
+    renderNotebookSessionFilter();
+
+    const isSessions = notebookScope === "sessions";
+    const isAll = notebookScope === "all";
+    const tagScope = isSessions ? "sessions" : "entities";
+    const tagType = isSessions || isAll ? (isAll ? "all" : "") : notebookScope;
+    const tags = window.Notebook.tagCounts(campaign, { scope: tagScope, type: tagType });
     if (notebookTag && !tags.some((entry) => entry.label.toLowerCase() === notebookTag.toLowerCase())) {
       notebookTag = "";
     }
-    const visible = window.Notebook.filterSessions(campaign, {
-      query: notebookQuery,
-      tag: notebookTag,
-    });
+    const visible = isSessions
+      ? window.Notebook.filterSessions(campaign, {
+          query: notebookQuery,
+          tag: notebookTag,
+        })
+      : window.Notebook.filterEntities(campaign, {
+          query: notebookQuery,
+          tag: notebookTag,
+          type: isAll ? "all" : notebookScope,
+          sessionId: notebookSession,
+        });
+    const total = isSessions
+      ? campaign.sessions.length
+      : isAll
+        ? campaign.entities.length
+        : campaign.entities.filter((entity) => entity.type === notebookScope).length;
+    const meta = isSessions || isAll ? null : window.Notebook.entityTypeMeta(notebookScope);
 
     els.notebookTags.replaceChildren();
     const all = document.createElement("button");
@@ -339,7 +462,7 @@
     all.append(document.createTextNode("All"));
     const allCount = document.createElement("span");
     allCount.className = "camp-tag-count";
-    allCount.textContent = String(sessions.length);
+    allCount.textContent = String(total);
     all.append(allCount);
     all.addEventListener("click", () => {
       notebookTag = "";
@@ -370,24 +493,43 @@
       els.notebookTags.append(button);
     });
 
-    els.notebookStatus.textContent = !sessions.length
-      ? "No sessions yet"
-      : visible.length === sessions.length
-        ? `${plural(sessions.length, "session", "sessions")} · ${plural(tags.length, "tag", "tags")}`
-        : `${visible.length} of ${plural(sessions.length, "session", "sessions")}`;
+    els.notebookStatus.textContent = total === 0
+      ? isSessions
+        ? "No sessions yet"
+        : "Nothing here yet"
+      : visible.length === total
+        ? `${notebookCountLabel(total, notebookScope)} · ${plural(tags.length, "tag", "tags")}`
+        : `${visible.length} of ${notebookCountLabel(total, notebookScope)}`;
 
     els.notebookList.replaceChildren();
-    visible.forEach((session) => {
-      els.notebookList.append(renderNotebookItem(session, sessions.indexOf(session)));
-    });
+    if (isSessions) {
+      visible.forEach((session) => {
+        els.notebookList.append(renderNotebookItem(session, campaign.sessions.indexOf(session)));
+      });
+    } else {
+      visible.forEach((entity) => {
+        els.notebookList.append(renderEntityItem(entity));
+      });
+    }
 
     els.notebookEmpty.hidden = visible.length > 0;
     if (!visible.length) {
-      const message = sessions.length
-        ? "No sessions match that search."
-        : "No sessions yet. Add one in the arc and give it a tag.";
+      let message;
+      if (isSessions) {
+        message = campaign.sessions.length
+          ? "No sessions match that search."
+          : "No sessions yet. Add one in the arc and give it a tag.";
+      } else if (isAll) {
+        message = campaign.entities.length
+          ? "No entries match that search."
+          : "No notebook entries yet. Capture a person, place, faction, thread, or note.";
+      } else {
+        message = campaign.entities.some((entity) => entity.type === notebookScope)
+          ? `No ${meta.plural.toLowerCase()} match that search.`
+          : `No ${meta.plural.toLowerCase()} yet. Capture one above.`;
+      }
       els.notebookEmpty.replaceChildren(document.createTextNode(message));
-      if (sessions.length) {
+      if (total > 0) {
         const clear = document.createElement("button");
         clear.type = "button";
         clear.className = "link-button";
@@ -395,6 +537,7 @@
         clear.addEventListener("click", () => {
           notebookQuery = "";
           notebookTag = "";
+          notebookSession = "";
           if (els.notebookSearch) {
             els.notebookSearch.value = "";
             els.notebookSearch.focus();
@@ -484,6 +627,22 @@
 
     card.append(head, meta, tags, fightsLine);
 
+    const linked = window.Notebook.backlinksFor(campaign, "session", session.id);
+    if (linked.length) {
+      const links = document.createElement("p");
+      links.className = "nb-links";
+      const label = document.createElement("strong");
+      label.textContent = "Linked: ";
+      links.append(
+        label,
+        document.createTextNode(
+          linked.slice(0, 4).map((entry) => entry.label).join(" · ") +
+            (linked.length > 4 ? ` · +${linked.length - 4}` : "")
+        )
+      );
+      card.append(links);
+    }
+
     const preview = window.Notebook.notePreview(session, notebookQuery);
     if (preview.text) {
       const notes = document.createElement("p");
@@ -508,6 +667,118 @@
     open.className = "link-button nb-open";
     open.textContent = "Open in arc →";
     open.addEventListener("click", () => openSession(session.id, { reveal: true }));
+    card.append(open);
+
+    item.append(card);
+    return item;
+  }
+
+  function renderEntityItem(entity) {
+    const meta = window.Notebook.entityTypeMeta(entity.type);
+    const item = document.createElement("li");
+    const card = document.createElement("article");
+    card.className = "nb-card";
+    card.classList.toggle("is-secret", entity.secret);
+
+    const head = document.createElement("div");
+    head.className = "nb-head";
+    const type = document.createElement("p");
+    type.className = "nb-num";
+    type.textContent = meta.label;
+    const name = document.createElement("button");
+    name.type = "button";
+    name.className = "nb-title";
+    name.addEventListener("click", () => openEntity(entity.id));
+    appendHighlighted(name, entity.name, notebookQuery);
+    head.append(type, name);
+    if (entity.secret) {
+      const secret = document.createElement("span");
+      secret.className = "nb-secret";
+      secret.textContent = "DM only";
+      head.append(secret);
+    }
+
+    const bits = [];
+    if (entity.summary) bits.push(entity.summary);
+    if (entity.fields && entity.fields.status) bits.push(entity.fields.status);
+    if (entity.type === "faction" && entity.fields && entity.fields.clock) {
+      bits.push(`Clock ${entity.fields.clock}/8`);
+    }
+    const summary = document.createElement("p");
+    summary.className = "nb-meta";
+    summary.textContent = bits.join(" · ") || `A ${meta.label.toLowerCase()}`;
+
+    const tags = document.createElement("div");
+    tags.className = "nb-tags";
+    (entity.tags || []).forEach((tag) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nb-tag";
+      button.textContent = `#${tag}`;
+      button.addEventListener("click", () => {
+        notebookTag = tag;
+        renderNotebook();
+        focusNotebookTag(tag);
+      });
+      tags.append(button);
+    });
+
+    const links = window.Notebook.entityLinks(campaign, entity);
+    const linkLine = document.createElement("p");
+    linkLine.className = "nb-links";
+    if (links.length) {
+      const label = document.createElement("strong");
+      label.textContent = "Links: ";
+      linkLine.append(
+        label,
+        document.createTextNode(
+          links.slice(0, 4).map((entry) => entry.label).join(" · ") +
+            (links.length > 4 ? ` · +${links.length - 4}` : "")
+        )
+      );
+    }
+
+    const backlinks = window.Notebook.backlinksFor(campaign, entity.type, entity.id);
+    const backLine = document.createElement("p");
+    backLine.className = "nb-links";
+    if (backlinks.length) {
+      const label = document.createElement("strong");
+      label.textContent = "Linked from: ";
+      backLine.append(
+        label,
+        document.createTextNode(
+          backlinks.slice(0, 4).map((entry) => entry.label).join(" · ") +
+            (backlinks.length > 4 ? ` · +${backlinks.length - 4}` : "")
+        )
+      );
+    }
+
+    card.append(head, summary, tags, linkLine, backLine);
+
+    const preview = window.Notebook.notePreview({ notes: entity.body }, notebookQuery);
+    if (preview.text) {
+      const notes = document.createElement("p");
+      notes.className = "nb-notes";
+      appendHighlighted(notes, preview.text, notebookQuery);
+      card.append(notes);
+      if (preview.truncated) {
+        const full = document.createElement("details");
+        full.className = "nb-note-full";
+        const detailsSummary = document.createElement("summary");
+        detailsSummary.textContent = "Read the full note";
+        const body = document.createElement("p");
+        body.className = "nb-notes";
+        appendHighlighted(body, entity.body, notebookQuery);
+        full.append(detailsSummary, body);
+        card.append(full);
+      }
+    }
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "link-button nb-open";
+    open.textContent = "Open card →";
+    open.addEventListener("click", () => openEntity(entity.id));
     card.append(open);
 
     item.append(card);
@@ -544,6 +815,279 @@
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(isJson ? "Campaign exported as JSON." : "Campaign exported as Markdown.");
+  }
+
+  /* ---------------------------------------------------------- entity editor */
+
+  function openEntity(id) {
+    if (!campaign) return;
+    const entity = window.CampaignState.findEntity(campaign, id);
+    if (!entity) return;
+    entityDraft = {
+      ...entity,
+      fields: { ...entity.fields },
+      links: entity.links.map((link) => ({ ...link })),
+      tags: entity.tags.slice(),
+    };
+    entityDraftIsNew = false;
+    renderEntityDialog();
+    if (els.entityDialog && !els.entityDialog.open) els.entityDialog.showModal();
+    if (els.entityName) {
+      els.entityName.focus();
+      els.entityName.select();
+    }
+  }
+
+  function openNewEntity(type) {
+    if (!campaign || !window.CampaignState.ENTITY_TYPES.includes(type)) return;
+    entityDraft = {
+      type,
+      name: "",
+      summary: "",
+      body: "",
+      tags: [],
+      links: [],
+      secret: false,
+      fields: {},
+    };
+    entityDraftIsNew = true;
+    notebookScope = type;
+    renderNotebook();
+    renderEntityDialog();
+    if (els.entityDialog && !els.entityDialog.open) els.entityDialog.showModal();
+    if (els.entityName) els.entityName.focus();
+  }
+
+  function closeEntityDialog() {
+    if (els.entityDialog && els.entityDialog.open) els.entityDialog.close();
+    entityDraft = null;
+    entityDraftIsNew = false;
+  }
+
+  function renderEntityDialog() {
+    if (!entityDraft) return;
+    const meta = window.Notebook.entityTypeMeta(entityDraft.type);
+    els.entityKicker.textContent = meta.label;
+    els.entityDialogTitle.textContent = entityDraftIsNew
+      ? `New ${meta.label.toLowerCase()}`
+      : entityDraft.name || meta.label;
+    els.entityName.value = entityDraft.name || "";
+    els.entitySummary.value = entityDraft.summary || "";
+    els.entityBody.value = entityDraft.body || "";
+    els.entityTags.value = (entityDraft.tags || []).join(", ");
+    els.entitySecret.checked = Boolean(entityDraft.secret);
+    if (els.entityDelete) els.entityDelete.hidden = entityDraftIsNew;
+    renderEntityFields();
+    renderEntityLinks();
+  }
+
+  function renderEntityFields() {
+    if (!els.entityFields || !entityDraft) return;
+    els.entityFields.replaceChildren();
+    (ENTITY_FIELD_CONFIG[entityDraft.type] || []).forEach((field) => {
+      const label = document.createElement("label");
+      label.className = "field";
+      if (field.span) label.dataset.span = field.span;
+      const name = document.createElement("span");
+      name.textContent = field.label;
+      const input = document.createElement("input");
+      input.id = `entity-field-${field.key}`;
+      input.dataset.entityField = field.key;
+      if (field.type === "number") {
+        input.type = "number";
+        input.min = String(field.min == null ? 0 : field.min);
+        input.max = String(field.max == null ? 8 : field.max);
+      }
+      input.placeholder = field.placeholder || "";
+      input.value =
+        entityDraft.fields && entityDraft.fields[field.key] != null
+          ? String(entityDraft.fields[field.key])
+          : "";
+      label.append(name, input);
+      els.entityFields.append(label);
+    });
+  }
+
+  function readEntityFields() {
+    const fields = {};
+    (ENTITY_FIELD_CONFIG[entityDraft.type] || []).forEach((field) => {
+      const input = document.getElementById(`entity-field-${field.key}`);
+      if (!input) return;
+      fields[field.key] =
+        field.type === "number" ? Number(input.value) || 0 : input.value;
+    });
+    return fields;
+  }
+
+  function renderEntityLinks() {
+    if (!entityDraft || !els.entityLinkList) return;
+    const links = window.Notebook.entityLinks(campaign, entityDraft);
+    els.entityLinkList.replaceChildren();
+    links.forEach(({ link, label }) => {
+      const chip = document.createElement("span");
+      chip.className = "entity-link-chip";
+      chip.append(document.createTextNode(label));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `Remove link to ${label}`);
+      remove.addEventListener("click", () => {
+        entityDraft.links = entityDraft.links.filter(
+          (entry) => !(entry.type === link.type && entry.id === link.id)
+        );
+        renderEntityLinks();
+      });
+      chip.append(remove);
+      els.entityLinkList.append(chip);
+    });
+
+    const targets = window.Notebook.linkTargets(campaign, entityDraft);
+    els.entityLinkTarget.replaceChildren();
+    if (!targets.length) {
+      els.entityLinkTarget.append(new Option("Nothing to link yet", ""));
+      els.entityLinkTarget.disabled = true;
+      if (els.entityLinkAdd) els.entityLinkAdd.disabled = true;
+    } else {
+      els.entityLinkTarget.disabled = false;
+      if (els.entityLinkAdd) els.entityLinkAdd.disabled = false;
+      targets.forEach((target) => {
+        els.entityLinkTarget.append(
+          new Option(target.label, `${target.type}:${target.id}`)
+        );
+      });
+    }
+
+    const backlinks = entityDraftIsNew
+      ? []
+      : window.Notebook.backlinksFor(campaign, entityDraft.type, entityDraft.id);
+    els.entityBacklinks.textContent = backlinks.length
+      ? `Linked from: ${backlinks.map((entry) => entry.label).join(" · ")}`
+      : entityDraftIsNew
+        ? "Backlinks appear after you save."
+        : "No links point here yet.";
+  }
+
+  function addEntityLink() {
+    if (!entityDraft || !els.entityLinkTarget) return;
+    const value = els.entityLinkTarget.value;
+    if (!value) return;
+    const [type, ...rest] = value.split(":");
+    const id = rest.join(":");
+    if (!type || !id) return;
+    if (!entityDraft.links.some((link) => link.type === type && link.id === id)) {
+      entityDraft.links = [...entityDraft.links, { type, id }];
+    }
+    renderEntityLinks();
+  }
+
+  function saveEntity(event) {
+    event.preventDefault();
+    if (!entityDraft || !campaign) return;
+    const name = els.entityName.value.trim();
+    if (!name) {
+      els.entityName.focus();
+      return;
+    }
+    const patch = {
+      type: entityDraft.type,
+      name,
+      summary: els.entitySummary.value,
+      body: els.entityBody.value,
+      tags: els.entityTags.value,
+      secret: els.entitySecret.checked,
+      fields: readEntityFields(),
+      links: entityDraft.links,
+    };
+    const before = campaign.entities.length;
+    const next = entityDraftIsNew
+      ? window.CampaignState.addEntity(campaign.id, patch)
+      : window.CampaignState.updateEntity(campaign.id, entityDraft.id, patch);
+    if (!next) {
+      toast("Could not save that card.");
+      return;
+    }
+    campaign = next;
+    if (entityDraftIsNew && campaign.entities.length === before) {
+      toast("The notebook is full. Delete a card before adding another.");
+      return;
+    }
+    closeEntityDialog();
+    renderNotebook();
+    maybeSync();
+    toast("Saved to the notebook.");
+  }
+
+  function deleteEntity() {
+    if (!entityDraft || entityDraftIsNew || !campaign) return;
+    if (
+      !window.confirm(
+        `Delete “${entityDraft.name}”? This removes links to it from other cards.`
+      )
+    ) {
+      return;
+    }
+    const next = window.CampaignState.removeEntity(campaign.id, entityDraft.id);
+    if (!next) {
+      toast("Could not delete that card.");
+      return;
+    }
+    campaign = next;
+    closeEntityDialog();
+    renderNotebook();
+    maybeSync();
+    toast("Card deleted.");
+  }
+
+  function parseCapture(value) {
+    const text = String(value || "").trim();
+    if (!text) return null;
+    const match = text.match(/^(npc|person|place|location|faction|thread|note):\s*(.+)$/i);
+    let type = "note";
+    let rest = text;
+    if (match) {
+      const prefix = match[1].toLowerCase();
+      type = prefix === "person" ? "npc" : prefix === "place" ? "location" : prefix;
+      rest = match[2];
+    }
+    const parts = rest
+      .split("|")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const name = (parts[0] || "").slice(0, 120);
+    if (!name) return null;
+    return {
+      type,
+      name,
+      summary: (parts[1] || "").slice(0, 240),
+      tags: parts[2] || "",
+      body: parts.slice(3).join(" | ").slice(0, 4000),
+    };
+  }
+
+  function captureEntity(event) {
+    event.preventDefault();
+    if (!campaign) return;
+    const capture = parseCapture(els.captureInput.value);
+    if (!capture) {
+      els.captureInput.focus();
+      return;
+    }
+    const before = campaign.entities.length;
+    const next = window.CampaignState.addEntity(campaign.id, capture);
+    if (!next || next.entities.length === before) {
+      toast(next ? "The notebook is full. Delete a card before adding another." : "Could not capture that.");
+      return;
+    }
+    campaign = next;
+    notebookScope = capture.type;
+    notebookQuery = "";
+    notebookTag = "";
+    notebookSession = "";
+    if (els.notebookSearch) els.notebookSearch.value = "";
+    els.captureInput.value = "";
+    renderNotebook();
+    maybeSync();
+    toast(`Captured a ${window.Notebook.entityTypeMeta(capture.type).label.toLowerCase()}.`);
   }
 
   function renderLibrary() {
@@ -609,6 +1153,9 @@
       view = "arc";
       notebookQuery = "";
       notebookTag = "";
+      notebookScope = "sessions";
+      notebookSession = "";
+      if (els.entityDialog && els.entityDialog.open) closeEntityDialog();
       if (els.notebookSearch) els.notebookSearch.value = "";
       render();
       maybeSync();
@@ -1045,12 +1592,97 @@
         notes,
       });
     });
+
+    const gate = created.sessions[0];
+    const vault = created.sessions[2];
+    created = window.CampaignState.addEntity(created.id, {
+      type: "npc",
+      name: "Sera Vann",
+      summary: "Harbor clerk with a debt",
+      body: "She sold the manifest and has been hiding the ledger ever since.",
+      tags: "sera, harbor",
+      links: [
+        { type: "session", id: gate.id },
+        { type: "session", id: vault.id },
+      ],
+      fields: {
+        role: "Harbor clerk",
+        want: "the ledger back",
+        secret: "sold the manifest",
+        voice: "clipped, apologetic",
+        status: "alive",
+      },
+    });
+    const sera = created.entities.find((entity) => entity.name === "Sera Vann");
+    created = window.CampaignState.addEntity(created.id, {
+      type: "location",
+      name: "The Harbor",
+      summary: "Docks, gulls, and a bell across the water",
+      body: "The Salt Guild owns more of the docks than the watch admits.",
+      tags: "harbor",
+      links: [{ type: "session", id: gate.id }],
+      fields: {
+        scene: "harbor",
+        occupants: "Dockhands, gulls, the Salt Guild",
+        connections: "The Undercroft",
+      },
+    });
+    const harbor = created.entities.find((entity) => entity.name === "The Harbor");
+    if (sera && harbor) {
+      created = window.CampaignState.updateEntity(created.id, sera.id, {
+        links: [...sera.links, { type: "location", id: harbor.id }],
+      });
+    }
+    created = window.CampaignState.addEntity(created.id, {
+      type: "faction",
+      name: "The Salt Guild",
+      summary: "They own the docks and the debts",
+      body: "A patient organization that prefers a ledger to a knife.",
+      tags: "guild, harbor",
+      links: [
+        { type: "npc", id: sera ? sera.id : "" },
+        { type: "location", id: harbor ? harbor.id : "" },
+      ],
+      secret: true,
+      fields: {
+        goal: "control the harbor",
+        method: "debt and favors",
+        weakness: "the original ledger",
+        resource: "smugglers and dockhands",
+        clock: 3,
+      },
+    });
+    created = window.CampaignState.addEntity(created.id, {
+      type: "thread",
+      name: "The Ledger",
+      summary: "The book that can break the Salt Guild",
+      body: "Sera knows where it is. The party has not asked the right question.",
+      tags: "ledger, vault",
+      links: [
+        { type: "npc", id: sera ? sera.id : "" },
+        { type: "session", id: vault.id },
+      ],
+      fields: {
+        status: "open",
+        stakes: "the harbor",
+        nextStep: "find the third stone",
+      },
+    });
+    created = window.CampaignState.addEntity(created.id, {
+      type: "note",
+      name: "Sera's voice",
+      summary: "",
+      body: "Clipped sentences. She never says the guild's name out loud.",
+      tags: "voice, sera",
+      links: [{ type: "npc", id: sera ? sera.id : "" }],
+    });
+
     const next = created.sessions.find((session) => session.status === "next");
     campaign = window.CampaignState.setActive(created.id, next ? next.id : created.sessions[0].id);
     editingId = campaign.activeSessionId;
     render();
     maybeSync();
-    toast("Example campaign ready. Rename it, or edit any session.");
+    toast("Example campaign ready. Try the Notebook view.");
     els.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -1542,6 +2174,41 @@
     if (els.exportJson) {
       els.exportJson.addEventListener("click", () => exportCampaign("json"));
     }
+
+    if (els.notebookTabs) {
+      els.notebookTabs.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-scope]");
+        if (!button) return;
+        notebookScope = button.dataset.scope;
+        if (notebookScope === "sessions") notebookSession = "";
+        renderNotebook();
+      });
+    }
+
+    if (els.notebookSessionFilter) {
+      els.notebookSessionFilter.addEventListener("change", () => {
+        notebookSession = els.notebookSessionFilter.value;
+        renderNotebook();
+      });
+    }
+
+    if (els.captureForm) els.captureForm.addEventListener("submit", captureEntity);
+    if (els.newEntity) {
+      els.newEntity.addEventListener("click", () => openNewEntity(els.newType.value));
+    }
+
+    hold(els.entityForm, "submit", saveEntity);
+    hold(els.entityClose, "click", closeEntityDialog);
+    hold(els.entityCancel, "click", closeEntityDialog);
+    hold(els.entityDelete, "click", deleteEntity);
+    hold(els.entityLinkAdd, "click", addEntityLink);
+    hold(els.entityDialog, "click", (event) => {
+      if (event.target === els.entityDialog) closeEntityDialog();
+    });
+    hold(els.entityDialog, "close", () => {
+      entityDraft = null;
+      entityDraftIsNew = false;
+    });
 
     els.createForm.addEventListener("submit", (event) => {
       event.preventDefault();
