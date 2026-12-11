@@ -150,6 +150,56 @@
     });
   }
 
+  function filterParty(campaign, query) {
+    const party = campaign && Array.isArray(campaign.party) ? campaign.party : [];
+    const terms = queryTerms(query);
+    if (!terms.length) return party;
+    return party.filter((member) => {
+      const hay = fold([member.name, member.level, member.xp].join(" "));
+      return terms.every((term) => hay.includes(term));
+    });
+  }
+
+  function inventorySummary(campaign) {
+    const entries = campaign && Array.isArray(campaign.inventory) ? campaign.inventory : [];
+    let quantity = 0;
+    let valueGp = 0;
+    let unclaimed = 0;
+    entries.forEach((entry) => {
+      const count = Number(entry.quantity) || 1;
+      quantity += count;
+      valueGp += (Number(entry.valueGp) || 0) * (entry.kind === "coins" ? 1 : count);
+      if (!entry.claimed) unclaimed += 1;
+    });
+    return { entries: entries.length, quantity, valueGp, unclaimed };
+  }
+
+  function filterInventory(campaign, options = {}) {
+    const entries = campaign && Array.isArray(campaign.inventory) ? campaign.inventory : [];
+    const terms = queryTerms(options.query || "");
+    const status = options.status || "all";
+    return entries.filter((entry) => {
+      if (status === "unclaimed" && entry.claimed) return false;
+      if (status === "claimed" && !entry.claimed) return false;
+      if (!terms.length) return true;
+      const hay = fold(
+        [entry.name, entry.rarity, entry.category, entry.notes, entry.sourceLabel].join(" ")
+      );
+      return terms.every((term) => hay.includes(term));
+    });
+  }
+
+  function partyMemberLabel(campaign, id) {
+    const member = (campaign && Array.isArray(campaign.party) ? campaign.party : []).find(
+      (entry) => entry.id === id
+    );
+    return member ? member.name || "Unnamed player" : "Party stash";
+  }
+
+  function inventoryOwnerLabel(campaign, entry) {
+    return entry && entry.ownerId ? partyMemberLabel(campaign, entry.ownerId) : "Party stash";
+  }
+
   /* One row per unique tag, preserving the first spelling the campaign used.
      The notebook scopes tags to sessions or to one entity type so a filter
      never offers a tag that cannot match the current view. */
@@ -370,6 +420,29 @@
     return `- ${name}${detail}${link}`;
   }
 
+  function inventoryLine(campaign, entry) {
+    const bits = [];
+    if (entry.rarity) bits.push(entry.rarity);
+    if (entry.category) bits.push(entry.category);
+    if (entry.attunement) bits.push("attunement");
+    if (entry.quantity > 1) bits.push(`×${entry.quantity}`);
+    const value = (Number(entry.valueGp) || 0) * (entry.kind === "coins" ? 1 : entry.quantity || 1);
+    if (value) bits.push(`${formatNumber(value)} gp`);
+    const source =
+      entry.sourceLabel ||
+      (entry.sourceSessionId
+        ? linkLabel(campaign, { type: "session", id: entry.sourceSessionId })
+        : "");
+    const flags = [
+      inventoryOwnerLabel(campaign, entry),
+      source,
+      entry.claimed ? "claimed" : "unclaimed",
+    ].filter(Boolean);
+    return `- **${cleanInline(entry.name)}**${bits.length ? ` — ${bits.join(" · ")}` : ""}${
+      flags.length ? ` — ${flags.join(" · ")}` : ""
+    }${entry.notes ? ` — ${entry.notes}` : ""}`;
+  }
+
   function exportMarkdown(campaign, options = {}) {
     if (!campaign) return "";
     const sessions = Array.isArray(campaign.sessions) ? campaign.sessions : [];
@@ -400,10 +473,13 @@
       lines.push(`**Party:** ${party}`, "");
     }
 
-    if (!sessions.length) {
+    const entities = entityList(campaign);
+    const inventory = Array.isArray(campaign.inventory) ? campaign.inventory : [];
+    if (!sessions.length && !entities.length && !inventory.length) {
       lines.push("No sessions yet.");
       return `${lines.join("\n").trim()}\n`;
     }
+    if (!sessions.length) lines.push("No sessions yet.", "");
 
     sessions.forEach((session, index) => {
       const encounters = Array.isArray(session.encounters) ? session.encounters : [];
@@ -439,7 +515,6 @@
       if (index < sessions.length - 1) lines.push("---", "");
     });
 
-    const entities = entityList(campaign);
     if (entities.length) {
       lines.push("---", "", "## Notebook", "");
       ENTITY_TYPES.forEach((meta) => {
@@ -468,6 +543,37 @@
       });
     }
 
+    const party = Array.isArray(campaign.party) ? campaign.party : [];
+    if (party.length || inventory.length) {
+      lines.push("---", "", "## Ledger", "");
+      if (party.length) {
+        lines.push("### Party", "");
+        party.forEach((member) => {
+          const bits = [];
+          if (member.level) bits.push(`level ${member.level}`);
+          if (member.xp) bits.push(`${formatNumber(member.xp)} XP`);
+          const hp = Number(member.maxHp);
+          if (Number.isFinite(hp) && hp > 0) bits.push(`${hp} HP`);
+          if (member.away) bits.push("away");
+          lines.push(
+            `- **${cleanInline(member.name) || "Unnamed"}** — ${bits.join(" · ") || "no stats"}`
+          );
+        });
+        lines.push("");
+      }
+      if (inventory.length) {
+        const totals = inventorySummary(campaign);
+        lines.push(
+          `### Loot · ${totals.entries} entr${totals.entries === 1 ? "y" : "ies"} · ${formatNumber(
+            totals.valueGp
+          )} gp · ${totals.unclaimed} unclaimed`,
+          ""
+        );
+        inventory.forEach((entry) => lines.push(inventoryLine(campaign, entry)));
+        lines.push("");
+      }
+    }
+
     return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
   }
 
@@ -489,6 +595,11 @@
     matchesEntity,
     filterEntities,
     filterSessions,
+    filterParty,
+    inventorySummary,
+    filterInventory,
+    partyMemberLabel,
+    inventoryOwnerLabel,
     tagCounts,
     allTags,
     summary,

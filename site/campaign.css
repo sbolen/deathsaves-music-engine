@@ -700,6 +700,8 @@
   gap: 10px;
   margin-top: 14px;
 }
+.camp-capture-row[hidden],
+.camp-capture-hint[hidden] { display: none !important; }
 .camp-capture {
   display: flex;
   flex: 1;
@@ -894,6 +896,79 @@
   line-height: 1.5;
 }
 .nb-links strong { color: var(--muted); font-weight: 600; }
+
+.ledger-card { gap: 12px; }
+.ledger-name {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.15;
+  color: var(--text);
+}
+.nb-card.is-away { opacity: 0.82; }
+.nb-card.is-claimed .ledger-name { color: var(--muted); }
+
+.ledger-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.ledger-field {
+  display: grid;
+  gap: 4px;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ledger-field input {
+  width: 88px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ledger-field input:focus-visible { border-color: var(--accent); }
+.ledger-away,
+.ledger-claimed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+.ledger-away input,
+.ledger-claimed input { accent-color: var(--accent); }
+
+.ledger-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: var(--type-label);
+}
+.ledger-owner select {
+  padding: 7px 28px 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-small);
+}
+.ledger-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ledger-actions .danger { margin-left: auto; }
 
 .camp-notebook mark {
   padding: 0 2px;
@@ -1288,6 +1363,9 @@
   .entity-fields { grid-template-columns: 1fr; }
   .entity-link-add { flex-direction: column; align-items: stretch; }
   .entity-actions .danger { margin-left: 0; }
+  .ledger-field { flex: 1 1 90px; }
+  .ledger-field input { width: 100%; }
+  .ledger-owner { flex-wrap: wrap; }
 }
 
 @media (max-width: 420px) {

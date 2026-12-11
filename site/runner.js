@@ -351,6 +351,9 @@
       name,
       label: name || playerPlaceholder(index),
       dex: clamp(Math.round(Number(raw.dex)) || 0, -10, 20),
+      level: clamp(Math.round(Number(raw.level)) || 1, 1, 20),
+      xp: Math.max(0, Math.round(Number(raw.xp)) || 0),
+      away: Boolean(raw.away),
       initiative: Number.isFinite(initiativeValue) ? initiativeValue : null,
       hp,
       maxHp,
@@ -441,6 +444,9 @@
             hp: player.hp,
             tempHp: player.tempHp,
             dex: player.dex,
+            level: player.level,
+            xp: player.xp,
+            away: player.away,
             initiative: player.initiative,
             conditions: player.conditions,
           }))
@@ -459,6 +465,9 @@
       name: player.name,
       maxHp: player.maxHp,
       dex: player.dex,
+      level: player.level,
+      xp: player.xp,
+      away: player.away,
     }));
   }
 
@@ -667,6 +676,9 @@
       name: label,
       label: label || playerPlaceholder(state.players.length),
       dex: clamp(Math.round(Number(dex)) || 0, -10, 20),
+      level: 1,
+      xp: 0,
+      away: false,
       initiative: null,
       hp,
       maxHp: hp,
@@ -682,7 +694,9 @@
 
   function buildCombatants() {
     const out = [];
-    state.players.forEach((player) => out.push(player));
+    state.players.forEach((player) => {
+      if (!player.away) out.push(player);
+    });
     state.monsters.forEach((qty, key) => {
       const creature = byKey.get(key);
       if (!creature) return;
@@ -1739,7 +1753,12 @@
     const claimed = $("#runner-loot-claimed");
     const reroll = $("#runner-loot-reroll");
     const copy = $("#runner-loot-copy");
+    const award = $("#runner-loot-award");
     if (!container || !meta) return;
+    if (award) {
+      award.disabled = true;
+      award.title = activeCampaign ? "No parcel to award yet" : "Open a campaign to award loot";
+    }
 
     $$(".loot-mode").forEach((button) => {
       button.setAttribute(
@@ -1912,6 +1931,97 @@
       link.href = "loot.html";
       why.append(link);
     }
+
+    if (award) {
+      award.disabled = !activeCampaign || state.loot.claimed;
+      award.title = !activeCampaign
+        ? "Open a campaign to award loot"
+        : state.loot.claimed
+          ? "Already awarded to the campaign"
+          : "Copy this parcel into the campaign notebook";
+    }
+  }
+
+  function awardLootToParty() {
+    if (!activeCampaign || !lastLoot || !window.CampaignState) return;
+    const { plan, drop } = lastLoot;
+    const session = currentDaySession();
+    const sourceSessionId = session ? session.id : "";
+    const sourceEncounterId = new URLSearchParams(location.search).get("saved") || "";
+    const sourceLabel = Loot.summary(plan);
+    const entries = [];
+
+    if (drop.coins.length && drop.coinGp > 0) {
+      entries.push({
+        kind: "coins",
+        name: "Coins",
+        quantity: 1,
+        valueGp: drop.coinGp,
+        notes: drop.coins
+          .map((coin) => `${formatNumber(coin.count)} ${coin.unit}`)
+          .join(" · "),
+        sourceSessionId,
+        sourceEncounterId,
+        sourceLabel,
+      });
+    }
+
+    const valuables = new Map();
+    drop.valuables.forEach((valuable) => {
+      const key = `${valuable.name}|${valuable.valueGp}`;
+      const entry = valuables.get(key);
+      if (entry) entry.quantity += 1;
+      else {
+        valuables.set(key, {
+          kind: "valuable",
+          name: valuable.name,
+          valueGp: valuable.valueGp,
+          quantity: 1,
+        });
+      }
+    });
+    valuables.forEach((entry) =>
+      entries.push({ ...entry, sourceSessionId, sourceEncounterId, sourceLabel })
+    );
+
+    const items = new Map();
+    drop.items.forEach((item) => {
+      const key = item.key || item.name;
+      const entry = items.get(key);
+      if (entry) entry.quantity += 1;
+      else {
+        items.set(key, {
+          kind: "item",
+          name: item.name,
+          itemKey: item.key || "",
+          rarity: item.rarity || "",
+          category: item.category || "",
+          attunement: Boolean(item.attunement),
+          quantity: 1,
+        });
+      }
+    });
+    items.forEach((entry) =>
+      entries.push({ ...entry, sourceSessionId, sourceEncounterId, sourceLabel })
+    );
+
+    if (!entries.length) {
+      setLootStatus("Nothing to award.", "error");
+      return;
+    }
+
+    const updated = window.CampaignState.awardInventory(activeCampaign.id, entries);
+    if (!updated) {
+      setLootStatus("Could not award loot.", "error");
+      return;
+    }
+    activeCampaign = updated;
+    state.loot.claimed = true;
+    persist();
+    renderLoot();
+    scheduleCampaignSync();
+    setLootStatus(`Awarded ${entries.length} entries to ${activeCampaign.name}.`, "ok");
+    announce("Loot awarded to the campaign notebook.");
   }
 
   function setLootStatus(text, tone) {
@@ -2548,6 +2658,11 @@
           setLootStatus("Could not copy; select the text instead.", "error");
         }
       });
+    }
+
+    const lootAward = $("#runner-loot-award");
+    if (lootAward) {
+      lootAward.addEventListener("click", awardLootToParty);
     }
 
     const heroAddPlayers = $("#add-players-hero");

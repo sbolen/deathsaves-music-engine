@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-14c">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-14d">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -367,6 +367,8 @@
 
           <div class="camp-notebook-tabs" id="notebook-tabs" role="group" aria-label="Notebook type">
             <button class="camp-notebook-tab" type="button" data-scope="sessions" aria-pressed="true">Sessions</button>
+            <button class="camp-notebook-tab" type="button" data-scope="party" aria-pressed="false">Party</button>
+            <button class="camp-notebook-tab" type="button" data-scope="loot" aria-pressed="false">Loot</button>
             <button class="camp-notebook-tab" type="button" data-scope="npc" aria-pressed="false">People</button>
             <button class="camp-notebook-tab" type="button" data-scope="location" aria-pressed="false">Places</button>
             <button class="camp-notebook-tab" type="button" data-scope="faction" aria-pressed="false">Factions</button>
@@ -389,7 +391,7 @@
             <p class="camp-notebook-status" id="notebook-status" role="status" aria-live="polite"></p>
           </div>
 
-          <div class="camp-capture-row">
+          <div class="camp-capture-row" id="notebook-capture-row">
             <form class="camp-capture" id="notebook-capture">
               <label class="sr-only" for="notebook-capture-input">Quick capture</label>
               <input id="notebook-capture-input" placeholder="Quick capture: npc: Sera | wants the ledger | harbor, guild" autocomplete="off">
@@ -407,7 +409,7 @@
               <button class="button" id="notebook-new" type="button">+ New</button>
             </div>
           </div>
-          <p class="camp-capture-hint">Prefix a capture with <code>npc:</code>, <code>place:</code>, <code>faction:</code>, <code>thread:</code>, or <code>note:</code>.</p>
+          <p class="camp-capture-hint" id="notebook-capture-hint">Prefix a capture with <code>npc:</code>, <code>place:</code>, <code>faction:</code>, <code>thread:</code>, or <code>note:</code>.</p>
 
           <div class="camp-tag-filter" id="notebook-tags" aria-label="Filter by tag"></div>
           <ol class="camp-notebook-list" id="notebook-list"></ol>
@@ -501,12 +503,12 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="campaign-state.js?v=2026-12-14c" defer></script>
-  <script src="notebook.js?v=2026-12-14c" defer></script>
+  <script src="campaign-state.js?v=2026-12-14d" defer></script>
+  <script src="notebook.js?v=2026-12-14d" defer></script>
   <script src="mini-player.js?v=2026-12-13a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-14c" defer></script>
+  <script src="campaign.js?v=2026-12-14d" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>
