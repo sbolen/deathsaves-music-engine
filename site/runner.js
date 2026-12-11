@@ -98,6 +98,11 @@
     started: false,
     victoryFired: false,
     mutedCues: [],
+    combatId: "",
+    combatName: "",
+    combatXp: 0,
+    combatStartedAt: 0,
+    combatEvents: [],
     loot: { seed: 1, mode: "auto", gen: 100, claimed: false },
   };
 
@@ -534,6 +539,11 @@
       started: state.started,
       victoryFired: state.victoryFired,
       mutedCues: [...state.mutedCues],
+      combatId: state.combatId,
+      combatName: state.combatName,
+      combatXp: state.combatXp,
+      combatStartedAt: state.combatStartedAt,
+      combatEvents: state.combatEvents,
       loot: { ...state.loot },
       combatants: state.combatants
         .filter((combatant) => combatant.kind !== "player")
@@ -563,6 +573,13 @@
     state.victoryFired = Boolean(saved.victoryFired);
     state.mutedCues = Array.isArray(saved.mutedCues)
       ? saved.mutedCues.filter((type) => typeof type === "string")
+      : [];
+    state.combatId = typeof saved.combatId === "string" ? saved.combatId : "";
+    state.combatName = typeof saved.combatName === "string" ? saved.combatName : "";
+    state.combatXp = Number(saved.combatXp) || 0;
+    state.combatStartedAt = Number(saved.combatStartedAt) || 0;
+    state.combatEvents = Array.isArray(saved.combatEvents)
+      ? saved.combatEvents.slice(-20)
       : [];
 
     const url = new URLSearchParams(location.search);
@@ -771,6 +788,55 @@
       lookup: (key) => byKey.get(key) || null,
     });
     return result.entry || null;
+  }
+
+  function startCombatRecord() {
+    if (!activeCampaign || !window.CampaignState) return;
+    const session = currentDaySession();
+    const fight = currentFight();
+    const updated = window.CampaignState.addCombat(activeCampaign.id, {
+      sessionId: session ? session.id : "",
+      encounterId: state.signature,
+      name: fight ? fight.name : "Encounter",
+      startedAt: Date.now(),
+      rounds: 1,
+      outcome: "in-progress",
+      xp: fight ? fight.xp : 0,
+    });
+    if (!updated) return;
+    activeCampaign = updated;
+    const combat = updated.combats[updated.combats.length - 1];
+    state.combatId = combat ? combat.id : "";
+    state.combatName = combat ? combat.name : "";
+    state.combatXp = combat ? combat.xp : 0;
+    state.combatStartedAt = combat ? combat.startedAt : 0;
+    state.combatEvents = [];
+    scheduleCampaignSync();
+  }
+
+  function finishCombatRecord(outcome) {
+    if (!activeCampaign || !state.combatId || !window.CampaignState) return;
+    const updated = window.CampaignState.updateCombat(activeCampaign.id, state.combatId, {
+      endedAt: Date.now(),
+      rounds: state.round,
+      outcome,
+      events: state.combatEvents,
+    });
+    if (!updated) return;
+    activeCampaign = updated;
+    state.combatId = "";
+    state.combatEvents = [];
+    persist();
+    scheduleCampaignSync();
+  }
+
+  function recordCombatCue(type, label) {
+    if (!state.combatId) return;
+    state.combatEvents = [
+      ...state.combatEvents,
+      { type, label, at: Date.now() },
+    ].slice(-20);
+    persist();
   }
 
   function daySegment(xp, tone, scale) {
@@ -1764,6 +1830,7 @@
   }
 
   function autoCue(type, stingerName, label) {
+    recordCombatCue(type, label);
     if (!autoScoreEnabled() || state.mutedCues.includes(type)) return false;
     const stinger = stingerByKey.get(stingerName);
     if (!stinger) return false;
@@ -2251,6 +2318,7 @@
       combatant.initiative = d20() + combatant.dex;
     });
     sortCombatants();
+    if (state.combatId) finishCombatRecord("ended");
     state.started = true;
     state.round = 1;
     state.turn = 0;
@@ -2259,6 +2327,7 @@
       combatant.bossPhaseFired = false;
     });
     resetRoundActions();
+    startCombatRecord();
     persist();
     renderAll();
     announce(`Initiative rolled for ${activeCombatants().length} combatants.`);
@@ -2604,6 +2673,12 @@
       }
     }
 
+    let tpk = false;
+    if (kind === "damage") {
+      const players = activeCombatants().filter((entry) => entry.kind === "player");
+      tpk = players.length > 0 && players.every((entry) => entry.hp <= 0);
+    }
+
     persist();
     updateCombatant(combatant.id);
     renderTurn();
@@ -2615,8 +2690,12 @@
     if (bossBloodied) {
       autoCue("combat.bossBloodied", "villain_phase", `${combatant.label} bloodied`);
     }
-    if (victory) {
+    if (tpk) {
+      autoCue("combat.tpk", "tpk", "Total party kill");
+      finishCombatRecord("tpk");
+    } else if (victory) {
       autoCue("combat.victory", "boss_defeated", "Victory");
+      finishCombatRecord("victory");
     }
   }
 
@@ -2670,6 +2749,7 @@
     ) {
       return;
     }
+    if (state.combatId) finishCombatRecord("ended");
     const store = readStore();
     delete store[state.signature];
     writeStore(store);

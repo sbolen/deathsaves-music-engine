@@ -157,9 +157,10 @@ test("entity fields are clamped to their type and old campaigns gain an empty no
   });
   assert.deepEqual(plain(old.campaigns[0].entities), []);
   assert.deepEqual(plain(old.campaigns[0].inventory), []);
+  assert.deepEqual(plain(old.campaigns[0].combats), []);
   assert.deepEqual(plain(old.campaigns[0].sessions[0].kit), []);
   assert.equal(old.campaigns[0].sessions[0].recap, "");
-  assert.equal(old.campaigns[0].version, 3);
+  assert.equal(old.campaigns[0].version, 4);
 });
 
 test("run-sheet beats normalise their fields and minutes", () => {
@@ -285,6 +286,74 @@ test("an invalid entity type is rejected by the add helper", () => {
   const { CampaignState } = loadCampaignState();
   const created = CampaignState.createCampaign("Entities");
   assert.equal(CampaignState.addEntity(created.id, { type: "dragon", name: "Nope" }), null);
+});
+
+test("combats record their run and can be finished or removed", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Combats");
+  const withCombat = CampaignState.addCombat(created.id, {
+    sessionId: "s1",
+    encounterId: "sig",
+    name: "Ghoul ×6",
+    rounds: 2,
+    outcome: "in-progress",
+    xp: 1200,
+  });
+  const combat = withCombat.combats[0];
+  assert.equal(combat.name, "Ghoul ×6");
+  assert.equal(combat.outcome, "in-progress");
+  assert.equal(combat.xp, 1200);
+
+  const finished = CampaignState.updateCombat(created.id, combat.id, {
+    outcome: "victory",
+    rounds: 5,
+    endedAt: 1234,
+    events: [{ type: "combat.start", label: "Combat starts", at: 1 }],
+  });
+  assert.equal(finished.combats[0].outcome, "victory");
+  assert.equal(finished.combats[0].rounds, 5);
+  assert.equal(finished.combats[0].events[0].label, "Combat starts");
+
+  const removed = CampaignState.removeCombat(created.id, combat.id);
+  assert.equal(removed.combats.length, 0);
+});
+
+test("end-session write-back updates linked NPCs and threads and finalizes combats", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Write-back");
+  const withSession = CampaignState.addSession(created.id, { title: "The Gate" });
+  const session = withSession.sessions[0];
+  let campaign = CampaignState.addEntity(created.id, {
+    type: "npc",
+    name: "Sera",
+    links: [{ type: "session", id: session.id }],
+  });
+  campaign = CampaignState.addEntity(created.id, {
+    type: "thread",
+    name: "The Ledger",
+    links: [{ type: "session", id: session.id }],
+    fields: { clock: 2 },
+  });
+  campaign = CampaignState.addCombat(created.id, {
+    sessionId: session.id,
+    name: "The Gate",
+    outcome: "in-progress",
+  });
+  const combat = campaign.combats[0];
+
+  const written = CampaignState.applySessionWriteBack(created.id, session.id);
+  const npc = written.entities.find((entity) => entity.type === "npc");
+  const thread = written.entities.find((entity) => entity.type === "thread");
+  assert.match(npc.fields.lastSeen, /Session 01 — The Gate/);
+  assert.equal(thread.fields.clock, 3);
+  assert.equal(written.combats.find((entry) => entry.id === combat.id).outcome, "ended");
+
+  const preserved = CampaignState.applySessionWriteBack(created.id, session.id, {
+    lastSeen: false,
+    threadClocks: false,
+    combats: false,
+  });
+  assert.equal(preserved.entities.find((entity) => entity.type === "thread").fields.clock, 3);
 });
 
 test("updating a session can replace its tags", () => {

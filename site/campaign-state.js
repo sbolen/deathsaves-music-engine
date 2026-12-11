@@ -12,12 +12,13 @@
  *   }
  *
  *   campaign = {
- *     version: 3,
+ *     version: 4,
  *     id, name,
  *     party: [{ id, name, maxHp, dex, level, xp, away }],
  *     sessions: [session, ...],
  *     entities: [entity, ...],
  *     inventory: [inventoryEntry, ...],
+ *     combats: [combat, ...],
  *     activeSessionId,
  *     createdAt, updatedAt
  *   }
@@ -42,6 +43,11 @@
  *     sourceLabel, claimed, notes, addedAt
  *   }
  *
+ *   combat = {
+ *     id, sessionId, encounterId, name, startedAt, endedAt,
+ *     rounds, outcome, xp, events: [{ type, label, at }], notes
+ *   }
+ *
  * One session is one in-game day: its encounter list is what the party has
  * fought (or will fight), and its budget is the daily XP bar. A session saved
  * before the day ledger existed keeps its single `encounter` string; reading
@@ -60,7 +66,7 @@
   const LEGACY_KEY = "deathsaves.campaign.v1";
   const EVENT = "deathsaves:campaignchange";
   const VERSION = 2;
-  const CAMPAIGN_VERSION = 3;
+  const CAMPAIGN_VERSION = 4;
   const STATUSES = ["planned", "next", "played"];
   const PARTY_LIMIT = 24;
   const PLAYER_NAME_MAX = 48;
@@ -71,8 +77,11 @@
   const ENTITY_LINK_LIMIT = 40;
   const INVENTORY_LIMIT = 300;
   const INVENTORY_KINDS = ["item", "valuable", "coins"];
+  const COMBAT_OUTCOMES = ["in-progress", "victory", "tpk", "ended"];
   const KIT_LIMIT = 12;
   const RECAP_MAX = 8000;
+  const COMBAT_LIMIT = 200;
+  const COMBAT_EVENT_LIMIT = 20;
   const ENTITY_TYPES = ["npc", "location", "faction", "thread", "note"];
   const ENTITY_FIELDS = {
     npc: {
@@ -81,6 +90,7 @@
       secret: { max: 300 },
       voice: { max: 200 },
       status: { max: 80 },
+      lastSeen: { max: 120 },
     },
     location: {
       scene: { max: 80 },
@@ -98,6 +108,7 @@
       status: { max: 80 },
       stakes: { max: 300 },
       nextStep: { max: 300 },
+      clock: { number: true, max: 8 },
     },
     note: {},
   };
@@ -127,6 +138,11 @@
   function beatId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return `b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function combatId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
   function text(value, max = 200) {
@@ -268,6 +284,43 @@
       notes: text(raw.notes, 500),
       addedAt: Number(raw.addedAt) || Date.now(),
     };
+  }
+
+  function normaliseCombatEvent(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const type = text(raw.type, 60);
+    const label = text(raw.label, 120);
+    if (!type && !label) return null;
+    return { type, label, at: Number(raw.at) || Date.now() };
+  }
+
+  function normaliseCombat(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const outcome = COMBAT_OUTCOMES.includes(raw.outcome) ? raw.outcome : "ended";
+    const events = (Array.isArray(raw.events) ? raw.events : [])
+      .map(normaliseCombatEvent)
+      .filter(Boolean)
+      .slice(0, COMBAT_EVENT_LIMIT);
+    return {
+      id: text(raw.id, 64) || combatId(),
+      sessionId: text(raw.sessionId, 64),
+      encounterId: text(raw.encounterId, 200),
+      name: text(raw.name, 120) || "Combat",
+      startedAt: Number(raw.startedAt) || Date.now(),
+      endedAt: Number(raw.endedAt) || 0,
+      rounds: clampNumber(raw.rounds, 1, 999, 1),
+      outcome,
+      xp: Math.max(0, Number(raw.xp) || 0),
+      events,
+      notes: text(raw.notes, 1000),
+    };
+  }
+
+  function normaliseCombats(raw) {
+    return (Array.isArray(raw) ? raw : [])
+      .map(normaliseCombat)
+      .filter(Boolean)
+      .slice(0, COMBAT_LIMIT);
   }
 
   /* The table party belongs to the campaign, not one session: the same people
@@ -450,6 +503,7 @@
       .map(normaliseInventoryEntry)
       .filter(Boolean)
       .slice(0, INVENTORY_LIMIT);
+    const combats = normaliseCombats(raw.combats);
     const active = sessions.some((s) => s.id === raw.activeSessionId)
       ? raw.activeSessionId
       : (sessions.find((s) => s.status === "next") || sessions[0] || {}).id || null;
@@ -461,6 +515,7 @@
       sessions,
       entities,
       inventory,
+      combats,
       activeSessionId: active,
       createdAt: Number(raw.createdAt) || Date.now(),
       updatedAt: Number(raw.updatedAt) || Date.now(),
@@ -973,6 +1028,130 @@
     return next ? find(next, campaignId) : null;
   }
 
+  /* ---------------------------------------------------------------- combats */
+
+  function findCombat(campaign, combatIdValue) {
+    if (!campaign || !Array.isArray(campaign.combats)) return null;
+    return campaign.combats.find((combat) => combat.id === combatIdValue) || null;
+  }
+
+  function addCombat(campaignId, patch = {}) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const combat = normaliseCombat({
+      ...patch,
+      id: patch.id || combatId(),
+      startedAt: patch.startedAt || Date.now(),
+    });
+    if (!combat) return null;
+    const combats = [...campaign.combats, combat].slice(0, COMBAT_LIMIT);
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, combats })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function updateCombat(campaignId, combatIdValue, patch) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const current = findCombat(campaign, combatIdValue);
+    if (!current) return null;
+    const nextCombat = normaliseCombat({
+      ...current,
+      ...patch,
+      id: current.id,
+      startedAt: current.startedAt,
+    });
+    if (!nextCombat) return null;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({
+        ...campaign,
+        combats: campaign.combats.map((combat) =>
+          combat.id === combatIdValue ? nextCombat : combat
+        ),
+      })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function removeCombat(campaignId, combatIdValue) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const combats = campaign.combats.filter((combat) => combat.id !== combatIdValue);
+    if (combats.length === campaign.combats.length) return campaign;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, combats })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  /* The end ritual's write-back. The DM chooses which parts to apply in the
+     recap dialog; combats are finalized separately before the recap is read. */
+  function applySessionWriteBack(campaignId, sessionIdValue, options = {}) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const index = campaign.sessions.findIndex((session) => session.id === sessionIdValue);
+    if (index < 0) return campaign;
+    const session = campaign.sessions[index];
+    const label = `Session ${String(index + 1).padStart(2, "0")} — ${session.title}`;
+
+    const entities = campaign.entities.map((entity) => {
+      const linked = (entity.links || []).some(
+        (link) => link.type === "session" && link.id === sessionIdValue
+      );
+      if (!linked) return entity;
+      if (entity.type === "npc" && options.lastSeen !== false) {
+        return {
+          ...entity,
+          fields: { ...entity.fields, lastSeen: label },
+          updatedAt: Date.now(),
+        };
+      }
+      if (entity.type === "thread" && options.threadClocks !== false) {
+        const clock = Number(entity.fields && entity.fields.clock) || 0;
+        return {
+          ...entity,
+          fields: { ...entity.fields, clock: Math.min(8, clock + 1) },
+          updatedAt: Date.now(),
+        };
+      }
+      return entity;
+    });
+
+    const combats = campaign.combats.map((combat) => {
+      if (
+        options.combats === false ||
+        combat.sessionId !== sessionIdValue ||
+        combat.outcome !== "in-progress" ||
+        combat.endedAt
+      ) {
+        return combat;
+      }
+      return {
+        ...combat,
+        endedAt: Date.now(),
+        outcome: "ended",
+      };
+    });
+
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, entities, combats })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
   function stats(campaign) {
     const sessions = campaign ? campaign.sessions : [];
     return {
@@ -1059,6 +1238,11 @@
     addInventory,
     updateInventory,
     removeInventory,
+    normaliseCombat,
+    addCombat,
+    updateCombat,
+    removeCombat,
+    applySessionWriteBack,
     removeCampaign,
     addSession,
     updateSession,
@@ -1076,5 +1260,6 @@
     newSessionId: sessionId,
     newEntityId: entityId,
     newBeatId: beatId,
+    newCombatId: combatId,
   };
 })();

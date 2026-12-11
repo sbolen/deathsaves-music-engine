@@ -834,6 +834,9 @@
   text-transform: uppercase;
 }
 .nb-status.is-next { color: var(--accent); }
+.nb-status.is-victory { color: var(--accent); }
+.nb-status.is-tpk { color: var(--difficulty-deadly); }
+.nb-status.is-ended { color: var(--faint); }
 
 .nb-meta {
   margin: 0;
@@ -1505,6 +1508,31 @@
   min-height: 320px;
   font-size: var(--type-small);
   line-height: 1.55;
+}
+.recap-writeback {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft-1);
+}
+.recap-writeback[hidden] { display: none; }
+.recap-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+.recap-check input { accent-color: var(--accent); }
+.recap-check[hidden] { display: none !important; }
+.recap-check b { color: var(--text); }
+.recap-writeback-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-label);
+  line-height: 1.5;
 }
 .recap-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .recap-actions .button { padding: 10px 16px; font-size: var(--type-small); }
