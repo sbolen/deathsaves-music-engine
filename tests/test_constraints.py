@@ -124,11 +124,10 @@ class RenderedScene(unittest.TestCase):
         dark_band = _band_dbfs(self.mix[:, 0], 2000.0, 8000.0)
         bright_band = _band_dbfs(combat_mix, 2000.0, 8000.0)
         self.assertGreater(bright_band, dark_band + 15.0)
-        for name, scene in SCENES.items():
-            if name == "combat":
-                self.assertGreater(scene.tilt_hz, 6000.0)
-            else:
-                self.assertLessEqual(scene.tilt_hz, 2500.0)
+        bright = {name for name, scene in SCENES.items() if scene.tilt_hz > 2500.0}
+        self.assertEqual(bright, {"combat", "war_choir"})
+        for name in bright:
+            self.assertGreater(SCENES[name].tilt_hz, 6000.0, name)
 
     def test_combat_has_two_fixed_chimes(self):
         """Combat should punctuate with two chimes, not a bell cloud."""
@@ -141,6 +140,24 @@ class RenderedScene(unittest.TestCase):
         )
         self.assertEqual(len(events), 2)
         self.assertEqual([event.timbre for event in events], ["chime", "chime"])
+
+    def test_war_choir_keeps_the_kit_in_front(self):
+        """War Choir adds voices over the war kit without burying the drums."""
+        scene = SCENES["war_choir"]
+        self.assertEqual(scene.category, "encounter")
+        self.assertEqual(scene.figure_kind, "ensemble")
+        self.assertEqual(scene.pulse_kind, "war")
+        self.assertGreater(scene.tilt_hz, 6000.0)
+        loop = 60 * SR
+        figures = schedule_ensemble_figures(
+            scene, loop + int(6 * SR), loop, np.random.default_rng(11)
+        )
+        self.assertTrue({"choir", "low_brass"} <= {event.kind for event in figures})
+        pulses = schedule_pulses(scene, loop, np.random.default_rng(11))
+        self.assertTrue(
+            {"war_kick", "war_snare", "war_tom"} <= {event.kind for event in pulses}
+        )
+        self.assertLess(scene.stem_targets["bells"], scene.stem_targets["pulse"])
 
     def test_wildspace_is_ambient_and_has_no_bells(self):
         """Wildspace should be slow string swells and breath, not percussive events."""
@@ -242,6 +259,7 @@ class RenderedScene(unittest.TestCase):
             "boss_phase",
             "siege",
             "skirmish",
+            "war_choir",
             "tension",
             "dread",
             "mystery",
@@ -254,7 +272,7 @@ class RenderedScene(unittest.TestCase):
             "unease",
         ):
             self.assertIn(name, SCENES)
-        self.assertEqual(len(SCENES), 77)
+        self.assertEqual(len(SCENES), 78)
 
     def test_shadowfell_is_gray_and_haunted(self):
         """Shadowfell should be hollow bells, whispers, and distant ravens."""
@@ -319,8 +337,8 @@ class RenderedScene(unittest.TestCase):
                 "mount_celestia", "nine_hells", "outlands", "pandemonium", "ysgard",
             },
             "encounter": {
-                "boss_lair", "combat", "ambush", "chase", "duel", "boss_phase",
-                "siege", "skirmish",
+                "boss_lair", "combat", "war_choir", "ambush", "chase", "duel",
+                "boss_phase", "siege", "skirmish",
             },
             "mood": {
                 "tension", "dread", "mystery", "wonder", "hope", "grief",
@@ -602,6 +620,7 @@ class RenderedScene(unittest.TestCase):
             "boss_phase",
             "siege",
             "skirmish",
+            "war_choir",
             "tension",
             "dread",
             "mystery",
