@@ -3,14 +3,14 @@ title: "The whole night, not just the scene"
 description: "The DM expansion turns DeathSaves from an ambience player into a session conductor, a table display, a notebook, and a player-safe recap."
 pubDate: "2026-12-11 22:20"
 category: Releases
-draft: true
+draft: false
 scene: hope
 sceneTitle: Hope
 ---
 
 DeathSaves started as a way to set the room. Pick a scene, hear the room change. That is still the core, but the DM was doing the rest by hand: remembering the next beat, switching to combat, tracking who was bloodied, writing down what happened, and finding the recap before the next session.
 
-The DM expansion closes that loop. It is a run of ten merged slices, plus the Discord recap and loot posts now in review. The product is no longer only a scene player. It is the DM’s score and stage manager: it knows what just happened, sets the room, and remembers the night.
+The DM expansion closes that loop. It is a run of ten merged slices, plus the Discord recap and loot commands. The product is no longer only a scene player. It is the DM’s score and stage manager: it knows what just happened, sets the room, and remembers the night.
 
 ## The conductor runs the night
 
