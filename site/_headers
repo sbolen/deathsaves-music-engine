@@ -66,6 +66,18 @@
 /notebook-generators.js
   Cache-Control: no-cache
 
+/share.html
+  Cache-Control: no-cache
+
+/share.js
+  Cache-Control: no-cache
+
+/share-page.js
+  Cache-Control: no-cache
+
+/share.css
+  Cache-Control: public, max-age=3600
+
 /data/tables/*
   Cache-Control: public, max-age=3600
 

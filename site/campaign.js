@@ -82,6 +82,31 @@
     builderStatus: $("#builder-status"),
     exportMarkdown: $("#export-markdown"),
     exportJson: $("#export-json"),
+    campaignShare: $("#campaign-share"),
+    campaignHandout: $("#campaign-handout"),
+    importJson: $("#import-json"),
+    importFile: $("#import-file"),
+    shareDialog: $("#share-dialog"),
+    shareUrl: $("#share-url"),
+    shareCopy: $("#share-copy"),
+    shareRevoke: $("#share-revoke"),
+    shareStatus: $("#share-status"),
+    shareClose: $("#share-close"),
+    shareCloseTwo: $("#share-close-2"),
+    handoutDialog: $("#handout-dialog"),
+    handoutForm: $("#handout-form"),
+    handoutTemplate: $("#handout-template"),
+    handoutTitle: $("#handout-title-input"),
+    handoutBody: $("#handout-body"),
+    handoutPreview: $("#handout-preview"),
+    handoutKicker: $("#handout-preview-kicker"),
+    handoutPreviewTitle: $("#handout-preview-title"),
+    handoutPreviewBody: $("#handout-preview-body"),
+    handoutPreviewSignoff: $("#handout-preview-signoff"),
+    handoutPrint: $("#handout-print"),
+    handoutCopy: $("#handout-copy"),
+    handoutClose: $("#handout-close"),
+    handoutCloseTwo: $("#handout-close-2"),
     entityDialog: $("#entity-dialog"),
     entityForm: $("#entity-form"),
     entityKicker: $("#entity-kicker"),
@@ -1287,6 +1312,199 @@
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(isJson ? "Campaign exported as JSON." : "Campaign exported as Markdown.");
+  }
+
+  /* --------------------------------------------------------- share / import */
+
+  function setShareStatus(message, tone) {
+    if (!els.shareStatus) return;
+    els.shareStatus.textContent = message || "";
+    els.shareStatus.hidden = !message;
+    els.shareStatus.classList.toggle("is-error", tone === "error");
+  }
+
+  function closeShareDialog() {
+    if (els.shareDialog && els.shareDialog.open) els.shareDialog.close();
+  }
+
+  async function openShareDialog() {
+    if (!campaign) return;
+    if (!window.ShareLinks || !window.Notebook) {
+      toast("Sharing is not available in this build.");
+      return;
+    }
+    if (els.shareDialog && !els.shareDialog.open) els.shareDialog.showModal();
+    if (els.shareUrl) els.shareUrl.value = "";
+    setShareStatus("Building the player-safe recap…");
+    try {
+      const token = window.ShareLinks.tokenFor(campaign.id);
+      const result = await window.ShareLinks.publish(
+        window.Notebook.sharePayload(campaign),
+        token || undefined
+      );
+      window.ShareLinks.rememberToken(campaign.id, result.token);
+      if (els.shareUrl) els.shareUrl.value = window.ShareLinks.shareUrl(result.token);
+      if (els.shareRevoke) els.shareRevoke.disabled = false;
+      setShareStatus(
+        "Player-safe link ready. DM-only cards, session notes, private fields, and unclaimed loot stay out."
+      );
+    } catch (error) {
+      setShareStatus(error.message || "Could not create the share link.", "error");
+    }
+  }
+
+  async function copyShareLink() {
+    if (!els.shareUrl || !els.shareUrl.value) return;
+    try {
+      await navigator.clipboard.writeText(els.shareUrl.value);
+      setShareStatus("Link copied.");
+    } catch (_) {
+      els.shareUrl.focus();
+      els.shareUrl.select();
+      setShareStatus("Select the link and copy it.");
+    }
+  }
+
+  async function revokeShareLink() {
+    if (!campaign || !window.ShareLinks) return;
+    const token = window.ShareLinks.tokenFor(campaign.id);
+    if (!token) return;
+    if (!window.confirm("Revoke this link? Anyone holding it will lose access.")) return;
+    setShareStatus("Revoking…");
+    try {
+      await window.ShareLinks.revoke(token);
+      window.ShareLinks.forgetToken(campaign.id);
+      if (els.shareUrl) els.shareUrl.value = "";
+      if (els.shareRevoke) els.shareRevoke.disabled = true;
+      setShareStatus("Link revoked.");
+      toast("Share link revoked.");
+    } catch (error) {
+      setShareStatus(error.message || "Could not revoke the link.", "error");
+    }
+  }
+
+  function importCampaignJson(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ""));
+        let incoming = null;
+        if (data && Array.isArray(data.campaigns)) {
+          incoming = data;
+        } else if (data && data.name && Array.isArray(data.sessions)) {
+          incoming = {
+            version: 2,
+            campaigns: [data],
+            activeCampaignId: data.id || null,
+          };
+        }
+        if (!incoming) throw new Error("That file is not a DeathSaves campaign export.");
+        const next = window.CampaignState.importStore(incoming, { merge: true });
+        if (!next) throw new Error("Could not import that campaign.");
+        store = window.CampaignState.readStore();
+        campaign = window.CampaignState.read();
+        editingId = campaign ? campaign.activeSessionId : null;
+        render();
+        maybeSync();
+        toast("Campaign restored from JSON.");
+      } catch (error) {
+        toast(error.message || "Could not restore that JSON file.");
+      } finally {
+        if (els.importFile) els.importFile.value = "";
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* -------------------------------------------------------------- handouts */
+
+  const HANDOUTS = {
+    letter: {
+      label: "Letter",
+      kicker: "A letter",
+      title: "A letter from the harbor master",
+      body: "By the time this reaches you, the north road will be closed. Do not take the coast.",
+      signoff: "— The Harbor Master",
+    },
+    notice: {
+      label: "Notice",
+      kicker: "Posted notice",
+      title: "By order of the harbor office",
+      body: "No vessel leaves after the third bell.\n\nAll debts are due at dawn.",
+      signoff: "— Sealed by the Harbor Office",
+    },
+    rumor: {
+      label: "Rumor",
+      kicker: "A rumor",
+      title: "What the dockhands say",
+      body: "They say the old well behind the temple answers when you say a name.",
+      signoff: "— heard at the Ninth Dock",
+    },
+    menu: {
+      label: "Menu",
+      kicker: "The Warm Room",
+      title: "Tonight",
+      body: "Brown bread and salted butter — 2 cp\nHarbor stew — 4 cp\nRoast fowl — 1 sp\nHot wine — 2 cp",
+      signoff: "Kitchen closes at the third bell.",
+    },
+  };
+
+  function handoutTemplate() {
+    const key = els.handoutTemplate ? els.handoutTemplate.value : "letter";
+    return HANDOUTS[key] || HANDOUTS.letter;
+  }
+
+  function renderHandout() {
+    const template = handoutTemplate();
+    const key = els.handoutTemplate ? els.handoutTemplate.value : "letter";
+    if (els.handoutPreview) els.handoutPreview.dataset.template = key;
+    if (els.handoutKicker) els.handoutKicker.textContent = template.kicker;
+    if (els.handoutPreviewTitle) {
+      els.handoutPreviewTitle.textContent =
+        (els.handoutTitle && els.handoutTitle.value.trim()) || template.title;
+    }
+    if (els.handoutPreviewBody) {
+      els.handoutPreviewBody.textContent =
+        (els.handoutBody && els.handoutBody.value.trim()) || template.body;
+    }
+    if (els.handoutPreviewSignoff) {
+      els.handoutPreviewSignoff.textContent = template.signoff;
+    }
+  }
+
+  function openHandout() {
+    if (!els.handoutDialog) return;
+    renderHandout();
+    if (!els.handoutDialog.open) els.handoutDialog.showModal();
+    if (els.handoutTitle) {
+      els.handoutTitle.focus();
+      els.handoutTitle.select();
+    }
+  }
+
+  function closeHandout() {
+    if (els.handoutDialog && els.handoutDialog.open) els.handoutDialog.close();
+  }
+
+  function printHandout() {
+    renderHandout();
+    window.print();
+  }
+
+  async function copyHandout() {
+    const template = handoutTemplate();
+    const title =
+      (els.handoutTitle && els.handoutTitle.value.trim()) || template.title;
+    const body =
+      (els.handoutBody && els.handoutBody.value.trim()) || template.body;
+    const text = [title, "", body, "", template.signoff].join("\n").trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Handout copied.");
+    } catch (_) {
+      toast("Could not copy the handout.");
+    }
   }
 
   /* ---------------------------------------------------------- entity editor */
@@ -3483,6 +3701,40 @@
     }
     if (els.exportJson) {
       els.exportJson.addEventListener("click", () => exportCampaign("json"));
+    }
+    if (els.campaignShare) hold(els.campaignShare, "click", openShareDialog);
+    if (els.shareCopy) hold(els.shareCopy, "click", copyShareLink);
+    if (els.shareRevoke) hold(els.shareRevoke, "click", revokeShareLink);
+    if (els.shareClose) hold(els.shareClose, "click", closeShareDialog);
+    if (els.shareCloseTwo) hold(els.shareCloseTwo, "click", closeShareDialog);
+    if (els.shareDialog) {
+      hold(els.shareDialog, "click", (event) => {
+        if (event.target === els.shareDialog) closeShareDialog();
+      });
+    }
+    if (els.importJson && els.importFile) {
+      els.importJson.addEventListener("click", () => els.importFile.click());
+      els.importFile.addEventListener("change", () => {
+        importCampaignJson(els.importFile.files && els.importFile.files[0]);
+      });
+    }
+    if (els.campaignHandout) hold(els.campaignHandout, "click", openHandout);
+    if (els.handoutTemplate) {
+      hold(els.handoutTemplate, "change", renderHandout);
+    }
+    if (els.handoutTitle) hold(els.handoutTitle, "input", renderHandout);
+    if (els.handoutBody) hold(els.handoutBody, "input", renderHandout);
+    if (els.handoutPrint) hold(els.handoutPrint, "click", printHandout);
+    if (els.handoutCopy) hold(els.handoutCopy, "click", copyHandout);
+    if (els.handoutClose) hold(els.handoutClose, "click", closeHandout);
+    if (els.handoutCloseTwo) hold(els.handoutCloseTwo, "click", closeHandout);
+    if (els.handoutForm) {
+      hold(els.handoutForm, "submit", (event) => event.preventDefault());
+    }
+    if (els.handoutDialog) {
+      hold(els.handoutDialog, "click", (event) => {
+        if (event.target === els.handoutDialog) closeHandout();
+      });
     }
 
     if (els.notebookTabs) {

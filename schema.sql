@@ -28,3 +28,12 @@ CREATE TABLE IF NOT EXISTS saved_encounters (
 );
 CREATE INDEX IF NOT EXISTS saved_encounters_owner_idx
   ON saved_encounters(owner, updated_at DESC);
+
+-- Player-safe recap share links. See migrations/0004-share-links.sql.
+CREATE TABLE IF NOT EXISTS share_links (
+  id TEXT PRIMARY KEY,          -- SHA-256 of the share token
+  payload TEXT NOT NULL,        -- player-safe JSON
+  updated_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS share_links_updated_idx ON share_links(updated_at DESC);

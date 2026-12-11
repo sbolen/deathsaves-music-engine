@@ -62,6 +62,7 @@
     "campaign-state.js",
     "notebook.js",
     "notebook-generators.js",
+    "share.js",
     "sync.js",
     "saved-encounters.js",
     "homebrew.js",

@@ -27,6 +27,10 @@
     { type: "note", label: "Note", plural: "Notes" },
   ];
   const ENTITY_INDEX = new Map(ENTITY_TYPES.map((entry) => [entry.type, entry]));
+  const PRIVATE_FIELDS = {
+    npc: ["secret"],
+    thread: ["truth"],
+  };
   const ENTITY_FIELD_LABELS = {
     npc: {
       role: "Role",
@@ -744,6 +748,75 @@
     return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
   }
 
+  /* Player-safe projection for share links. It intentionally drops session
+     notes (DM prep), secret cards, known DM-only fields, and unclaimed loot. */
+  function shareEntity(entity) {
+    if (!entity || entity.secret) return null;
+    const labels = ENTITY_FIELD_LABELS[entity.type] || {};
+    const hidden = new Set(PRIVATE_FIELDS[entity.type] || []);
+    const fields = {};
+    Object.keys(labels).forEach((key) => {
+      if (hidden.has(key)) return;
+      const value = entity.fields ? entity.fields[key] : "";
+      if (value !== "" && value != null) fields[key] = value;
+    });
+    return {
+      type: entity.type,
+      name: cleanInline(entity.name) || "Untitled",
+      summary: cleanInline(entity.summary),
+      body: text(entity.body).trim(),
+      tags: tagList(entity),
+      fields,
+    };
+  }
+
+  function sharePayload(campaign, options = {}) {
+    if (!campaign) return null;
+    const sessions = (Array.isArray(campaign.sessions) ? campaign.sessions : [])
+      .filter((session) => session.status === "played")
+      .map((session) => ({
+        title: cleanInline(session.title) || "Untitled session",
+        scene: sceneLabel(session),
+        recap: text(session.recap).trim(),
+        fights: (Array.isArray(session.encounters) ? session.encounters : []).map(
+          (entry) => ({
+            name: cleanInline(entry.name) || "Saved fight",
+            xp: Number(entry.xp) || 0,
+            rules: text(entry.rules),
+            level: Number(entry.level) || 0,
+          })
+        ),
+      }));
+    const party = (Array.isArray(campaign.party) ? campaign.party : []).map((member) => ({
+      name: cleanInline(member.name) || "Unnamed player",
+      level: Number(member.level) || 1,
+      maxHp: Number(member.maxHp) || 0,
+    }));
+    const loot = (Array.isArray(campaign.inventory) ? campaign.inventory : [])
+      .filter((entry) => entry.claimed)
+      .map((entry) => ({
+        name: cleanInline(entry.name) || "Item",
+        kind: text(entry.kind),
+        quantity: Number(entry.quantity) || 1,
+        valueGp: Number(entry.valueGp) || 0,
+        rarity: text(entry.rarity),
+        category: text(entry.category),
+      }));
+    const entities = entityList(campaign)
+      .map(shareEntity)
+      .filter(Boolean);
+    return {
+      version: 1,
+      kind: "campaign-player",
+      title: cleanInline(campaign.name) || "Untitled campaign",
+      exportedAt: formatDate(options.exportedAt),
+      party,
+      sessions,
+      entities,
+      loot,
+    };
+  }
+
   function exportJson(campaign, options = {}) {
     if (!campaign) return "{}";
     const date = formatDate(options.exportedAt);
@@ -787,6 +860,8 @@
     filename,
     exportMarkdown,
     sessionRecap,
+    sharePayload,
+    shareEntity,
     exportJson,
     _internal: { tagList, haystack, entityHaystack, sceneLabel, encounterLine },
   };
