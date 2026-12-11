@@ -327,8 +327,9 @@
     return `${rules}|${party}|${level}|${packed}`;
   }
 
-  /* Build the canonical encounter.html link for a fight. */
-  function buildUrl({ rules, party, level, monsters }) {
+  /* The campaign only needs the payload; the page path is noise in a pasted
+     code. Keep it out of the query so a code can travel without a URL. */
+  function buildCode({ rules, party, level, monsters }) {
     const params = new URLSearchParams();
     params.set("rules", rules);
     params.set("party", String(party));
@@ -337,7 +338,12 @@
       "m",
       (monsters || []).map((entry) => `${entry.key}~${entry.qty}`).join(",")
     );
-    return `encounter.html?${params.toString()}`;
+    return params.toString();
+  }
+
+  /* Build the canonical encounter.html link for a fight. */
+  function buildUrl({ rules, party, level, monsters }) {
+    return `encounter.html?${buildCode({ rules, party, level, monsters })}`;
   }
 
   function nameForRoster(roster) {
@@ -434,8 +440,9 @@
     };
   }
 
-  /* Parse a pasted link into the four numbers and the monster list, with no
-     bestiary lookup. Returns null when it is not an encounter link. */
+  /* Parse a pasted link or bare code into the four numbers and the monster
+     list, with no bestiary lookup. Returns null when it is not an encounter
+     link or code. */
   function parseLink(text) {
     const value = String(text == null ? "" : text).trim();
     if (!value) return null;
@@ -479,7 +486,7 @@
     if (!link) {
       return {
         error:
-          "That is not an encounter link. Paste the link from the builder, with a monster list in it.",
+          "That is not an encounter link or code. Copy it from the builder, with a monster list in it.",
       };
     }
     return buildEntry({
@@ -515,6 +522,7 @@
     difficultyLegend,
     contributionFor,
     encounterKey,
+    buildCode,
     buildUrl,
     nameForRoster,
     normaliseMonsters,

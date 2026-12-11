@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
   <link rel="stylesheet" href="palette.css?v=2026-12-16a">
   <link rel="stylesheet" href="campaign.css?v=2026-12-16b">
-  <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
+  <link rel="stylesheet" href="day-budget.css?v=2026-12-12g">
 </head>
 <body>
   <!-- @include header section="campaign" -->
@@ -258,15 +258,16 @@
                   <p id="day-note"></p>
                 </details>
 
-                <p class="day-empty" id="day-empty">No fights yet. Paste a link below to start the day.</p>
+                <p class="day-empty" id="day-empty">No fights yet. Paste an encounter link or code below to start the day.</p>
 
                 <div class="day-add" id="day-add">
                   <label class="day-field day-field-link">
                     <span>Add an encounter</span>
-                    <input id="day-link" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="day-error" placeholder="Paste an encounter link">
+                    <input id="day-link" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="day-error" placeholder="Paste an encounter link or code">
                   </label>
                   <button class="button ghost day-add-button" id="day-add-button" type="button">Add to the day</button>
                 </div>
+                <p class="day-hint">In the <a href="encounter.html">encounter builder</a>, choose <strong>Copy campaign code</strong>, then paste it here.</p>
                 <p class="day-error" id="day-error" role="alert" hidden></p>
               </fieldset>
 
@@ -702,7 +703,7 @@
   <script src="page-nav.js?v=2026-12-16c" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-15a" defer></script>
-  <script src="xp-budget.js?v=2026-12-12d" defer></script>
+  <script src="xp-budget.js?v=2026-12-12e" defer></script>
   <script src="campaign-state.js?v=2026-12-14h" defer></script>
   <script src="notebook.js?v=2026-12-16b" defer></script>
   <script src="notebook-generators.js?v=2026-12-16a" defer></script>
@@ -714,7 +715,7 @@
   <script src="sync.js?v=2026-12-10a" defer></script>
   <script src="palette.js?v=2026-12-16a" defer></script>
   <script src="share.js?v=2026-12-16a" defer></script>
-  <script src="campaign.js?v=2026-12-16c" defer></script>
+  <script src="campaign.js?v=2026-12-16d" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

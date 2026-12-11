@@ -159,10 +159,11 @@ the proof counts.
 
 `campaign.html`, `campaign.js`, `campaign-state.js`, and `campaign.css` keep a
 library of campaigns per browser in localStorage (`deathsaves.campaigns.v2`).
-Each campaign holds sessions with a scene, an optional encounter link, notes,
-and one session marked next. Tabs switch campaigns; the active campaign owns the
-arc, editor, and table card. “New campaign” opens an inline form, the title
-renames in place, and deleting one campaign is a two-step inline confirmation.
+Each campaign holds sessions with a scene, an optional encounter link or code,
+notes, and one session marked next. Tabs switch campaigns; the active campaign
+owns the arc, editor, and table card. “New campaign” opens an inline form, the
+title renames in place, and deleting one campaign is a two-step inline
+confirmation.
 
 The empty state can seed a five-session example. “Start this session” sets the
 table scene and offers the encounter; the landing shows the active campaign's
@@ -343,6 +344,8 @@ and audio manifest as the toolkit.
   monsters by name where both SRDs have them.
 - The summary panel recommends scenes and a stinger from
   `data/audio-map.json`; chips preview them in the persistent mini player.
+- **Copy campaign code** copies the bare `?rules=&party=&level=&m=` payload for
+  the campaign day ledger; **Share link** copies the full builder URL.
 - `Print` hides the builder and prints the summary plus statblocks.
 - Cloudflare Pages serves `/encounter` from `encounter.html` automatically; do
   not add a rewrite (it causes a self-redirect loop).

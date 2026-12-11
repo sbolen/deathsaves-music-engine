@@ -74,6 +74,23 @@ test("an absolute link and a bare query both parse", () => {
   assert.ok(XpBudget.parseLink(`rules=2024&party=4&level=5&m=${ghouls}`));
 });
 
+test("a campaign code builds without a page path and round-trips", () => {
+  const monsters = [{ key: "srd-2024_ghoul", qty: 6 }];
+  const code = XpBudget.buildCode({ rules: "2024", party: 4, level: 5, monsters });
+  assert.ok(code.startsWith("rules=2024&party=4&level=5&m="));
+  assert.ok(!code.includes("encounter.html"));
+
+  const link = XpBudget.parseLink(code);
+  assert.equal(link.rules, "2024");
+  assert.equal(link.party, 4);
+  assert.equal(link.level, 5);
+  assert.deepEqual(link.monsters, monsters);
+  assert.equal(
+    XpBudget.buildUrl({ rules: "2024", party: 4, level: 5, monsters }),
+    `encounter.html?${code}`
+  );
+});
+
 test("runner and builder links without a monster list are rejected", () => {
   assert.equal(XpBudget.parseLink("runner.html?rules=2024&party=4&level=5"), null);
   assert.equal(XpBudget.parseLink("encounter.html?rules=2024&party=4&level=5"), null);

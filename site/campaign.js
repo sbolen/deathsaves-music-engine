@@ -3950,7 +3950,7 @@
       if (!session || !campaign || !window.XpBudget) return;
       const value = els.dayLink.value.trim();
       if (!value) {
-        sayDay("Paste an encounter link first.");
+        sayDay("Paste an encounter link or code first.");
         els.dayLink.focus();
         return;
       }

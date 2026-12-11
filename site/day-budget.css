@@ -409,6 +409,20 @@
   line-height: 1.45;
 }
 
+.day-hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-label);
+  line-height: 1.45;
+}
+.day-hint a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.day-hint a:hover { color: var(--highlight); }
+.day-hint strong { color: var(--muted); font-weight: 600; }
+
 /* ---------------------------------------------------------- runner panel */
 
 .day-panel-basis {

@@ -826,6 +826,8 @@
     }
     const avrae = $("#copy-avrae");
     if (avrae) avrae.disabled = empty || namedKinds === 0;
+    const campaignCode = $("#copy-campaign-code");
+    if (campaignCode) campaignCode.disabled = empty;
     const label = empty ? "—" : result.label;
     pill.textContent = label;
     pill.className = `difficulty-pill ${empty ? "is-trivial" : difficultyClass(result.label)}`;
@@ -1322,12 +1324,71 @@
     return cues;
   }
 
+  /* Clipboard API first, then the hidden-textarea path for older or
+     permission-denied contexts. Returns whether the write succeeded. */
+  async function copyText(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch (_) {
+      /* fall through to the legacy copy path */
+    }
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch (_) {
+      copied = false;
+    }
+    field.remove();
+    return copied;
+  }
+
   function setAvraeStatus(text, tone) {
     const node = $("#avrae-status");
     if (!node) return;
     node.textContent = text || "";
     node.hidden = !text;
     node.classList.toggle("is-error", tone === "error");
+  }
+
+  function setCampaignCodeStatus(text, tone) {
+    const node = $("#campaign-code-status");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
+    node.classList.toggle("is-error", tone === "error");
+  }
+
+  async function copyCampaignCode(button) {
+    if (!state.monsters.size) {
+      setCampaignCodeStatus("Add at least one monster first; the campaign needs a fight to price.", "error");
+      return;
+    }
+    const code = Budget.buildCode({
+      rules: state.rules,
+      party: state.party,
+      level: state.level,
+      monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+    });
+    if (!(await copyText(code))) {
+      setCampaignCodeStatus("Could not copy the code. Try again.", "error");
+      return;
+    }
+    const original = button.textContent;
+    button.textContent = "Copied";
+    setTimeout(() => {
+      button.textContent = original;
+    }, 1800);
+    setCampaignCodeStatus(
+      "Copied the campaign code. Paste it into a campaign session."
+    );
   }
 
   async function copyAvraeBlock(button) {
@@ -1341,29 +1402,7 @@
     }
 
     const cues = avraeSoundCues();
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(block);
-      copied = true;
-    } catch (_) {
-      /* fall through to the legacy copy path */
-    }
-
-    if (!copied) {
-      const field = document.createElement("textarea");
-      field.value = block;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.append(field);
-      field.select();
-      try {
-        copied = document.execCommand("copy");
-      } catch (_) {
-        copied = false;
-      }
-      field.remove();
-    }
+    const copied = await copyText(block);
 
     if (!copied) {
       setAvraeStatus("Could not copy. Select the block and copy it manually.", "error");
@@ -1694,28 +1733,7 @@
         button.textContent = "Share link";
       }, 1800);
     };
-    try {
-      await navigator.clipboard.writeText(url);
-      button.textContent = "Copied";
-      reset();
-      return;
-    } catch (_) {
-      /* fall through to the legacy copy path */
-    }
-    const field = document.createElement("textarea");
-    field.value = url;
-    field.setAttribute("readonly", "");
-    field.style.position = "fixed";
-    field.style.opacity = "0";
-    document.body.append(field);
-    field.select();
-    let copied = false;
-    try {
-      copied = document.execCommand("copy");
-    } catch (_) {
-      copied = false;
-    }
-    field.remove();
+    const copied = await copyText(url);
     button.textContent = copied ? "Copied" : "Copy from address bar";
     reset();
   }
@@ -1841,6 +1859,9 @@
 
     const share = $("#share-encounter");
     if (share) share.addEventListener("click", () => copyShareLink(share));
+
+    const campaignCode = $("#copy-campaign-code");
+    if (campaignCode) campaignCode.addEventListener("click", () => copyCampaignCode(campaignCode));
 
     const print = $("#print-encounter");
     if (print) print.addEventListener("click", () => window.print());
