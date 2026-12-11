@@ -156,7 +156,89 @@ test("entity fields are clamped to their type and old campaigns gain an empty no
     sessions: [{ id: "old-session", title: "Before entities" }],
   });
   assert.deepEqual(plain(old.campaigns[0].entities), []);
-  assert.equal(old.campaigns[0].version, 2);
+  assert.deepEqual(plain(old.campaigns[0].inventory), []);
+  assert.equal(old.campaigns[0].version, 3);
+});
+
+test("runner party writes preserve level, XP, and the away flag", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Party");
+  const withParty = CampaignState.updateParty(created.id, [
+    {
+      id: "p1",
+      name: "Mira",
+      maxHp: 24,
+      dex: 2,
+      level: 5,
+      xp: 6500,
+      away: true,
+    },
+  ]);
+  assert.equal(withParty.party[0].level, 5);
+  assert.equal(withParty.party[0].xp, 6500);
+  assert.equal(withParty.party[0].away, true);
+
+  const updated = CampaignState.setActiveParty([
+    { id: "p1", name: "Mira", maxHp: 26, dex: 2 },
+  ]);
+  assert.equal(updated.party[0].maxHp, 26);
+  assert.equal(updated.party[0].level, 5);
+  assert.equal(updated.party[0].xp, 6500);
+  assert.equal(updated.party[0].away, true);
+});
+
+test("inventory awards, updates, and removes ledger entries", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Loot");
+  const awarded = CampaignState.awardInventory(created.id, [
+    {
+      kind: "coins",
+      name: "Coins",
+      valueGp: 700,
+      notes: "700 sp · 35 gp · 2 pp",
+    },
+    {
+      kind: "item",
+      name: "Wand of Magic Detection",
+      itemKey: "srd-2024_wand-of-magic-detection",
+      rarity: "Uncommon",
+      category: "Wand",
+      attunement: true,
+    },
+    {
+      kind: "valuable",
+      name: "50 gp gem",
+      valueGp: 50,
+      quantity: 3,
+    },
+  ]);
+  assert.equal(awarded.inventory.length, 3);
+  assert.equal(awarded.inventory[0].kind, "coins");
+  assert.equal(awarded.inventory[1].attunement, true);
+
+  const wand = awarded.inventory[1];
+  const claimed = CampaignState.updateInventory(created.id, wand.id, {
+    claimed: true,
+    ownerId: "p1",
+  });
+  assert.equal(claimed.inventory[1].claimed, true);
+  assert.equal(claimed.inventory[1].ownerId, "p1");
+
+  const removed = CampaignState.removeInventory(created.id, wand.id);
+  assert.equal(removed.inventory.length, 2);
+});
+
+test("inventory entries clamp quantity and value and reject empty names", () => {
+  const { CampaignState } = loadCampaignState();
+  const entry = CampaignState.normaliseInventoryEntry({
+    kind: "valuable",
+    name: "Gem",
+    quantity: 5000,
+    valueGp: -10,
+  });
+  assert.equal(entry.quantity, 999);
+  assert.equal(entry.valueGp, 0);
+  assert.equal(CampaignState.normaliseInventoryEntry({ kind: "item" }), null);
 });
 
 test("an invalid entity type is rejected by the add helper", () => {

@@ -66,6 +66,8 @@
     notebookSessionFilter: $("#notebook-session-filter"),
     captureForm: $("#notebook-capture"),
     captureInput: $("#notebook-capture-input"),
+    captureRow: $("#notebook-capture-row"),
+    captureHint: $("#notebook-capture-hint"),
     newType: $("#notebook-new-type"),
     newEntity: $("#notebook-new"),
     exportMarkdown: $("#export-markdown"),
@@ -155,6 +157,12 @@
     sound: ["Sound hub", "/sound.html"],
   };
 
+  const INVENTORY_KIND_LABELS = {
+    item: "Item",
+    valuable: "Valuable",
+    coins: "Coins",
+  };
+
   const ENTITY_FIELD_CONFIG = {
     npc: [
       { key: "role", label: "Role", placeholder: "Harbor clerk" },
@@ -216,6 +224,9 @@
 
   const formatNumber = (value) =>
     Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+  const formatGp = (value) =>
+    `${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 })} gp`;
 
   /* ------------------------------------------------------------------ toast */
 
@@ -381,6 +392,27 @@
     return plural(count, meta.label.toLowerCase(), meta.plural.toLowerCase());
   }
 
+  function partyStatusText() {
+    if (!campaign) return "";
+    const total = campaign.party.length;
+    const away = campaign.party.filter((member) => member.away).length;
+    return total === 0
+      ? "No party yet"
+      : `${plural(total, "member", "members")} · ${plural(away, "away", "away")}`;
+  }
+
+  function lootStatusText() {
+    if (!campaign) return "";
+    const totals = window.Notebook.inventorySummary(campaign);
+    return totals.entries === 0
+      ? "No loot yet"
+      : `${plural(totals.entries, "entry", "entries")} · ${formatGp(totals.valueGp)} · ${plural(
+          totals.unclaimed,
+          "unclaimed",
+          "unclaimed"
+        )}`;
+  }
+
   function renderNotebookTabs() {
     if (!els.notebookTabs) return;
     Array.from(els.notebookTabs.querySelectorAll("[data-scope]")).forEach((button) => {
@@ -398,7 +430,7 @@
     const wrap = els.notebookSessionFilterWrap;
     const select = els.notebookSessionFilter;
     if (!wrap || !select) return;
-    const show = notebookScope !== "sessions";
+    const show = !["sessions", "party", "loot"].includes(notebookScope);
     wrap.hidden = !show;
     if (!show) {
       notebookSession = "";
@@ -428,7 +460,69 @@
     renderNotebookSessionFilter();
 
     const isSessions = notebookScope === "sessions";
+    const isParty = notebookScope === "party";
+    const isLoot = notebookScope === "loot";
+    const isLedger = isParty || isLoot;
     const isAll = notebookScope === "all";
+
+    if (els.captureRow) els.captureRow.hidden = isLedger;
+    if (els.captureHint) els.captureHint.hidden = isLedger;
+    if (els.notebookSearch) {
+      els.notebookSearch.placeholder = isParty
+        ? "Search party members"
+        : isLoot
+          ? "Search loot"
+          : "Search names, notes, tags";
+    }
+
+    if (isParty) {
+      els.notebookTags.replaceChildren();
+      const visible = window.Notebook.filterParty(campaign, notebookQuery);
+      const total = campaign.party.length;
+      els.notebookStatus.textContent = partyStatusText();
+      els.notebookList.replaceChildren();
+      visible.forEach((member) => {
+        els.notebookList.append(renderPartyMember(member));
+      });
+      els.notebookEmpty.hidden = visible.length > 0;
+      if (!visible.length) {
+        const message = total
+          ? "No party members match that search."
+          : "No party yet. Add players in the runner.";
+        els.notebookEmpty.replaceChildren(document.createTextNode(message));
+        const link = document.createElement("a");
+        link.className = "link-button";
+        link.href = "runner.html";
+        link.textContent = "Open the runner →";
+        els.notebookEmpty.append(document.createTextNode(" "), link);
+      }
+      return;
+    }
+
+    if (isLoot) {
+      els.notebookTags.replaceChildren();
+      const visible = window.Notebook.filterInventory(campaign, { query: notebookQuery });
+      const totals = window.Notebook.inventorySummary(campaign);
+      els.notebookStatus.textContent = lootStatusText();
+      els.notebookList.replaceChildren();
+      visible.forEach((entry) => {
+        els.notebookList.append(renderInventoryItem(entry));
+      });
+      els.notebookEmpty.hidden = visible.length > 0;
+      if (!visible.length) {
+        const message = totals.entries
+          ? "No loot matches that search."
+          : "No loot yet. Award a parcel from the runner.";
+        els.notebookEmpty.replaceChildren(document.createTextNode(message));
+        const link = document.createElement("a");
+        link.className = "link-button";
+        link.href = "runner.html";
+        link.textContent = "Open the runner →";
+        els.notebookEmpty.append(document.createTextNode(" "), link);
+      }
+      return;
+    }
+
     const tagScope = isSessions ? "sessions" : "entities";
     const tagType = isSessions || isAll ? (isAll ? "all" : "") : notebookScope;
     const tags = window.Notebook.tagCounts(campaign, { scope: tagScope, type: tagType });
@@ -783,6 +877,180 @@
 
     item.append(card);
     return item;
+  }
+
+  function renderPartyMember(member) {
+    const item = document.createElement("li");
+    const card = document.createElement("article");
+    card.className = "nb-card ledger-card";
+    card.classList.toggle("is-away", Boolean(member.away));
+
+    const head = document.createElement("div");
+    head.className = "nb-head";
+    const kind = document.createElement("p");
+    kind.className = "nb-num";
+    kind.textContent = "Player";
+    const name = document.createElement("h3");
+    name.className = "ledger-name";
+    name.textContent = member.name || "Unnamed player";
+    const status = document.createElement("span");
+    status.className = "nb-status";
+    status.textContent = member.away ? "Away" : "At the table";
+    head.append(kind, name, status);
+
+    const fields = document.createElement("div");
+    fields.className = "ledger-fields";
+    const numberField = (label, key, value, min, max) => {
+      const wrap = document.createElement("label");
+      wrap.className = "ledger-field";
+      const text = document.createElement("span");
+      text.textContent = label;
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = String(min);
+      input.max = String(max);
+      input.value = String(value);
+      input.dataset.partyField = key;
+      input.addEventListener("change", () => {
+        savePartyMember(member.id, { [key]: Number(input.value) });
+      });
+      wrap.append(text, input);
+      fields.append(wrap);
+    };
+    numberField("Level", "level", member.level || 1, 1, 20);
+    numberField("XP", "xp", member.xp || 0, 0, 9999999);
+    numberField("Max HP", "maxHp", member.maxHp || 1, 1, 9999);
+
+    const awayLabel = document.createElement("label");
+    awayLabel.className = "ledger-away";
+    const away = document.createElement("input");
+    away.type = "checkbox";
+    away.checked = Boolean(member.away);
+    away.dataset.partyField = "away";
+    away.addEventListener("change", () => {
+      savePartyMember(member.id, { away: away.checked });
+      status.textContent = away.checked ? "Away" : "At the table";
+      card.classList.toggle("is-away", away.checked);
+      els.notebookStatus.textContent = partyStatusText();
+    });
+    awayLabel.append(away, document.createTextNode(" Away this session"));
+    fields.append(awayLabel);
+
+    card.append(head, fields);
+    item.append(card);
+    return item;
+  }
+
+  function savePartyMember(id, patch) {
+    if (!campaign) return;
+    const party = campaign.party.map((member) =>
+      member.id === id ? { ...member, ...patch } : member
+    );
+    const next = window.CampaignState.updateParty(campaign.id, party);
+    if (!next) return;
+    campaign = next;
+    maybeSync();
+  }
+
+  function renderInventoryItem(entry) {
+    const item = document.createElement("li");
+    const card = document.createElement("article");
+    card.className = "nb-card ledger-card";
+    card.classList.toggle("is-claimed", Boolean(entry.claimed));
+
+    const head = document.createElement("div");
+    head.className = "nb-head";
+    const kind = document.createElement("p");
+    kind.className = "nb-num";
+    kind.textContent = INVENTORY_KIND_LABELS[entry.kind] || "Item";
+    const name = document.createElement("h3");
+    name.className = "ledger-name";
+    appendHighlighted(name, entry.name, notebookQuery);
+    const status = document.createElement("span");
+    status.className = "nb-status";
+    status.textContent = entry.claimed ? "Claimed" : "Unclaimed";
+    head.append(kind, name, status);
+
+    const bits = [];
+    if (entry.rarity) bits.push(entry.rarity);
+    if (entry.category) bits.push(entry.category);
+    if (entry.attunement) bits.push("attunement");
+    if (entry.quantity > 1) bits.push(`×${entry.quantity}`);
+    const value =
+      (Number(entry.valueGp) || 0) * (entry.kind === "coins" ? 1 : entry.quantity || 1);
+    if (value) bits.push(formatGp(value));
+    const summary = document.createElement("p");
+    summary.className = "nb-meta";
+    summary.textContent = bits.join(" · ") || "No value recorded.";
+
+    const ownerLabel = document.createElement("label");
+    ownerLabel.className = "ledger-owner";
+    const ownerText = document.createElement("span");
+    ownerText.textContent = "Owner";
+    const owner = document.createElement("select");
+    owner.append(new Option("Party stash", ""));
+    campaign.party.forEach((member) => {
+      owner.append(new Option(member.name || "Unnamed player", member.id));
+    });
+    owner.value = entry.ownerId || "";
+    owner.addEventListener("change", () => {
+      saveInventoryEntry(entry.id, { ownerId: owner.value });
+    });
+    ownerLabel.append(ownerText, owner);
+
+    const sourceBits = [];
+    if (entry.sourceLabel) sourceBits.push(entry.sourceLabel);
+    if (entry.sourceSessionId) {
+      const sessionLabel = window.Notebook.linkLabel(campaign, {
+        type: "session",
+        id: entry.sourceSessionId,
+      });
+      if (sessionLabel && !sourceBits.includes(sessionLabel)) sourceBits.push(sessionLabel);
+    }
+    const source = document.createElement("p");
+    source.className = "nb-links";
+    source.textContent = sourceBits.length ? `Source: ${sourceBits.join(" · ")}` : "";
+
+    const actions = document.createElement("div");
+    actions.className = "ledger-actions";
+    const claimedLabel = document.createElement("label");
+    claimedLabel.className = "ledger-claimed";
+    const claimed = document.createElement("input");
+    claimed.type = "checkbox";
+    claimed.checked = Boolean(entry.claimed);
+    claimed.addEventListener("change", () => {
+      saveInventoryEntry(entry.id, { claimed: claimed.checked });
+      status.textContent = claimed.checked ? "Claimed" : "Unclaimed";
+      card.classList.toggle("is-claimed", claimed.checked);
+      els.notebookStatus.textContent = lootStatusText();
+    });
+    claimedLabel.append(claimed, document.createTextNode(" Claimed"));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "link-button danger";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      if (!window.confirm(`Remove ${entry.name} from the ledger?`)) return;
+      const next = window.CampaignState.removeInventory(campaign.id, entry.id);
+      if (!next) return;
+      campaign = next;
+      renderNotebook();
+      maybeSync();
+      toast("Loot removed from the ledger.");
+    });
+    actions.append(claimedLabel, remove);
+
+    card.append(head, summary, ownerLabel, source, actions);
+    item.append(card);
+    return item;
+  }
+
+  function saveInventoryEntry(id, patch) {
+    if (!campaign) return;
+    const next = window.CampaignState.updateInventory(campaign.id, id, patch);
+    if (!next) return;
+    campaign = next;
+    maybeSync();
   }
 
   function openSession(id, options = {}) {
@@ -1676,6 +1944,42 @@
       tags: "voice, sera",
       links: [{ type: "npc", id: sera ? sera.id : "" }],
     });
+
+    created = window.CampaignState.updateParty(created.id, [
+      { id: "example-mira", name: "Mira", maxHp: 24, dex: 3, level: 5, xp: 6500 },
+      { id: "example-thorne", name: "Thorne", maxHp: 31, dex: 1, level: 5, xp: 6500 },
+      { id: "example-ilyra", name: "Ilyra", maxHp: 19, dex: 4, level: 5, xp: 6500, away: true },
+    ]);
+    created = window.CampaignState.awardInventory(created.id, [
+      {
+        kind: "coins",
+        name: "Coins",
+        valueGp: 735,
+        notes: "700 sp · 35 gp · 2 pp",
+        sourceSessionId: gate.id,
+        sourceLabel: "Hoard · level 5 Moderate",
+      },
+      {
+        kind: "item",
+        name: "Wand of Magic Detection",
+        itemKey: "srd-2024_wand-of-magic-detection",
+        rarity: "Uncommon",
+        category: "Wand",
+        attunement: true,
+        ownerId: "example-mira",
+        claimed: true,
+        sourceSessionId: gate.id,
+        sourceLabel: "Hoard",
+      },
+      {
+        kind: "valuable",
+        name: "50 gp gem",
+        valueGp: 50,
+        quantity: 3,
+        sourceSessionId: gate.id,
+        sourceLabel: "Hoard",
+      },
+    ]);
 
     const next = created.sessions.find((session) => session.status === "next");
     campaign = window.CampaignState.setActive(created.id, next ? next.id : created.sessions[0].id);

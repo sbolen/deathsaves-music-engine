@@ -214,6 +214,104 @@ test("tag counts can be scoped to sessions or entities", () => {
   );
 });
 
+const ledgerCampaign = {
+  ...campaign,
+  party: [
+    { id: "p1", name: "Mira", maxHp: 24, dex: 2, level: 5, xp: 6500, away: false },
+    { id: "p2", name: "Thorne", maxHp: 31, dex: 1, level: 5, xp: 6500, away: true },
+  ],
+  inventory: [
+    {
+      id: "i1",
+      kind: "coins",
+      name: "Coins",
+      quantity: 1,
+      valueGp: 735,
+      ownerId: "",
+      claimed: false,
+      notes: "700 sp · 35 gp · 2 pp",
+      sourceSessionId: "s3",
+      sourceLabel: "Hoard · level 5 Moderate",
+      addedAt: 1,
+    },
+    {
+      id: "i2",
+      kind: "item",
+      name: "Wand of Magic Detection",
+      rarity: "Uncommon",
+      category: "Wand",
+      attunement: true,
+      quantity: 1,
+      valueGp: 0,
+      ownerId: "p1",
+      claimed: true,
+      sourceSessionId: "s3",
+      sourceLabel: "Hoard",
+      addedAt: 2,
+    },
+    {
+      id: "i3",
+      kind: "valuable",
+      name: "50 gp gem",
+      quantity: 3,
+      valueGp: 50,
+      ownerId: "",
+      claimed: false,
+      addedAt: 3,
+    },
+  ],
+};
+
+test("party and inventory can be searched and summarised", () => {
+  assert.deepEqual(
+    Notebook.filterParty(ledgerCampaign, "mira").map((member) => member.id),
+    ["p1"]
+  );
+  assert.deepEqual(Notebook.inventorySummary(ledgerCampaign), {
+    entries: 3,
+    quantity: 5,
+    valueGp: 885,
+    unclaimed: 2,
+  });
+  assert.deepEqual(
+    Notebook.filterInventory(ledgerCampaign, { query: "wand" }).map((entry) => entry.id),
+    ["i2"]
+  );
+  assert.deepEqual(
+    Notebook.filterInventory(ledgerCampaign, { status: "unclaimed" }).map((entry) => entry.id),
+    ["i1", "i3"]
+  );
+  assert.deepEqual(
+    Notebook.filterInventory(ledgerCampaign, { status: "claimed" }).map((entry) => entry.id),
+    ["i2"]
+  );
+  assert.equal(Notebook.partyMemberLabel(ledgerCampaign, "p1"), "Mira");
+  assert.equal(Notebook.inventoryOwnerLabel(ledgerCampaign, ledgerCampaign.inventory[0]), "Party stash");
+  assert.equal(Notebook.inventoryOwnerLabel(ledgerCampaign, ledgerCampaign.inventory[1]), "Mira");
+});
+
+test("markdown export includes party and loot ledgers", () => {
+  const markdown = Notebook.exportMarkdown(ledgerCampaign, { exportedAt: "2026-12-11T12:00:00Z" });
+  assert.match(markdown, /## Ledger/);
+  assert.match(markdown, /### Party/);
+  assert.match(markdown, /\*\*Mira\*\* — level 5 · 6,500 XP · 24 HP/);
+  assert.match(markdown, /\*\*Thorne\*\* — level 5 · 6,500 XP · 31 HP · away/);
+  assert.match(markdown, /### Loot · 3 entries · 885 gp · 2 unclaimed/);
+  assert.match(markdown, /Wand of Magic Detection/);
+  assert.match(markdown, /Mira · Hoard · claimed/);
+  assert.match(markdown, /Party stash · Hoard · level 5 Moderate · unclaimed/);
+});
+
+test("a campaign with loot but no sessions still exports the ledger", () => {
+  const markdown = Notebook.exportMarkdown(
+    { ...ledgerCampaign, sessions: [] },
+    { exportedAt: "2026-12-11T12:00:00Z" }
+  );
+  assert.match(markdown, /No sessions yet\./);
+  assert.match(markdown, /## Ledger/);
+  assert.match(markdown, /### Loot/);
+});
+
 test("summary includes notebook entities", () => {
   assert.deepEqual(Notebook.summary(entityCampaign), {
     sessions: 3,

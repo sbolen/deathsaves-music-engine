@@ -12,11 +12,12 @@
  *   }
  *
  *   campaign = {
- *     version: 2,
+ *     version: 3,
  *     id, name,
- *     party: [{ id, name, maxHp, dex }],
+ *     party: [{ id, name, maxHp, dex, level, xp, away }],
  *     sessions: [session, ...],
  *     entities: [entity, ...],
+ *     inventory: [inventoryEntry, ...],
  *     activeSessionId,
  *     createdAt, updatedAt
  *   }
@@ -31,6 +32,12 @@
  *   entity = {
  *     id, type, name, summary, body, tags: [], secret,
  *     links: [{ type, id }], fields: {}, createdAt, updatedAt
+ *   }
+ *
+ *   inventoryEntry = {
+ *     id, kind, name, itemKey, rarity, category, attunement,
+ *     quantity, valueGp, ownerId, sourceSessionId, sourceEncounterId,
+ *     sourceLabel, claimed, notes, addedAt
  *   }
  *
  * One session is one in-game day: its encounter list is what the party has
@@ -51,7 +58,7 @@
   const LEGACY_KEY = "deathsaves.campaign.v1";
   const EVENT = "deathsaves:campaignchange";
   const VERSION = 2;
-  const CAMPAIGN_VERSION = 2;
+  const CAMPAIGN_VERSION = 3;
   const STATUSES = ["planned", "next", "played"];
   const PARTY_LIMIT = 24;
   const PLAYER_NAME_MAX = 48;
@@ -60,6 +67,8 @@
   const TAG_MAX = 32;
   const ENTITY_LIMIT = 300;
   const ENTITY_LINK_LIMIT = 40;
+  const INVENTORY_LIMIT = 300;
+  const INVENTORY_KINDS = ["item", "valuable", "coins"];
   const ENTITY_TYPES = ["npc", "location", "faction", "thread", "note"];
   const ENTITY_FIELDS = {
     npc: {
@@ -104,6 +113,11 @@
   function entityId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function inventoryId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `i-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
   function text(value, max = 200) {
@@ -195,17 +209,51 @@
     };
   }
 
+  function normaliseInventoryEntry(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const kind = INVENTORY_KINDS.includes(raw.kind) ? raw.kind : "item";
+    const name = text(raw.name, 120);
+    if (!name) return null;
+    const quantity = Number(raw.quantity);
+    const valueGp = Number(raw.valueGp);
+    return {
+      id: text(raw.id, 64) || inventoryId(),
+      kind,
+      name,
+      itemKey: text(raw.itemKey, 200),
+      rarity: text(raw.rarity, 40),
+      category: text(raw.category, 40),
+      attunement: Boolean(raw.attunement),
+      quantity: Number.isFinite(quantity) ? Math.min(999, Math.max(1, Math.round(quantity))) : 1,
+      valueGp: Number.isFinite(valueGp)
+        ? Math.max(0, Math.round(valueGp * 100) / 100)
+        : 0,
+      ownerId: text(raw.ownerId, 64),
+      sourceSessionId: text(raw.sourceSessionId, 64),
+      sourceEncounterId: text(raw.sourceEncounterId, 64),
+      sourceLabel: text(raw.sourceLabel, 120),
+      claimed: Boolean(raw.claimed),
+      notes: text(raw.notes, 500),
+      addedAt: Number(raw.addedAt) || Date.now(),
+    };
+  }
+
   /* The table party belongs to the campaign, not one session: the same people
      sit down for the next session, and the runner should know their names. */
   function normalisePlayer(raw, index) {
     if (!raw || typeof raw !== "object") return null;
     const maxHp = Number(raw.maxHp);
     const dex = Number(raw.dex);
+    const level = Number(raw.level);
+    const xp = Number(raw.xp);
     return {
       id: typeof raw.id === "string" && raw.id ? raw.id : `p-${index}-${id()}`,
       name: text(raw.name, PLAYER_NAME_MAX),
       maxHp: Number.isFinite(maxHp) ? Math.min(9999, Math.max(1, Math.round(maxHp))) : 10,
       dex: Number.isFinite(dex) ? Math.min(20, Math.max(-10, Math.round(dex))) : 0,
+      level: Number.isFinite(level) ? Math.min(20, Math.max(1, Math.round(level))) : 1,
+      xp: Number.isFinite(xp) ? Math.max(0, Math.round(xp)) : 0,
+      away: Boolean(raw.away),
     };
   }
 
@@ -364,6 +412,10 @@
       .map(normaliseEntity)
       .filter(Boolean)
       .slice(0, ENTITY_LIMIT);
+    const inventory = (Array.isArray(raw.inventory) ? raw.inventory : [])
+      .map(normaliseInventoryEntry)
+      .filter(Boolean)
+      .slice(0, INVENTORY_LIMIT);
     const active = sessions.some((s) => s.id === raw.activeSessionId)
       ? raw.activeSessionId
       : (sessions.find((s) => s.status === "next") || sessions[0] || {}).id || null;
@@ -374,6 +426,7 @@
       party: normaliseParty(raw.party),
       sessions,
       entities,
+      inventory,
       activeSessionId: active,
       createdAt: Number(raw.createdAt) || Date.now(),
       updatedAt: Number(raw.updatedAt) || Date.now(),
@@ -514,11 +567,18 @@
     const store = readStore();
     const campaign = find(store, campaignId);
     if (!campaign) return null;
+    const existing = campaign.party || [];
+    /* The runner still sends the table fields (id, name, maxHp, dex). Merge by
+       id so a runner write cannot erase level, XP, or the away flag. */
+    const merged = (Array.isArray(party) ? party : []).map((member) => {
+      const old = existing.find((entry) => entry.id === member.id);
+      return old ? { ...old, ...member } : member;
+    });
     const next = persist({
       ...store,
       campaigns: store.campaigns.map((c) =>
         c.id === campaignId
-          ? normaliseCampaign({ ...c, party: normaliseParty(party), updatedAt: Date.now() })
+          ? normaliseCampaign({ ...c, party: normaliseParty(merged), updatedAt: Date.now() })
           : c
       ),
     });
@@ -802,6 +862,81 @@
     return next ? find(next, campaignId) : null;
   }
 
+  /* -------------------------------------------------------------- inventory */
+
+  function findInventory(campaign, inventoryIdValue) {
+    if (!campaign || !Array.isArray(campaign.inventory)) return null;
+    return campaign.inventory.find((entry) => entry.id === inventoryIdValue) || null;
+  }
+
+  function awardInventory(campaignId, entries) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const now = Date.now();
+    const additions = (Array.isArray(entries) ? entries : [])
+      .map((entry) =>
+        normaliseInventoryEntry({
+          ...entry,
+          id: entry && entry.id ? entry.id : inventoryId(),
+          addedAt: entry && entry.addedAt ? entry.addedAt : now,
+        })
+      )
+      .filter(Boolean);
+    if (!additions.length) return campaign;
+    const inventory = [...campaign.inventory, ...additions].slice(0, INVENTORY_LIMIT);
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, inventory })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function addInventory(campaignId, patch = {}) {
+    return awardInventory(campaignId, [patch]);
+  }
+
+  function updateInventory(campaignId, inventoryIdValue, patch) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const current = findInventory(campaign, inventoryIdValue);
+    if (!current) return null;
+    const nextEntry = normaliseInventoryEntry({
+      ...current,
+      ...patch,
+      id: current.id,
+      addedAt: current.addedAt,
+    });
+    if (!nextEntry) return null;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({
+        ...campaign,
+        inventory: campaign.inventory.map((entry) =>
+          entry.id === inventoryIdValue ? nextEntry : entry
+        ),
+      })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  function removeInventory(campaignId, inventoryIdValue) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const inventory = campaign.inventory.filter((entry) => entry.id !== inventoryIdValue);
+    if (inventory.length === campaign.inventory.length) return campaign;
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({ ...campaign, inventory })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
   function stats(campaign) {
     const sessions = campaign ? campaign.sessions : [];
     return {
@@ -881,6 +1016,12 @@
     addEntity,
     updateEntity,
     removeEntity,
+    normaliseInventoryEntry,
+    findInventory,
+    awardInventory,
+    addInventory,
+    updateInventory,
+    removeInventory,
     removeCampaign,
     addSession,
     updateSession,
