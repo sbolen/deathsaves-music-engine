@@ -78,6 +78,93 @@ test("new sessions keep tags and old sessions migrate to an empty list", () => {
   assert.deepEqual([...old.campaigns[0].sessions[0].tags], []);
 });
 
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test("entities add, update, and carry typed fields, tags, and links", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Entities");
+  const withEntity = CampaignState.addEntity(created.id, {
+    type: "npc",
+    name: "Sera Vann",
+    summary: "Harbor clerk",
+    tags: "sera, harbor",
+    links: [
+      { type: "session", id: "s1" },
+      { type: "location", id: "loc-harbor" },
+      { type: "location", id: "loc-harbor" },
+    ],
+    fields: { role: "Clerk", want: "the ledger", secret: "sold it" },
+  });
+  const entity = withEntity.entities[0];
+  assert.equal(entity.name, "Sera Vann");
+  assert.equal(entity.type, "npc");
+  assert.deepEqual(plain(entity.tags), ["sera", "harbor"]);
+  assert.deepEqual(plain(entity.links), [
+    { type: "session", id: "s1" },
+    { type: "location", id: "loc-harbor" },
+  ]);
+  assert.equal(entity.fields.role, "Clerk");
+  assert.equal(entity.fields.want, "the ledger");
+
+  const updated = CampaignState.updateEntity(created.id, entity.id, {
+    name: "Sera Vann, Clerk",
+    fields: { role: "Harbor clerk", status: "alive" },
+    links: [{ type: "session", id: "s1" }],
+  });
+  const next = updated.entities[0];
+  assert.equal(next.name, "Sera Vann, Clerk");
+  assert.equal(next.fields.role, "Harbor clerk");
+  assert.equal(next.fields.status, "alive");
+  assert.deepEqual(plain(next.links), [{ type: "session", id: "s1" }]);
+});
+
+test("removing an entity removes links that point at it", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Entities");
+  const withSera = CampaignState.addEntity(created.id, {
+    type: "npc",
+    name: "Sera",
+  });
+  const sera = withSera.entities[0];
+  const withGuild = CampaignState.addEntity(created.id, {
+    type: "faction",
+    name: "The Salt Guild",
+    links: [{ type: "npc", id: sera.id }],
+  });
+  const guild = withGuild.entities.find((entity) => entity.type === "faction");
+  assert.equal(guild.links.length, 1);
+  const removed = CampaignState.removeEntity(created.id, sera.id);
+  const remaining = removed.entities.find((entity) => entity.id === guild.id);
+  assert.equal(remaining.links.length, 0);
+});
+
+test("entity fields are clamped to their type and old campaigns gain an empty notebook", () => {
+  const { CampaignState } = loadCampaignState();
+  const entity = CampaignState.normaliseEntity({
+    type: "faction",
+    name: "The Salt Guild",
+    fields: { clock: 99 },
+    links: [{ type: "npc", id: "n" }, { type: "bogus", id: "x" }],
+  });
+  assert.equal(entity.fields.clock, 8);
+  assert.equal(entity.links.length, 1);
+
+  const old = CampaignState.normalise({
+    version: 1,
+    id: "legacy",
+    name: "Old campaign",
+    sessions: [{ id: "old-session", title: "Before entities" }],
+  });
+  assert.deepEqual(plain(old.campaigns[0].entities), []);
+  assert.equal(old.campaigns[0].version, 2);
+});
+
+test("an invalid entity type is rejected by the add helper", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Entities");
+  assert.equal(CampaignState.addEntity(created.id, { type: "dragon", name: "Nope" }), null);
+});
+
 test("updating a session can replace its tags", () => {
   const { CampaignState } = loadCampaignState();
   const created = CampaignState.createCampaign("Tags");

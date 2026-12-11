@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-14a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-14c">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -353,7 +353,7 @@
           <div class="camp-notebook-head">
             <div class="camp-notebook-copy">
               <p class="status-label">The notebook</p>
-              <h2 id="notebook-title">Every session, searchable.</h2>
+              <h2 id="notebook-title">Everything the table remembers.</h2>
               <p class="camp-notebook-lede">
                 Find the night you met someone, the promise you made, or the note you wrote.
                 Tags and notes stay with the campaign.
@@ -365,13 +365,49 @@
             </div>
           </div>
 
+          <div class="camp-notebook-tabs" id="notebook-tabs" role="group" aria-label="Notebook type">
+            <button class="camp-notebook-tab" type="button" data-scope="sessions" aria-pressed="true">Sessions</button>
+            <button class="camp-notebook-tab" type="button" data-scope="npc" aria-pressed="false">People</button>
+            <button class="camp-notebook-tab" type="button" data-scope="location" aria-pressed="false">Places</button>
+            <button class="camp-notebook-tab" type="button" data-scope="faction" aria-pressed="false">Factions</button>
+            <button class="camp-notebook-tab" type="button" data-scope="thread" aria-pressed="false">Threads</button>
+            <button class="camp-notebook-tab" type="button" data-scope="note" aria-pressed="false">Notes</button>
+            <button class="camp-notebook-tab" type="button" data-scope="all" aria-pressed="false">All</button>
+          </div>
+
           <div class="camp-notebook-tools">
             <label class="camp-search">
-              <span class="sr-only">Search sessions, notes, and tags</span>
-              <input id="notebook-search" type="search" placeholder="Search sessions, notes, tags" autocomplete="off">
+              <span class="sr-only">Search the notebook</span>
+              <input id="notebook-search" type="search" placeholder="Search names, notes, tags" autocomplete="off">
+            </label>
+            <label class="camp-session-filter" id="notebook-session-filter-wrap" hidden>
+              <span class="sr-only">Linked to session</span>
+              <select id="notebook-session-filter">
+                <option value="">Any session</option>
+              </select>
             </label>
             <p class="camp-notebook-status" id="notebook-status" role="status" aria-live="polite"></p>
           </div>
+
+          <div class="camp-capture-row">
+            <form class="camp-capture" id="notebook-capture">
+              <label class="sr-only" for="notebook-capture-input">Quick capture</label>
+              <input id="notebook-capture-input" placeholder="Quick capture: npc: Sera | wants the ledger | harbor, guild" autocomplete="off">
+              <button class="button ghost" type="submit">Capture</button>
+            </form>
+            <div class="camp-new-entity">
+              <label class="sr-only" for="notebook-new-type">New entry type</label>
+              <select id="notebook-new-type">
+                <option value="npc">Person</option>
+                <option value="location">Place</option>
+                <option value="faction">Faction</option>
+                <option value="thread">Thread</option>
+                <option value="note">Note</option>
+              </select>
+              <button class="button" id="notebook-new" type="button">+ New</button>
+            </div>
+          </div>
+          <p class="camp-capture-hint">Prefix a capture with <code>npc:</code>, <code>place:</code>, <code>faction:</code>, <code>thread:</code>, or <code>note:</code>.</p>
 
           <div class="camp-tag-filter" id="notebook-tags" aria-label="Filter by tag"></div>
           <ol class="camp-notebook-list" id="notebook-list"></ol>
@@ -395,6 +431,63 @@
         </div>
       </div>
     </dialog>
+
+    <dialog class="entity-dialog" id="entity-dialog" aria-labelledby="entity-dialog-title">
+      <form class="entity-form" id="entity-form">
+        <header class="entity-form-head">
+          <div>
+            <p class="status-label" id="entity-kicker">Person</p>
+            <h2 id="entity-dialog-title">New person</h2>
+          </div>
+          <button class="entity-close" id="entity-close" type="button" aria-label="Close">×</button>
+        </header>
+
+        <label class="field">
+          <span>Name</span>
+          <input id="entity-name" maxlength="120" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Summary <em>one line</em></span>
+          <input id="entity-summary" maxlength="240" autocomplete="off" placeholder="What the table should remember first.">
+        </label>
+
+        <div class="entity-fields" id="entity-fields"></div>
+
+        <label class="field">
+          <span>Notes</span>
+          <textarea id="entity-body" rows="5" maxlength="4000" placeholder="What they want, what they hide, what they said."></textarea>
+        </label>
+
+        <label class="field">
+          <span>Tags <em>comma-separated</em></span>
+          <input id="entity-tags" maxlength="240" autocomplete="off" placeholder="harbor, sera, the-ledger">
+        </label>
+
+        <label class="entity-secret">
+          <input id="entity-secret" type="checkbox">
+          <span>DM-only — hide from the player-safe view</span>
+        </label>
+
+        <section class="entity-links" aria-labelledby="entity-links-title">
+          <h3 id="entity-links-title">Links</h3>
+          <div class="entity-link-list" id="entity-link-list"></div>
+          <div class="entity-link-add">
+            <label class="field">
+              <span>Add a link</span>
+              <select id="entity-link-target"></select>
+            </label>
+            <button class="button ghost" id="entity-link-add" type="button">Add</button>
+          </div>
+          <p class="entity-backlinks" id="entity-backlinks"></p>
+        </section>
+
+        <footer class="entity-actions">
+          <button class="button primary" type="submit">Save</button>
+          <button class="button ghost" id="entity-cancel" type="button">Cancel</button>
+          <button class="button ghost danger" id="entity-delete" type="button">Delete</button>
+        </footer>
+      </form>
+    </dialog>
   </main>
 
   <!-- @include footer section="campaign" -->
@@ -408,12 +501,12 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="campaign-state.js?v=2026-12-14a" defer></script>
-  <script src="notebook.js?v=2026-12-14a" defer></script>
+  <script src="campaign-state.js?v=2026-12-14c" defer></script>
+  <script src="notebook.js?v=2026-12-14c" defer></script>
   <script src="mini-player.js?v=2026-12-13a" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-14a" defer></script>
+  <script src="campaign.js?v=2026-12-14c" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>
