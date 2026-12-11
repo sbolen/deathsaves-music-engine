@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
   <link rel="stylesheet" href="palette.css?v=2026-12-16a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-15a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-16a">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -420,6 +420,41 @@
           </div>
           <p class="camp-capture-hint" id="notebook-capture-hint">Prefix a capture with <code>npc:</code>, <code>place:</code>, <code>faction:</code>, <code>thread:</code>, or <code>note:</code>.</p>
 
+          <section class="camp-builder" id="notebook-builder" aria-labelledby="builder-title">
+            <div class="camp-builder-head">
+              <div>
+                <p class="status-label">The builder</p>
+                <h3 id="builder-title">Generate a card.</h3>
+              </div>
+              <p class="camp-builder-hint">Seeded tables. Edit before saving.</p>
+            </div>
+            <div class="camp-builder-controls">
+              <label class="field camp-builder-field">
+                <span>Generator</span>
+                <select id="builder-kind">
+                  <option value="npc">Person</option>
+                  <option value="faction">Faction</option>
+                  <option value="thread">Thread / rumor</option>
+                  <option value="location">Location</option>
+                  <option value="twist">Encounter twist</option>
+                </select>
+              </label>
+              <button class="button primary" id="builder-generate" type="button">Generate draft</button>
+            </div>
+            <div class="camp-builder-preview" id="builder-preview" hidden>
+              <div class="camp-builder-preview-head">
+                <p class="camp-builder-preview-title" id="builder-preview-title"></p>
+                <p class="camp-builder-preview-meta" id="builder-preview-meta"></p>
+              </div>
+              <p class="camp-builder-preview-body" id="builder-preview-body"></p>
+              <div class="camp-builder-actions">
+                <button class="button ghost" id="builder-reroll" type="button">Reroll</button>
+                <button class="button primary" id="builder-open" type="button">Open as card</button>
+              </div>
+            </div>
+            <p class="camp-builder-status" id="builder-status" role="status" aria-live="polite"></p>
+          </section>
+
           <div class="camp-tag-filter" id="notebook-tags" aria-label="Filter by tag"></div>
           <ol class="camp-notebook-list" id="notebook-list"></ol>
           <p class="camp-notebook-empty" id="notebook-empty" hidden></p>
@@ -591,12 +626,13 @@
   <noscript>
     <p class="noscript">The campaign board needs JavaScript. Everything you have saved stays in this browser.</p>
   </noscript>
-  <script src="page-nav.js?v=2026-12-16a" defer></script>
+  <script src="page-nav.js?v=2026-12-16b" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-15a" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
   <script src="campaign-state.js?v=2026-12-14h" defer></script>
-  <script src="notebook.js?v=2026-12-14h" defer></script>
+  <script src="notebook.js?v=2026-12-16a" defer></script>
+  <script src="notebook-generators.js?v=2026-12-16a" defer></script>
   <script src="table-mood.js?v=2026-12-15a" defer></script>
   <script src="mini-player.js?v=2026-12-15a" defer></script>
   <script src="table-events.js?v=2026-12-14f" defer></script>
@@ -604,7 +640,7 @@
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
   <script src="palette.js?v=2026-12-16a" defer></script>
-  <script src="campaign.js?v=2026-12-16a" defer></script>
+  <script src="campaign.js?v=2026-12-16b" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

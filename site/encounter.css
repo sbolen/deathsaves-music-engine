@@ -538,6 +538,26 @@
 /* .button sets display: inline-flex, which otherwise defeats [hidden]. */
 #run-encounter[hidden] { display: none; }
 
+.enc-notes-field { margin-top: 16px; }
+.enc-notes-field textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+.enc-notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.enc-twist-status {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  line-height: 1.4;
+}
+
 /* --------------------------------------------------------------- audio */
 
 #enc-audio .audio-suggest {

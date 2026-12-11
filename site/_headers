@@ -63,6 +63,12 @@
 /palette.css
   Cache-Control: public, max-age=3600
 
+/notebook-generators.js
+  Cache-Control: no-cache
+
+/data/tables/*
+  Cache-Control: public, max-age=3600
+
 /page-nav.js
   Cache-Control: no-cache
 

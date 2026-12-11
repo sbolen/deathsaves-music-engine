@@ -10,9 +10,9 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#7 are merged; `main` is `06d7087`. Command palette +
-runner undo is implemented on `feature/command-palette-undo` and open as PR #8;
-the next slice after it merges is the notebook Phase 3 builder. See `HANDOFF.md`
+**Current state:** PRs #1–#8 are merged; `main` is `1799936`. Notebook Phase 3
+(the builder) is implemented on `feature/notebook-builder` and open as PR #9;
+the next slice after it merges is the Phase 4 shareable layer. See `HANDOFF.md`
 (parent workspace) before starting.
 
 ## Priority key
@@ -49,12 +49,12 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Command palette + global undo** — implemented in PR #8 (open): one
-   search/command surface over the compendium, scenes, stingers, and table
-   actions, plus runner undo. Merge it, then move to the builder. See
-   `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 6.
-5. **Notebook Phase 3 — the builder** — authored generators for NPCs, factions,
-   threads, twists, and location dressing after the speed layer. See
+4. **Notebook Phase 3 — the builder** — implemented in PR #9 (open): authored
+   generators for NPCs, factions, threads, twists, and locations, with preview,
+   reroll, and edit-before-save. Merge it, then move to the shareable layer. See
+   `HANDOFF.md` and `DM-EXPANSION.md` §11.
+5. **Notebook Phase 4 — the shareable layer** — player-safe view, handouts,
+   read-only recap links, and import/export after the builder. See
    `HANDOFF.md` and `DM-EXPANSION.md` §11.
 
 ## DM session conductor
@@ -68,13 +68,12 @@ display, the shared snapshot contract, and the full-screen runner with wake lock
 **Shipped in PR #7:** duck, panic, and mood — the filter-based mood layer and
 the score controls on the runner and conductor.
 
-**In review in PR #8:** command palette + runner undo — the shared Cmd/Ctrl-K
+**Shipped in PR #8:** command palette + runner undo — the shared Cmd/Ctrl-K
 surface and the bounded undo history. The rows below are the follow-ons; see
 `HANDOFF.md` for the current order.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Command palette + global undo | Next (PR #8 open) | Merge PR #8, then start the builder | `DM-EXPANSION.md` §6 bet 6 |
 | Discord recap and loot | Later | When the campaign recap ships and bot users ask for it | `DM-EXPANSION.md` §6 bet 7 |
 | Remote/hybrid room code | Later | Only after table mode proves the in-person loop | `DM-EXPANSION.md` §6 bet 7 |
 | Convention one-shot kit | Later | When convention or demo play is a target | `DM-EXPANSION.md` §6 bet 7 |
@@ -91,11 +90,15 @@ object model and phase gates live in `DM-EXPANSION.md` §6 bet 8 and §11.
 
 **Shipped in PRs #1–#3 and #5:** Phase 0 session memory, Phase 1 typed entities
 and links, Phase 2a party/loot ledger, and Phase 2b combat history and
-end-session write-back. The rows below are what remains.
+end-session write-back.
+
+**In review in PR #9:** Phase 3 — the builder — authored generators, preview,
+reroll, edit-before-save, thread truths, and encounter twist notes. The rows
+below are what remains.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Phase 3 — The builder | Next (after PR #8) | Authored NPC/faction/thread/twist/location generators; generate into the notebook | `DM-EXPANSION.md` §11 |
+| Phase 3 — The builder | Next (PR #9 open) | Merge PR #9, then start the shareable layer | `DM-EXPANSION.md` §11 |
 | Phase 4 — The shareable layer | Later | Player-safe view, handouts, read-only recap links, import/export | `DM-EXPANSION.md` §11 |
 | Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
 

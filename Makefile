@@ -21,7 +21,7 @@ test-budget:
 	node --test tests/test_xp_budget.mjs
 
 test-notebook:
-	node --test tests/test_notebook.mjs tests/test_campaign_state.mjs
+	node --test tests/test_notebook.mjs tests/test_campaign_state.mjs tests/test_notebook_generators.mjs
 
 test-conductor:
 	node --test tests/test_table_events.mjs tests/test_table_display.mjs tests/test_table_mood.mjs

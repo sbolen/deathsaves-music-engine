@@ -61,6 +61,7 @@
     "palette.js",
     "campaign-state.js",
     "notebook.js",
+    "notebook-generators.js",
     "sync.js",
     "saved-encounters.js",
     "homebrew.js",

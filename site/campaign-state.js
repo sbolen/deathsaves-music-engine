@@ -108,6 +108,7 @@
       status: { max: 80 },
       stakes: { max: 300 },
       nextStep: { max: 300 },
+      truth: { max: 300 },
       clock: { number: true, max: 8 },
     },
     note: {},
