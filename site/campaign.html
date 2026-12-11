@@ -18,7 +18,7 @@
   <script src="theme.js?v=2026-12-13a"></script>
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-13a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-14d">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-14f">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -200,6 +200,12 @@
               </label>
               <div class="tag-suggest" id="f-tag-suggest" aria-label="Existing tags"></div>
 
+              <details class="run-sheet" id="run-sheet">
+                <summary>Run sheet <span id="run-sheet-count">0 beats</span></summary>
+                <div class="run-sheet-list" id="run-sheet-list"></div>
+                <button class="button ghost run-sheet-add" id="run-sheet-add" type="button">Add beat</button>
+              </details>
+
               <fieldset class="day-budget" id="day-budget">
                 <legend class="sr-only">Daily budget</legend>
                 <div class="day-head">
@@ -279,6 +285,7 @@
                 <button class="button primary" id="f-start" type="button">
                   <span class="icon" aria-hidden="true">▶</span> Start this session
                 </button>
+                <button class="button ghost" id="f-recap" type="button" hidden>Open recap</button>
                 <button class="button ghost danger" id="f-delete" type="button">Delete</button>
                 <span class="editor-saved" id="editor-saved" role="status" aria-live="polite"></span>
               </div>
@@ -490,6 +497,65 @@
         </footer>
       </form>
     </dialog>
+
+    <dialog class="conductor-dialog" id="conductor-dialog" aria-labelledby="conductor-title">
+      <div class="conductor-shell">
+        <header class="conductor-head">
+          <div>
+            <p class="status-label" id="conductor-kicker">The conductor</p>
+            <h2 id="conductor-title">Session</h2>
+          </div>
+          <div class="conductor-clock-wrap">
+            <span class="conductor-clock" id="conductor-clock">0:00</span>
+            <button class="entity-close" id="conductor-close" type="button" aria-label="Close">×</button>
+          </div>
+        </header>
+
+        <div class="conductor-progress">
+          <span id="conductor-beat-count">No beats yet</span>
+          <div class="conductor-bar"><span id="conductor-bar-fill"></span></div>
+        </div>
+
+        <section class="conductor-now" aria-labelledby="conductor-now-title">
+          <p class="status-label">Now</p>
+          <h3 id="conductor-now-title">—</h3>
+          <p class="conductor-meta" id="conductor-now-meta"></p>
+          <p class="conductor-note" id="conductor-now-note"></p>
+          <a class="text-link" id="conductor-encounter" href="#" hidden>Run the fight →</a>
+        </section>
+
+        <p class="conductor-next" id="conductor-next">Next: —</p>
+
+        <div class="conductor-controls">
+          <button class="button primary" id="conductor-start" type="button">Start</button>
+          <button class="button" id="conductor-back" type="button">Back</button>
+          <button class="button" id="conductor-advance" type="button">Advance</button>
+          <button class="button ghost" id="conductor-hold" type="button">Hold</button>
+          <button class="button ghost" id="conductor-duck" type="button">Duck</button>
+          <button class="button ghost danger" id="conductor-end" type="button">End session</button>
+        </div>
+
+        <ol class="conductor-list" id="conductor-list" aria-label="Run sheet"></ol>
+      </div>
+    </dialog>
+
+    <dialog class="recap-dialog" id="recap-dialog" aria-labelledby="recap-title">
+      <div class="recap-card">
+        <header class="recap-head">
+          <p class="status-label">The record</p>
+          <h2 id="recap-title">Session recap</h2>
+        </header>
+        <label class="field">
+          <span>Recap</span>
+          <textarea id="recap-text" rows="14" maxlength="8000"></textarea>
+        </label>
+        <div class="recap-actions">
+          <button class="button primary" id="recap-save" type="button">Save to session</button>
+          <button class="button ghost" id="recap-copy" type="button">Copy</button>
+          <button class="button ghost" id="recap-close" type="button">Close</button>
+        </div>
+      </div>
+    </dialog>
   </main>
 
   <!-- @include footer section="campaign" -->
@@ -503,12 +569,14 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-13c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="campaign-state.js?v=2026-12-14d" defer></script>
-  <script src="notebook.js?v=2026-12-14d" defer></script>
-  <script src="mini-player.js?v=2026-12-13a" defer></script>
+  <script src="campaign-state.js?v=2026-12-14f" defer></script>
+  <script src="notebook.js?v=2026-12-14f" defer></script>
+  <script src="mini-player.js?v=2026-12-14f" defer></script>
+  <script src="table-events.js?v=2026-12-14f" defer></script>
+  <script src="table-audio.js?v=2026-12-14f" defer></script>
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="campaign.js?v=2026-12-14d" defer></script>
+  <script src="campaign.js?v=2026-12-14f" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

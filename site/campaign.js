@@ -89,6 +89,35 @@
     entityBacklinks: $("#entity-backlinks"),
     entityDelete: $("#entity-delete"),
     entityCancel: $("#entity-cancel"),
+    runSheet: $("#run-sheet"),
+    runSheetList: $("#run-sheet-list"),
+    runSheetCount: $("#run-sheet-count"),
+    runSheetAdd: $("#run-sheet-add"),
+    fRecap: $("#f-recap"),
+    conductorDialog: $("#conductor-dialog"),
+    conductorKicker: $("#conductor-kicker"),
+    conductorTitle: $("#conductor-title"),
+    conductorClock: $("#conductor-clock"),
+    conductorBeatCount: $("#conductor-beat-count"),
+    conductorBarFill: $("#conductor-bar-fill"),
+    conductorNowTitle: $("#conductor-now-title"),
+    conductorNowMeta: $("#conductor-now-meta"),
+    conductorNowNote: $("#conductor-now-note"),
+    conductorEncounter: $("#conductor-encounter"),
+    conductorNext: $("#conductor-next"),
+    conductorStart: $("#conductor-start"),
+    conductorBack: $("#conductor-back"),
+    conductorAdvance: $("#conductor-advance"),
+    conductorHold: $("#conductor-hold"),
+    conductorDuck: $("#conductor-duck"),
+    conductorEnd: $("#conductor-end"),
+    conductorList: $("#conductor-list"),
+    conductorClose: $("#conductor-close"),
+    recapDialog: $("#recap-dialog"),
+    recapText: $("#recap-text"),
+    recapSave: $("#recap-save"),
+    recapCopy: $("#recap-copy"),
+    recapClose: $("#recap-close"),
     editorEmpty: $("#editor-empty"),
     form: $("#session-form"),
     kicker: $("#editor-kicker"),
@@ -195,9 +224,14 @@
   let campaign = null;
   let editingId = null;
   let scenes = new Map();
+  let stingers = new Map();
+  let conductor = null;
+  let conductorTimer = null;
+  let recapSessionId = null;
   let bestiary = new Map();
   let bestiaryPromise = null;
   let fieldTimer = null;
+  let kitTimer = null;
   let syncTimer = null;
   let toastTimer = null;
   const copyTimers = new WeakMap();
@@ -261,6 +295,12 @@
       const manifest = await response.json();
       (manifest.scenes || []).forEach((scene) => {
         scenes.set(scene.name, { title: titleCase(scene.name), mix: scene.mix });
+      });
+      const stingerList = Array.isArray(manifest.stingers)
+        ? manifest.stingers
+        : (manifest.stingers && manifest.stingers.stingers) || [];
+      stingerList.forEach((stinger) => {
+        if (stinger && stinger.name) stingers.set(stinger.name, stinger);
       });
       const options = Array.from(scenes, ([key, scene]) => ({ key, label: scene.title })).sort(
         (a, b) => a.label.localeCompare(b.label)
@@ -1424,6 +1464,8 @@
       notebookScope = "sessions";
       notebookSession = "";
       if (els.entityDialog && els.entityDialog.open) closeEntityDialog();
+      if (els.conductorDialog && els.conductorDialog.open) closeConductor();
+      if (els.recapDialog && els.recapDialog.open) closeRecap();
       if (els.notebookSearch) els.notebookSearch.value = "";
       render();
       maybeSync();
@@ -1587,7 +1629,9 @@
       button.setAttribute("aria-pressed", String(button.dataset.status === session.status));
     });
     els.fStart.innerHTML = '<span class="icon" aria-hidden="true">▶</span> Start this session';
+    if (els.fRecap) els.fRecap.hidden = !session.recap;
     renderTagSuggestions();
+    renderRunSheet(session);
     renderDay(session);
   }
 
@@ -1625,6 +1669,163 @@
       });
       els.fTagSuggest.append(button);
     });
+  }
+
+  /* --------------------------------------------------------------- run sheet */
+
+  function renderRunSheet(session) {
+    if (!els.runSheetList) return;
+    const kit = session.kit || [];
+    els.runSheetCount.textContent = plural(kit.length, "beat", "beats");
+    els.runSheetList.replaceChildren();
+    if (!kit.length) {
+      const empty = document.createElement("p");
+      empty.className = "run-sheet-empty";
+      empty.textContent = "No beats yet. Add one to build the night.";
+      els.runSheetList.append(empty);
+      return;
+    }
+    kit.forEach((beat, index) => {
+      els.runSheetList.append(renderBeat(beat, index));
+    });
+  }
+
+  function renderBeat(beat, index) {
+    const row = document.createElement("div");
+    row.className = "beat";
+    row.dataset.beatId = beat.id;
+
+    const head = document.createElement("div");
+    head.className = "beat-head";
+    const num = document.createElement("span");
+    num.className = "beat-num";
+    num.textContent = `Beat ${String(index + 1).padStart(2, "0")}`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "beat-remove";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => removeBeat(beat.id));
+    head.append(num, remove);
+
+    const grid = document.createElement("div");
+    grid.className = "beat-grid";
+
+    const field = (key, label, value, options = {}) => {
+      const wrap = document.createElement("label");
+      wrap.className = "field";
+      if (options.full) wrap.dataset.span = "full";
+      const text = document.createElement("span");
+      text.textContent = label;
+      let input;
+      if (options.options) {
+        input = document.createElement("select");
+        options.options.forEach((entry) => {
+          input.append(new Option(entry.label, entry.value));
+        });
+        input.value = value || "";
+        input.addEventListener("change", () => updateBeat(beat.id, key, input.value));
+      } else {
+        input = document.createElement("input");
+        if (options.type) input.type = options.type;
+        if (options.min != null) input.min = String(options.min);
+        if (options.max != null) input.max = String(options.max);
+        input.value = value == null ? "" : String(value);
+        input.placeholder = options.placeholder || "";
+        input.addEventListener("change", () => {
+          const next =
+            options.type === "number" ? Number(input.value) || 0 : input.value;
+          updateBeat(beat.id, key, next);
+        });
+      }
+      input.dataset.beatField = key;
+      input.dataset.beatId = beat.id;
+      wrap.append(text, input);
+      grid.append(wrap);
+    };
+
+    const sceneOptions = [{ value: "", label: "No scene" }].concat(
+      Array.from(scenes, ([key, scene]) => ({ value: key, label: scene.title })).sort(
+        (a, b) => a.label.localeCompare(b.label)
+      )
+    );
+    const cueOptions = [{ value: "", label: "No cue" }].concat(
+      Array.from(stingers, ([name, stinger]) => ({
+        value: name,
+        label: stinger.event || titleCase(name),
+      })).sort((a, b) => a.label.localeCompare(b.label))
+    );
+
+    field("title", "Title", beat.title, { full: true });
+    field("scene", "Scene", beat.scene, { options: sceneOptions });
+    field("cue", "Cue", beat.cue, { options: cueOptions });
+    field("minutes", "Minutes", beat.minutes, { type: "number", min: 0, max: 240 });
+    field("encounter", "Encounter", beat.encounter, {
+      full: true,
+      placeholder: "encounter.html?rules=2024&party=4&level=5&m=...",
+    });
+    field("note", "Note", beat.note, {
+      full: true,
+      placeholder: "What this beat is for, and what to say when it starts.",
+    });
+
+    row.append(head, grid);
+    return row;
+  }
+
+  function updateBeat(beatId, key, value) {
+    const session = currentSession();
+    if (!session) return;
+    const beat = (session.kit || []).find((entry) => entry.id === beatId);
+    if (!beat) return;
+    beat[key] = value;
+    queueKitSave(session.id, session.kit);
+  }
+
+  function queueKitSave(sessionIdValue, kit) {
+    const targetId = sessionIdValue || (currentSession() || {}).id;
+    const snapshot = (kit || []).map((beat) => ({ ...beat }));
+    window.clearTimeout(kitTimer);
+    kitTimer = window.setTimeout(() => {
+      if (!campaign || !targetId) return;
+      const session = campaign.sessions.find((entry) => entry.id === targetId);
+      if (!session) return;
+      campaign = window.CampaignState.updateSession(campaign.id, targetId, {
+        kit: snapshot,
+      });
+      if (!campaign) return;
+      maybeSync();
+    }, 420);
+  }
+
+  function addBeat() {
+    const session = currentSession();
+    if (!session || !campaign) return;
+    window.clearTimeout(kitTimer);
+    const kit = (session.kit || []).concat({
+      id: window.CampaignState.newBeatId(),
+      title: `Beat ${(session.kit || []).length + 1}`,
+      scene: "",
+      encounter: "",
+      cue: "",
+      note: "",
+      minutes: 0,
+    });
+    campaign = window.CampaignState.updateSession(campaign.id, session.id, { kit });
+    if (!campaign) return;
+    if (els.runSheet) els.runSheet.open = true;
+    renderRunSheet(currentSession());
+    maybeSync();
+  }
+
+  function removeBeat(beatId) {
+    const session = currentSession();
+    if (!session || !campaign) return;
+    window.clearTimeout(kitTimer);
+    const kit = (session.kit || []).filter((beat) => beat.id !== beatId);
+    campaign = window.CampaignState.updateSession(campaign.id, session.id, { kit });
+    if (!campaign) return;
+    renderRunSheet(currentSession());
+    maybeSync();
   }
 
   /* -------------------------------------------------------------- day ledger */
@@ -1980,6 +2181,46 @@
         sourceLabel: "Hoard",
       },
     ]);
+    created = window.CampaignState.updateSession(created.id, vault.id, {
+      kit: [
+        {
+          title: "Down the stairs",
+          scene: "crypt_air",
+          cue: "stealth",
+          note: "Torchlight, wet stone, and no voices below.",
+          minutes: 15,
+        },
+        {
+          title: "The flooded vault",
+          scene: "dungeon",
+          cue: "trap_triggered",
+          note: "The water is knee-deep and moving against the current.",
+          minutes: 20,
+        },
+        {
+          title: "The ghouls",
+          scene: "combat",
+          cue: "roll_for_initiative",
+          encounter: "encounter.html?rules=2024&party=4&level=5&m=srd-2024_ghoul~6",
+          note: "They come out of the dark between the pillars.",
+          minutes: 30,
+        },
+        {
+          title: "The thing below",
+          scene: "boss_lair",
+          cue: "boss_reveal",
+          note: "Something enormous shifts under the water.",
+          minutes: 20,
+        },
+        {
+          title: "The ledger",
+          scene: "wonder",
+          cue: "treasure",
+          note: "The ledger is dry. That is the first wrong thing.",
+          minutes: 10,
+        },
+      ],
+    });
 
     const next = created.sessions.find((session) => session.status === "next");
     campaign = window.CampaignState.setActive(created.id, next ? next.id : created.sessions[0].id);
@@ -2016,31 +2257,333 @@
     revealArcCard(editingId);
   }
 
+  function conductorSession() {
+    if (!campaign || !conductor) return null;
+    return campaign.sessions.find((session) => session.id === conductor.sessionId) || null;
+  }
+
+  function conductorFallback(session) {
+    return {
+      id: "",
+      title: session.title,
+      scene: session.scene,
+      encounter: session.encounter,
+      cue: "",
+      note: session.notes,
+      minutes: 0,
+    };
+  }
+
+  function conductorCurrent(session) {
+    const kit = session.kit || [];
+    const index = Math.min(Math.max(0, conductor.index), Math.max(0, kit.length - 1));
+    return kit[index] || conductorFallback(session);
+  }
+
+  function sceneEntry(key) {
+    if (!key) return null;
+    const scene = scenes.get(key);
+    return {
+      src: `/audio/${scene ? scene.mix : `${key}/mix.mp3`}`,
+      title: scene ? scene.title : sceneTitle(key),
+      key,
+      kind: "scene",
+    };
+  }
+
+  function playSceneByKey(key) {
+    const entry = sceneEntry(key);
+    if (!entry) return null;
+    if (window.TableState) {
+      window.TableState.setScene({ ...entry, position: 0 });
+      window.TableState.setLastTool("campaign");
+    }
+    if (window.TableEvents) {
+      window.TableEvents.emit("table.scene", { entry });
+    } else if (window.MiniPlayer && window.MiniPlayer.play) {
+      window.MiniPlayer.play(entry);
+    }
+    if (conductor) conductor.currentEntry = entry;
+    return entry;
+  }
+
+  function playStingerByName(name) {
+    if (!name) return;
+    const stinger = stingers.get(name);
+    if (!stinger) return;
+    const file = stinger.file_mp3 || stinger.file;
+    if (!file) return;
+    if (window.TableEvents) {
+      window.TableEvents.emit("table.stinger", {
+        name,
+        src: `/audio/stingers/${file}`,
+        volume: 0.95,
+      });
+    }
+  }
+
+  function formatClock(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    return hours
+      ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `${minutes}:${String(seconds).padStart(2, "0")}`;
+  }
+
+  function updateConductorClock() {
+    if (!conductor || !els.conductorClock) return;
+    els.conductorClock.textContent = formatClock(Date.now() - conductor.startedAt);
+  }
+
+  function startConductorClock() {
+    stopConductorClock();
+    if (!conductor) return;
+    conductor.startedAt = Date.now();
+    updateConductorClock();
+    conductorTimer = window.setInterval(updateConductorClock, 1000);
+  }
+
+  function stopConductorClock() {
+    if (conductorTimer) window.clearInterval(conductorTimer);
+    conductorTimer = null;
+  }
+
+  function renderConductor() {
+    const session = conductorSession();
+    if (!session || !conductor || !els.conductorDialog) return;
+    const kit = session.kit || [];
+    const index = Math.min(Math.max(0, conductor.index), Math.max(0, kit.length - 1));
+    conductor.index = index;
+    const beat = conductorCurrent(session);
+    const number = campaign.sessions.indexOf(session) + 1;
+
+    els.conductorKicker.textContent = `Session ${String(number).padStart(2, "0")} · conductor`;
+    els.conductorTitle.textContent = session.title;
+    els.conductorBeatCount.textContent = kit.length
+      ? `Beat ${index + 1} of ${kit.length}`
+      : "No beats yet";
+    els.conductorBarFill.style.width = kit.length
+      ? `${((index + 1) / kit.length) * 100}%`
+      : "0%";
+
+    els.conductorNowTitle.textContent = beat.title || "Untitled beat";
+    const meta = [];
+    if (beat.scene) meta.push(scenes.get(beat.scene)?.title || sceneTitle(beat.scene));
+    else if (session.scene) meta.push(sceneTitle(session.scene));
+    if (beat.minutes) meta.push(`${beat.minutes} min`);
+    if (beat.cue) {
+      const stinger = stingers.get(beat.cue);
+      meta.push(stinger ? stinger.event || titleCase(beat.cue) : titleCase(beat.cue));
+    }
+    els.conductorNowMeta.textContent = meta.join(" · ") || "No scene or cue set.";
+    els.conductorNowNote.textContent = beat.note || session.notes || "No note for this beat.";
+
+    const encounter = kit.length ? beat.encounter : session.encounter;
+    if (els.conductorEncounter) {
+      els.conductorEncounter.hidden = !encounter;
+      if (encounter) {
+        els.conductorEncounter.href = runnerHref({ url: encounter });
+      }
+    }
+
+    const next = kit[index + 1];
+    els.conductorNext.textContent = next
+      ? `Next: ${next.title || "Untitled beat"}`
+      : "End of the run sheet.";
+
+    els.conductorStart.textContent = conductor.held
+      ? "Resume"
+      : kit.length
+        ? "Replay beat"
+        : "Replay scene";
+    els.conductorBack.disabled = !kit.length || index <= 0;
+    els.conductorAdvance.disabled = !kit.length || index >= kit.length - 1;
+    els.conductorHold.textContent = conductor.held ? "Resume" : "Hold";
+    els.conductorDuck.textContent = conductor.ducked ? "Unduck" : "Duck";
+
+    els.conductorList.replaceChildren();
+    kit.forEach((entry, beatIndex) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conductor-beat";
+      button.classList.toggle("is-current", beatIndex === index);
+      const number = document.createElement("span");
+      number.className = "conductor-beat-num";
+      number.textContent = String(beatIndex + 1).padStart(2, "0");
+      const title = document.createElement("span");
+      title.className = "conductor-beat-title";
+      title.textContent = entry.title || "Untitled beat";
+      const scene = document.createElement("span");
+      scene.className = "conductor-beat-scene";
+      scene.textContent = entry.scene
+        ? scenes.get(entry.scene)?.title || sceneTitle(entry.scene)
+        : "";
+      button.append(number, title, scene);
+      button.addEventListener("click", () => playConductorBeat(beatIndex));
+      item.append(button);
+      els.conductorList.append(item);
+    });
+  }
+
+  function playConductorBeat(index, options = {}) {
+    const session = conductorSession();
+    if (!session || !conductor) return;
+    const kit = session.kit || [];
+    conductor.index = kit.length
+      ? Math.min(Math.max(0, index), kit.length - 1)
+      : 0;
+    const beat = conductorCurrent(session);
+    const sceneKey = beat.scene || (conductor.index === 0 ? session.scene : "");
+    if (sceneKey) playSceneByKey(sceneKey);
+    if (options.cue !== false && beat.cue) playStingerByName(beat.cue);
+    conductor.held = false;
+    renderConductor();
+  }
+
+  function openConductor(session) {
+    if (!session || !els.conductorDialog) return;
+    if (els.conductorDialog.open) return;
+    if (els.recapDialog && els.recapDialog.open) els.recapDialog.close();
+    conductor = {
+      sessionId: session.id,
+      index: 0,
+      startedAt: Date.now(),
+      held: false,
+      ducked: false,
+      currentEntry: null,
+    };
+    startConductorClock();
+    renderConductor();
+    els.conductorDialog.showModal();
+    playConductorBeat(0);
+  }
+
+  function closeConductor() {
+    if (conductor && conductor.ducked && window.TableEvents) {
+      window.TableEvents.emit("table.duck", { on: false });
+    }
+    if (els.conductorDialog && els.conductorDialog.open) els.conductorDialog.close();
+    stopConductorClock();
+    conductor = null;
+  }
+
+  function advanceConductor() {
+    const session = conductorSession();
+    if (!session || !conductor) return;
+    const kit = session.kit || [];
+    if (!kit.length || conductor.index >= kit.length - 1) {
+      toast("End of the run sheet. End the session when you are ready.");
+      return;
+    }
+    playConductorBeat(conductor.index + 1);
+  }
+
+  function backConductor() {
+    if (!conductor || conductor.index <= 0) return;
+    playConductorBeat(conductor.index - 1);
+  }
+
+  function holdConductor() {
+    const session = conductorSession();
+    if (!session || !conductor) return;
+    if (!conductor.held) {
+      if (window.MiniPlayer && window.MiniPlayer.pause) window.MiniPlayer.pause();
+      conductor.held = true;
+      renderConductor();
+      return;
+    }
+    const beat = conductorCurrent(session);
+    const sceneKey = beat.scene || session.scene;
+    if (sceneKey) playSceneByKey(sceneKey);
+    conductor.held = false;
+    renderConductor();
+  }
+
+  function duckConductor() {
+    if (!conductor) return;
+    conductor.ducked = !conductor.ducked;
+    if (window.TableEvents) {
+      window.TableEvents.emit("table.duck", { on: conductor.ducked });
+    }
+    renderConductor();
+  }
+
+  function endConductor() {
+    const session = conductorSession();
+    if (!session) return;
+    if (!window.confirm(`End “${session.title}” and draft the recap?`)) return;
+    const index = campaign.sessions.indexOf(session);
+    playStingerByName("session_end");
+    if (window.MiniPlayer && window.MiniPlayer.pause) window.MiniPlayer.pause();
+    const recap = window.Notebook.sessionRecap(campaign, session);
+    campaign = window.CampaignState.updateSession(campaign.id, session.id, {
+      status: "played",
+      recap,
+    });
+    if (campaign) {
+      const upcoming = campaign.sessions
+        .slice(index + 1)
+        .find((entry) => entry.status === "planned");
+      if (upcoming) {
+        campaign = window.CampaignState.updateSession(campaign.id, upcoming.id, {
+          status: "next",
+        });
+      }
+    }
+    closeConductor();
+    render();
+    maybeSync();
+    openRecap(session.id, recap);
+    toast("Session saved. The recap is ready to edit.");
+  }
+
+  function openRecap(sessionIdValue, text) {
+    if (!campaign || !els.recapDialog) return;
+    const session = campaign.sessions.find((entry) => entry.id === sessionIdValue);
+    if (!session) return;
+    recapSessionId = session.id;
+    els.recapText.value = text == null ? session.recap || "" : text;
+    if (!els.recapDialog.open) els.recapDialog.showModal();
+    els.recapText.focus();
+  }
+
+  function saveRecap() {
+    if (!campaign || !recapSessionId) return;
+    campaign = window.CampaignState.updateSession(campaign.id, recapSessionId, {
+      recap: els.recapText.value,
+    });
+    if (!campaign) return;
+    if (els.fRecap && editingId === recapSessionId) {
+      const session = campaign.sessions.find((entry) => entry.id === recapSessionId);
+      els.fRecap.hidden = !(session && session.recap);
+    }
+    maybeSync();
+    toast("Recap saved.");
+    closeRecap();
+  }
+
+  async function copyRecap() {
+    const text = els.recapText.value || "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Recap copied.");
+    } catch (_) {
+      toast("Could not copy; select the text instead.");
+    }
+  }
+
+  function closeRecap() {
+    if (els.recapDialog && els.recapDialog.open) els.recapDialog.close();
+    recapSessionId = null;
+  }
+
   function startSession(session) {
     if (!session) return;
-    if (session.scene) {
-      const scene = scenes.get(session.scene);
-      const entry = {
-        src: `/audio/${scene ? scene.mix : `${session.scene}/mix.mp3`}`,
-        title: session.sceneTitle || sceneTitle(session.scene),
-        key: session.scene,
-        kind: "scene",
-      };
-      if (window.TableState) {
-        window.TableState.setScene({ ...entry, position: 0 });
-        window.TableState.setLastTool("campaign");
-      }
-      if (window.MiniPlayer && window.MiniPlayer.play) window.MiniPlayer.play(entry);
-    }
-    if (session.encounter) {
-      toast(`Scene set. Open the encounter.`, {
-        link: { href: session.encounter, label: "Run the fight →" },
-      });
-    } else {
-      toast(`Scene set. Open the runner when the table sits down.`, {
-        link: { href: "runner.html", label: "Open the runner →" },
-      });
-    }
+    openConductor(session);
     renderTable();
   }
 
@@ -2512,6 +3055,40 @@
     hold(els.entityDialog, "close", () => {
       entityDraft = null;
       entityDraftIsNew = false;
+    });
+
+    if (els.runSheetAdd) els.runSheetAdd.addEventListener("click", addBeat);
+    if (els.fRecap) {
+      els.fRecap.addEventListener("click", () => {
+        const session = currentSession();
+        if (session) openRecap(session.id, session.recap);
+      });
+    }
+
+    hold(els.conductorClose, "click", closeConductor);
+    hold(els.conductorStart, "click", () => {
+      if (!conductor) return;
+      if (conductor.held) holdConductor();
+      else playConductorBeat(conductor.index);
+    });
+    hold(els.conductorBack, "click", backConductor);
+    hold(els.conductorAdvance, "click", advanceConductor);
+    hold(els.conductorHold, "click", holdConductor);
+    hold(els.conductorDuck, "click", duckConductor);
+    hold(els.conductorEnd, "click", endConductor);
+    hold(els.conductorDialog, "click", (event) => {
+      if (event.target === els.conductorDialog) closeConductor();
+    });
+    hold(els.conductorDialog, "close", () => closeConductor());
+
+    hold(els.recapSave, "click", saveRecap);
+    hold(els.recapCopy, "click", copyRecap);
+    hold(els.recapClose, "click", closeRecap);
+    hold(els.recapDialog, "click", (event) => {
+      if (event.target === els.recapDialog) closeRecap();
+    });
+    hold(els.recapDialog, "close", () => {
+      recapSessionId = null;
     });
 
     els.createForm.addEventListener("submit", (event) => {

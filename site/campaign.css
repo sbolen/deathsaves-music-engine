@@ -1310,6 +1310,205 @@
 .entity-actions .button { padding: 10px 16px; font-size: var(--type-small); }
 .entity-actions [hidden] { display: none !important; }
 
+/* ---------------------------------------------------------------- run sheet */
+
+.run-sheet {
+  padding: 0 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft-1);
+}
+.run-sheet > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: var(--type-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.run-sheet > summary::marker { color: var(--faint); }
+#run-sheet-count { color: var(--faint); font-size: var(--type-micro); }
+.run-sheet-list { display: grid; gap: 10px; }
+.run-sheet-empty { margin: 0; padding: 10px 0; color: var(--faint); font-size: var(--type-small); }
+.run-sheet-add { margin-top: 12px; padding: 9px 14px; font-size: var(--type-small); }
+
+.beat {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--bg-3);
+}
+.beat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.beat-num {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.beat-remove {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--type-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.beat-remove:hover { color: var(--danger, var(--difficulty-deadly)); }
+.beat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.beat-grid .field[data-span="full"] { grid-column: 1 / -1; }
+.beat-grid .field input,
+.beat-grid .field select { padding: 9px 10px; font-size: var(--type-small); }
+
+/* --------------------------------------------------------------- conductor */
+
+.conductor-dialog {
+  width: min(96vw, 920px);
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  color: var(--text);
+  box-shadow: 0 30px 80px var(--shadow-bar);
+}
+.conductor-dialog::backdrop { background: rgba(4, 4, 6, 0.82); }
+.conductor-shell {
+  display: grid;
+  gap: 18px;
+  max-height: 90vh;
+  padding: 24px;
+  overflow-y: auto;
+}
+.conductor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.conductor-head h2 { margin: 4px 0 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.conductor-clock-wrap { display: flex; align-items: center; gap: 12px; }
+.conductor-clock {
+  color: var(--highlight);
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.conductor-progress {
+  display: grid;
+  gap: 6px;
+  color: var(--faint);
+  font-size: var(--type-label);
+}
+.conductor-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-3);
+}
+#conductor-bar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.conductor-now {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+}
+.conductor-now h3 {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  line-height: 1.08;
+}
+.conductor-meta { margin: 8px 0 0; color: var(--muted); font-size: var(--type-small); }
+.conductor-note { margin: 10px 0 0; color: var(--text); font-size: var(--type-copy); line-height: 1.55; }
+.conductor-next { margin: 0; color: var(--faint); font-size: var(--type-small); }
+.conductor-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.conductor-controls .button { padding: 10px 15px; font-size: var(--type-small); }
+.conductor-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.conductor-beat {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-small);
+  text-align: left;
+  cursor: pointer;
+}
+.conductor-beat:hover { background: var(--soft-1); color: var(--text); }
+.conductor-beat.is-current {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+.conductor-beat-num {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.conductor-beat-title { font-family: var(--serif); font-size: 1.05rem; }
+.conductor-beat-scene {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: var(--type-micro);
+}
+
+/* ------------------------------------------------------------------- recap */
+
+.recap-dialog {
+  width: min(94vw, 780px);
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+  color: var(--text);
+  box-shadow: 0 30px 80px var(--shadow-bar);
+}
+.recap-dialog::backdrop { background: rgba(4, 4, 6, 0.82); }
+.recap-card {
+  display: grid;
+  gap: 16px;
+  max-height: 90vh;
+  padding: 24px;
+  overflow-y: auto;
+}
+.recap-head h2 { margin: 4px 0 0; font-size: 1.8rem; }
+.recap-card textarea {
+  min-height: 320px;
+  font-size: var(--type-small);
+  line-height: 1.55;
+}
+.recap-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.recap-actions .button { padding: 10px 16px; font-size: var(--type-small); }
+
 /* --------------------------------------------------------------- responsive */
 
 @media (max-width: 1020px) {
@@ -1366,6 +1565,11 @@
   .ledger-field { flex: 1 1 90px; }
   .ledger-field input { width: 100%; }
   .ledger-owner { flex-wrap: wrap; }
+  .beat-grid { grid-template-columns: 1fr; }
+  .conductor-shell,
+  .recap-card { padding: 20px; }
+  .conductor-now { padding: 18px; }
+  .conductor-controls .button { flex: 1 1 auto; justify-content: center; }
 }
 
 @media (max-width: 420px) {

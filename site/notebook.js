@@ -577,6 +577,75 @@
     return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
   }
 
+  function sessionRecap(campaign, session, options = {}) {
+    if (!campaign || !session) return "";
+    const sessions = Array.isArray(campaign.sessions) ? campaign.sessions : [];
+    const index = sessions.indexOf(session);
+    const date = formatDate(options.date);
+    const lines = [];
+
+    lines.push(
+      `# Session ${String(index + 1).padStart(2, "0")} — ${cleanInline(session.title) || "Untitled"}`,
+      ""
+    );
+    lines.push(`_${date} · ${sceneLabel(session)}_`, "");
+    if (tagList(session).length) lines.push(`Tags: ${tagList(session).join(", ")}`, "");
+
+    lines.push("## What happened", "");
+    lines.push(text(session.notes).trim() || "_No notes yet._", "");
+
+    const fights = Array.isArray(session.encounters) ? session.encounters : [];
+    if (fights.length) {
+      lines.push("## Fights", "");
+      let totalXp = 0;
+      fights.forEach((entry) => {
+        totalXp += Number(entry.xp) || 0;
+        lines.push(encounterLine(entry));
+      });
+      lines.push("", `Total: ${formatNumber(totalXp)} XP`, "");
+    }
+
+    const loot = (campaign.inventory || []).filter(
+      (entry) => entry.sourceSessionId === session.id
+    );
+    if (loot.length) {
+      lines.push("## Loot", "");
+      loot.forEach((entry) => lines.push(inventoryLine(campaign, entry)));
+      lines.push("");
+    }
+
+    const party = Array.isArray(campaign.party) ? campaign.party : [];
+    if (party.length) {
+      lines.push("## Party", "");
+      party.forEach((member) => {
+        const bits = [];
+        if (member.level) bits.push(`level ${member.level}`);
+        if (member.xp) bits.push(`${formatNumber(member.xp)} XP`);
+        if (member.away) bits.push("away");
+        lines.push(
+          `- **${cleanInline(member.name) || "Unnamed"}**${
+            bits.length ? ` — ${bits.join(" · ")}` : ""
+          }`
+        );
+      });
+      lines.push("");
+    }
+
+    const next =
+      sessions[index + 1] ||
+      sessions.find((entry) => entry.status === "next" && entry.id !== session.id);
+    if (next) {
+      lines.push("## Next", "");
+      lines.push(
+        `- **${cleanInline(next.title) || "Untitled"}** — ${statusLabel(next.status)}`
+      );
+      if (next.notes) lines.push("", next.notes);
+      lines.push("");
+    }
+
+    return `${lines.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+  }
+
   function exportJson(campaign, options = {}) {
     if (!campaign) return "{}";
     const date = formatDate(options.exportedAt);
@@ -615,6 +684,7 @@
     slugify,
     filename,
     exportMarkdown,
+    sessionRecap,
     exportJson,
     _internal: { tagList, haystack, entityHaystack, sceneLabel, encounterLine },
   };

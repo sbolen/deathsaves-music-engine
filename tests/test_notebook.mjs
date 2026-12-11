@@ -290,6 +290,47 @@ test("party and inventory can be searched and summarised", () => {
   assert.equal(Notebook.inventoryOwnerLabel(ledgerCampaign, ledgerCampaign.inventory[1]), "Mira");
 });
 
+test("a session recap gathers the night's fights, loot, party, and next step", () => {
+  const recapCampaign = {
+    ...ledgerCampaign,
+    sessions: [
+      {
+        ...campaign.sessions[0],
+        id: "recap-1",
+        title: "The Gate",
+        notes: "They met Sera at the gate.",
+        encounters: [campaign.sessions[0].encounters[0]],
+      },
+      {
+        ...campaign.sessions[1],
+        id: "recap-2",
+        title: "The Undercroft",
+        notes: "A quiet tavern below the archive.",
+        status: "next",
+      },
+    ],
+    inventory: [
+      {
+        ...ledgerCampaign.inventory[1],
+        sourceSessionId: "recap-1",
+      },
+    ],
+  };
+  const recap = Notebook.sessionRecap(recapCampaign, recapCampaign.sessions[0], {
+    date: "2026-12-11",
+  });
+  assert.match(recap, /^# Session 01 — The Gate/m);
+  assert.match(recap, /They met Sera at the gate\./);
+  assert.match(recap, /## Fights/);
+  assert.match(recap, /Total: 400 XP/);
+  assert.match(recap, /## Loot/);
+  assert.match(recap, /Wand of Magic Detection/);
+  assert.match(recap, /## Party/);
+  assert.match(recap, /\*\*Mira\*\* — level 5 · 6,500 XP/);
+  assert.match(recap, /## Next/);
+  assert.match(recap, /\*\*The Undercroft\*\* — Next/);
+});
+
 test("markdown export includes party and loot ledgers", () => {
   const markdown = Notebook.exportMarkdown(ledgerCampaign, { exportedAt: "2026-12-11T12:00:00Z" });
   assert.match(markdown, /## Ledger/);
