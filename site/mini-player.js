@@ -1111,6 +1111,20 @@
       if (!entry || !entry.src) return;
       start({ ...entry, kind: entry.kind === "stinger" ? "stinger" : "scene" });
     },
+    /* Used by the conductor's duck control and by any future table cue. */
+    setVolume(value) {
+      const level = clamp(Number(value), 0, 1);
+      if (engine) {
+        if (typeof engine.setVolume === "function") engine.setVolume(level);
+      } else if (tap) {
+        tap.gain.gain.value = level;
+        audio.volume = 1;
+      } else if (audio) {
+        audio.volume = level;
+      }
+      if (table()) table().setVolume(level);
+      if (ui && ui.volume) ui.volume.value = String(level);
+    },
     pause() {
       if (engine) {
         if (typeof engine.pause === "function") engine.pause();
