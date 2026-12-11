@@ -51,12 +51,26 @@
     stripHint: $("#camp-strip-hint"),
     arcCount: $("#arc-count"),
     arcEmpty: $("#arc-empty"),
+    viewArc: $("#view-arc"),
+    viewNotebook: $("#view-notebook"),
+    arcBoard: $("#camp-arc-board"),
+    arcGrid: $("#camp-arc-grid"),
+    notebook: $("#camp-notebook"),
+    notebookSearch: $("#notebook-search"),
+    notebookTags: $("#notebook-tags"),
+    notebookList: $("#notebook-list"),
+    notebookStatus: $("#notebook-status"),
+    notebookEmpty: $("#notebook-empty"),
+    exportMarkdown: $("#export-markdown"),
+    exportJson: $("#export-json"),
     editorEmpty: $("#editor-empty"),
     form: $("#session-form"),
     kicker: $("#editor-kicker"),
     formTitle: $("#editor-title"),
     fTitle: $("#f-title"),
     fScene: $("#f-scene"),
+    fTags: $("#f-tags"),
+    fTagSuggest: $("#f-tag-suggest"),
     dayBasis: $("#day-basis"),
     dayChange: $("#day-change"),
     dayControls: $("#day-controls"),
@@ -131,6 +145,9 @@
   let renaming = false;
   let confirmingDelete = false;
   let deletingAccount = false;
+  let view = "arc";
+  let notebookQuery = "";
+  let notebookTag = "";
 
   const titleCase = (value) =>
     String(value || "")
@@ -140,6 +157,9 @@
       .join(" ");
 
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+  const formatNumber = (value) =>
+    Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
   /* ------------------------------------------------------------------ toast */
 
@@ -271,8 +291,10 @@
 
     renderLibrary();
     renderHero();
+    renderView();
     renderStrip();
     renderEditor();
+    renderNotebook();
     renderTable();
     renderSync();
   }
@@ -282,6 +304,246 @@
     els.joinBlock.hidden = Boolean(sync);
     els.emptySync.hidden = !sync;
     if (sync) els.emptySyncCode.textContent = sync.code;
+  }
+
+  function renderView() {
+    const isNotebook = view === "notebook";
+    if (els.viewArc) els.viewArc.setAttribute("aria-pressed", String(!isNotebook));
+    if (els.viewNotebook) els.viewNotebook.setAttribute("aria-pressed", String(isNotebook));
+    if (els.arcBoard) els.arcBoard.hidden = isNotebook;
+    if (els.arcGrid) els.arcGrid.hidden = isNotebook;
+    if (els.notebook) els.notebook.hidden = !isNotebook;
+  }
+
+  /* The notebook is a reading surface, not a second editor. It reuses the
+     session data, renders only the fields Phase 0 knows, and hands a row back
+     to the arc when the GM wants to change something. */
+  function renderNotebook() {
+    if (!els.notebook || !campaign || !window.Notebook) return;
+    const sessions = campaign.sessions;
+    const tags = window.Notebook.tagCounts(campaign);
+    if (notebookTag && !tags.some((entry) => entry.label.toLowerCase() === notebookTag.toLowerCase())) {
+      notebookTag = "";
+    }
+    const visible = window.Notebook.filterSessions(campaign, {
+      query: notebookQuery,
+      tag: notebookTag,
+    });
+
+    els.notebookTags.replaceChildren();
+    const all = document.createElement("button");
+    all.type = "button";
+    all.className = "camp-tag";
+    all.dataset.tag = "";
+    all.setAttribute("aria-pressed", String(!notebookTag));
+    all.append(document.createTextNode("All"));
+    const allCount = document.createElement("span");
+    allCount.className = "camp-tag-count";
+    allCount.textContent = String(sessions.length);
+    all.append(allCount);
+    all.addEventListener("click", () => {
+      notebookTag = "";
+      renderNotebook();
+      focusNotebookTag("");
+    });
+    els.notebookTags.append(all);
+
+    tags.forEach((entry) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "camp-tag";
+      button.dataset.tag = entry.label;
+      button.setAttribute(
+        "aria-pressed",
+        String(entry.label.toLowerCase() === notebookTag.toLowerCase())
+      );
+      button.append(document.createTextNode(`#${entry.label}`));
+      const count = document.createElement("span");
+      count.className = "camp-tag-count";
+      count.textContent = String(entry.count);
+      button.append(count);
+      button.addEventListener("click", () => {
+        notebookTag = entry.label;
+        renderNotebook();
+        focusNotebookTag(entry.label);
+      });
+      els.notebookTags.append(button);
+    });
+
+    els.notebookStatus.textContent = !sessions.length
+      ? "No sessions yet"
+      : visible.length === sessions.length
+        ? `${plural(sessions.length, "session", "sessions")} · ${plural(tags.length, "tag", "tags")}`
+        : `${visible.length} of ${plural(sessions.length, "session", "sessions")}`;
+
+    els.notebookList.replaceChildren();
+    visible.forEach((session) => {
+      els.notebookList.append(renderNotebookItem(session, sessions.indexOf(session)));
+    });
+
+    els.notebookEmpty.hidden = visible.length > 0;
+    if (!visible.length) {
+      const message = sessions.length
+        ? "No sessions match that search."
+        : "No sessions yet. Add one in the arc and give it a tag.";
+      els.notebookEmpty.replaceChildren(document.createTextNode(message));
+      if (sessions.length) {
+        const clear = document.createElement("button");
+        clear.type = "button";
+        clear.className = "link-button";
+        clear.textContent = "Clear filters";
+        clear.addEventListener("click", () => {
+          notebookQuery = "";
+          notebookTag = "";
+          if (els.notebookSearch) {
+            els.notebookSearch.value = "";
+            els.notebookSearch.focus();
+          }
+          renderNotebook();
+        });
+        els.notebookEmpty.append(document.createTextNode(" "), clear);
+      }
+    }
+  }
+
+  function focusNotebookTag(label) {
+    if (!els.notebookTags) return;
+    const wanted = String(label || "").toLowerCase();
+    const target = Array.from(els.notebookTags.querySelectorAll(".camp-tag")).find(
+      (button) => String(button.dataset.tag || "").toLowerCase() === wanted
+    );
+    if (target) target.focus();
+  }
+
+  function appendHighlighted(target, value, query) {
+    const segments = window.Notebook.segments(value, query);
+    segments.forEach((segment) => {
+      if (!segment.match) {
+        target.append(document.createTextNode(segment.text));
+        return;
+      }
+      const mark = document.createElement("mark");
+      mark.textContent = segment.text;
+      target.append(mark);
+    });
+  }
+
+  function renderNotebookItem(session, index) {
+    const item = document.createElement("li");
+    const card = document.createElement("article");
+    card.className = "nb-card";
+
+    const head = document.createElement("div");
+    head.className = "nb-head";
+    const num = document.createElement("p");
+    num.className = "nb-num";
+    num.textContent = `Session ${String(index + 1).padStart(2, "0")}`;
+    const title = document.createElement("button");
+    title.type = "button";
+    title.className = "nb-title";
+    title.addEventListener("click", () => openSession(session.id, { reveal: true }));
+    appendHighlighted(title, session.title, notebookQuery);
+    const status = document.createElement("span");
+    status.className = `nb-status is-${session.status}`;
+    status.textContent = session.status;
+    head.append(num, title, status);
+
+    const fights = session.encounters || [];
+    const totalXp = fights.reduce((sum, entry) => sum + (Number(entry.xp) || 0), 0);
+    const meta = document.createElement("p");
+    meta.className = "nb-meta";
+    meta.textContent = [
+      session.sceneTitle || sceneTitle(session.scene) || "No scene",
+      fights.length ? plural(fights.length, "fight", "fights") : "No fights",
+      totalXp ? `${formatNumber(totalXp)} XP` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    const tags = document.createElement("div");
+    tags.className = "nb-tags";
+    (session.tags || []).forEach((tag) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nb-tag";
+      button.textContent = `#${tag}`;
+      button.addEventListener("click", () => {
+        notebookTag = tag;
+        renderNotebook();
+        focusNotebookTag(tag);
+      });
+      tags.append(button);
+    });
+
+    const fightsLine = document.createElement("p");
+    fightsLine.className = "nb-fights";
+    fightsLine.textContent = fights
+      .map((entry) => entry.name)
+      .filter(Boolean)
+      .join(" · ");
+
+    card.append(head, meta, tags, fightsLine);
+
+    const preview = window.Notebook.notePreview(session, notebookQuery);
+    if (preview.text) {
+      const notes = document.createElement("p");
+      notes.className = "nb-notes";
+      appendHighlighted(notes, preview.text, notebookQuery);
+      card.append(notes);
+      if (preview.truncated) {
+        const full = document.createElement("details");
+        full.className = "nb-note-full";
+        const summary = document.createElement("summary");
+        summary.textContent = "Read the full note";
+        const body = document.createElement("p");
+        body.className = "nb-notes";
+        appendHighlighted(body, session.notes, notebookQuery);
+        full.append(summary, body);
+        card.append(full);
+      }
+    }
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "link-button nb-open";
+    open.textContent = "Open in arc →";
+    open.addEventListener("click", () => openSession(session.id, { reveal: true }));
+    card.append(open);
+
+    item.append(card);
+    return item;
+  }
+
+  function openSession(id, options = {}) {
+    if (!campaign || !id) return;
+    editingId = id;
+    window.CampaignState.setActive(campaign.id, id);
+    view = "arc";
+    render();
+    if (options.reveal && els.form && !els.form.hidden) {
+      els.form.scrollIntoView({ behavior: "smooth", block: "start" });
+      els.fTitle.focus({ preventScroll: true });
+    }
+  }
+
+  function exportCampaign(format) {
+    if (!campaign || !window.Notebook) return;
+    const isJson = format === "json";
+    const text = isJson
+      ? window.Notebook.exportJson(campaign)
+      : window.Notebook.exportMarkdown(campaign);
+    const blob = new Blob([text], {
+      type: isJson ? "application/json;charset=utf-8" : "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = window.Notebook.filename(campaign.name, isJson ? "json" : "md");
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(isJson ? "Campaign exported as JSON." : "Campaign exported as Markdown.");
   }
 
   function renderLibrary() {
@@ -344,6 +606,10 @@
       editingId = campaign ? campaign.activeSessionId : null;
       renaming = false;
       confirmingDelete = false;
+      view = "arc";
+      notebookQuery = "";
+      notebookTag = "";
+      if (els.notebookSearch) els.notebookSearch.value = "";
       render();
       maybeSync();
     }
@@ -464,12 +730,7 @@
         button.append(wrap);
       }
 
-      button.addEventListener("click", () => {
-        editingId = session.id;
-        window.CampaignState.setActive(campaign.id, session.id);
-        render();
-        els.fTitle.focus({ preventScroll: true });
-      });
+      button.addEventListener("click", () => openSession(session.id));
       item.append(button);
       els.strip.append(item);
     });
@@ -501,6 +762,9 @@
     if (document.activeElement !== els.fTitle) els.fTitle.value = session.title;
     if (document.activeElement !== els.fNotes) els.fNotes.value = session.notes;
     if (document.activeElement !== els.fScene) els.fScene.value = session.scene || "";
+    if (els.fTags && document.activeElement !== els.fTags) {
+      els.fTags.value = (session.tags || []).join(", ");
+    }
     if (!els.fScene.options.length) {
       els.fScene.append(new Option(sceneTitle(session.scene) || "No scene yet", session.scene || ""));
     }
@@ -508,7 +772,44 @@
       button.setAttribute("aria-pressed", String(button.dataset.status === session.status));
     });
     els.fStart.innerHTML = '<span class="icon" aria-hidden="true">▶</span> Start this session';
+    renderTagSuggestions();
     renderDay(session);
+  }
+
+  function renderTagSuggestions() {
+    if (!els.fTagSuggest || !campaign || !window.Notebook) return;
+    const current = new Set(
+      (window.CampaignState.normaliseTags(els.fTags ? els.fTags.value : "") || []).map((tag) =>
+        tag.toLowerCase()
+      )
+    );
+    const suggestions = window.Notebook
+      .tagCounts(campaign)
+      .filter((entry) => !current.has(entry.label.toLowerCase()))
+      .slice(0, 8);
+    els.fTagSuggest.replaceChildren();
+    els.fTagSuggest.hidden = suggestions.length === 0;
+    if (!suggestions.length) return;
+    const label = document.createElement("span");
+    label.className = "tag-suggest-label";
+    label.textContent = "Existing tags";
+    els.fTagSuggest.append(label);
+    suggestions.forEach((entry) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `#${entry.label}`;
+      button.addEventListener("click", () => {
+        const tags = window.CampaignState.normaliseTags(els.fTags.value);
+        if (!tags.some((tag) => tag.toLowerCase() === entry.label.toLowerCase())) {
+          tags.push(entry.label);
+        }
+        els.fTags.value = tags.join(", ");
+        queueFieldSave();
+        renderTagSuggestions();
+        els.fTags.focus();
+      });
+      els.fTagSuggest.append(button);
+    });
   }
 
   /* -------------------------------------------------------------- day ledger */
@@ -689,22 +990,59 @@
   /* ---------------------------------------------------------------- actions */
 
   const EXAMPLE = [
-    ["The Gate", "dungeon", "played", ""],
-    ["The Undercroft", "tavern", "played", ""],
-    ["The Drowned Vault", "dungeon", "next", "encounter.html?rules=2024&party=4&level=5&m=srd-2024_ghoul~6"],
-    ["The Long Road", "night_travel", "planned", ""],
-    ["The Boss", "boss_lair", "planned", "encounter.html?rules=2024&party=4&level=6&m=srd-2024_wight~2,srd-2024_ghoul~3"],
+    [
+      "The Gate",
+      "dungeon",
+      "played",
+      "",
+      ["opening", "vault"],
+      "The party met Sera Vann at the harbor gate. She wants the ledger back.",
+    ],
+    [
+      "The Undercroft",
+      "tavern",
+      "played",
+      "",
+      ["tavern", "the-salt-guild"],
+      "A quiet tavern below the archive. Nobody asked about the ledger.",
+    ],
+    [
+      "The Drowned Vault",
+      "dungeon",
+      "next",
+      "encounter.html?rules=2024&party=4&level=5&m=srd-2024_ghoul~6",
+      ["vault", "ghouls", "sera"],
+      "The vault is flooded. The ghouls are not the only thing down here.",
+    ],
+    [
+      "The Long Road",
+      "night_travel",
+      "planned",
+      "",
+      ["travel"],
+      "Rain, a broken cart, and a long ride north.",
+    ],
+    [
+      "The Boss",
+      "boss_lair",
+      "planned",
+      "encounter.html?rules=2024&party=4&level=6&m=srd-2024_wight~2,srd-2024_ghoul~3",
+      ["boss", "wight"],
+      "The wight holds the lower stair. One long rest left.",
+    ],
   ];
 
   function seedExample() {
     let created = window.CampaignState.createCampaign("The Drowned Vault");
-    EXAMPLE.forEach(([title, scene, status, encounter]) => {
+    EXAMPLE.forEach(([title, scene, status, encounter, tags, notes]) => {
       created = window.CampaignState.addSession(created.id, {
         title,
         scene,
         sceneTitle: sceneTitle(scene),
         status,
         encounter,
+        tags,
+        notes,
       });
     });
     const next = created.sessions.find((session) => session.status === "next");
@@ -781,6 +1119,7 @@
         scene,
         sceneTitle: sceneTitle(scene),
         notes: els.fNotes.value,
+        tags: els.fTags ? els.fTags.value : session.tags,
       });
       if (!campaign) return;
       editingId = session.id;
@@ -789,6 +1128,8 @@
         if (els.saved.textContent === "Saved") els.saved.textContent = "";
       }, 1600);
       renderStrip();
+      renderTagSuggestions();
+      renderNotebook();
       renderStatsOnly();
       if (els.formTitle.textContent !== (els.fTitle.value || "Session")) {
         els.formTitle.textContent = els.fTitle.value || "Session";
@@ -1172,6 +1513,36 @@
 
     hold(window, "resize", updateStripHint);
 
+    [els.viewArc, els.viewNotebook].forEach((button) => {
+      if (!button) return;
+      button.addEventListener("click", () => {
+        view = button.dataset.view === "notebook" ? "notebook" : "arc";
+        renderView();
+        if (view === "notebook") renderNotebook();
+      });
+    });
+
+    if (els.notebookSearch) {
+      els.notebookSearch.addEventListener("input", () => {
+        notebookQuery = els.notebookSearch.value;
+        renderNotebook();
+      });
+      els.notebookSearch.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        els.notebookSearch.value = "";
+        notebookQuery = "";
+        renderNotebook();
+      });
+    }
+
+    if (els.exportMarkdown) {
+      els.exportMarkdown.addEventListener("click", () => exportCampaign("markdown"));
+    }
+    if (els.exportJson) {
+      els.exportJson.addEventListener("click", () => exportCampaign("json"));
+    }
+
     els.createForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const name = new FormData(els.createForm).get("name");
@@ -1236,9 +1607,12 @@
     });
 
     els.form.addEventListener("submit", (event) => event.preventDefault());
-    [els.fTitle, els.fNotes].forEach((input) => {
-      input.addEventListener("input", queueFieldSave);
+    [els.fTitle, els.fNotes, els.fTags].forEach((input) => {
+      if (input) input.addEventListener("input", queueFieldSave);
     });
+    if (els.fTags) {
+      els.fTags.addEventListener("input", renderTagSuggestions);
+    }
     els.fScene.addEventListener("change", () => {
       queueFieldSave();
       const scene = els.fScene.value;

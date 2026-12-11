@@ -3,7 +3,10 @@
    Everything uses the shared tokens so themes and light mode keep working. */
 
 .camp-empty[hidden],
-.camp-workspace[hidden] { display: none !important; }
+.camp-workspace[hidden],
+.camp-board[hidden],
+.camp-grid[hidden],
+.camp-notebook[hidden] { display: none !important; }
 
 .camp-empty {
   display: grid;
@@ -270,6 +273,33 @@
   line-height: 1.2;
   color: var(--text);
   text-align: right;
+}
+
+/* -------------------------------------------------------------- view switch */
+
+.camp-viewbar {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.camp-view {
+  appearance: none;
+  padding: 10px 14px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+.camp-view:hover { color: var(--text); }
+.camp-view[aria-pressed="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
 }
 
 /* ------------------------------------------------------------------ board */
@@ -560,6 +590,246 @@
   font-size: var(--type-label);
 }
 
+/* --------------------------------------------------------------- notebook */
+
+.camp-notebook {
+  padding: 34px 0 20px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.camp-notebook-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.camp-notebook-copy { max-width: 620px; }
+.camp-notebook-copy h2 {
+  margin: 4px 0 0;
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  line-height: 1.08;
+}
+.camp-notebook-lede {
+  margin: 10px 0 0;
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.55;
+}
+
+.camp-export { display: flex; flex-wrap: wrap; gap: 8px; }
+.camp-export .button { padding: 9px 14px; font-size: var(--type-small); }
+
+.camp-notebook-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.camp-search { flex: 1; display: block; }
+.camp-search input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--type-copy);
+}
+.camp-search input:focus-visible { border-color: var(--accent); }
+
+.camp-notebook-status {
+  flex: none;
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-label);
+  white-space: nowrap;
+}
+
+.camp-tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.camp-tag-filter:empty { display: none; }
+
+.camp-tag {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft-1);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.camp-tag:hover { border-color: var(--line-strong); color: var(--text); }
+.camp-tag[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+}
+.camp-tag-count {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  font-variant-numeric: tabular-nums;
+}
+
+.camp-notebook-list {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.camp-notebook-list:empty { display: none; }
+
+.nb-card {
+  display: grid;
+  gap: 9px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+}
+.nb-card:hover { border-color: var(--line-strong); }
+
+.nb-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.nb-num {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.nb-title {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+.nb-title:hover { color: var(--highlight); }
+.nb-status {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nb-status.is-next { color: var(--accent); }
+
+.nb-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-label);
+}
+.nb-fights {
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--type-label);
+}
+.nb-fights:empty { display: none; }
+
+.nb-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.nb-tags:empty { display: none; }
+.nb-tag {
+  appearance: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--type-micro);
+  cursor: pointer;
+}
+.nb-tag:hover { border-color: var(--line-strong); color: var(--text); }
+
+.nb-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nb-note-full { margin: 0; }
+.nb-note-full summary {
+  color: var(--faint);
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.nb-note-full[open] summary { margin-bottom: 6px; }
+
+.nb-open { justify-self: start; margin-top: 2px; }
+
+.camp-notebook mark {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  color: var(--text);
+}
+
+.camp-notebook-empty {
+  margin: 22px 0 0;
+  padding: 34px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--faint);
+  font-size: var(--type-small);
+  text-align: center;
+}
+.camp-notebook-empty .link-button { margin-left: 6px; }
+
+.tag-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+}
+.tag-suggest[hidden] { display: none; }
+.tag-suggest-label {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.tag-suggest button {
+  appearance: none;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft-1);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.tag-suggest button:hover { border-color: var(--line-strong); color: var(--text); }
+
 /* ------------------------------------------------------------- side rail */
 
 .camp-side { display: grid; gap: 20px; position: sticky; top: 20px; }
@@ -767,6 +1037,7 @@
   .camp-grid { grid-template-columns: 1fr; }
   .camp-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .camp-editor { min-height: 0; }
+  .camp-notebook-head { align-items: flex-start; flex-direction: column; gap: 16px; }
 }
 
 @media (max-width: 760px) {
@@ -790,6 +1061,12 @@
   .camp-side { grid-template-columns: 1fr; }
   .editor-actions { gap: 8px; }
   .editor-saved { margin-left: 0; flex-basis: 100%; }
+  .camp-notebook { padding-top: 26px; }
+  .camp-notebook-tools { flex-direction: column; align-items: stretch; gap: 10px; }
+  .camp-notebook-status { white-space: normal; }
+  .camp-export { width: 100%; }
+  .camp-export .button { flex: 1 1 auto; justify-content: center; }
+  .nb-title { font-size: 1.2rem; }
 }
 
 @media (max-width: 420px) {
