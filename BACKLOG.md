@@ -10,11 +10,10 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#9 are merged; `main` is `eabdc25`. Notebook Phase 4
-(player-safe sharing, handouts, and JSON restore) is implemented on
-`feature/notebook-share` and open as PR #10; the next slice after it merges is
-the first reach surface (Foundry or Discord recap/loot). See `HANDOFF.md`
-(parent workspace) before starting.
+**Current state:** PRs #1–#10 are merged; `main` is `07be235`. Notebook Phase 4
+(player-safe sharing, handouts, and JSON restore) is shipped, and the D1
+`share_links` migration is applied live. Next is choosing one reach surface. See
+`HANDOFF.md` (parent workspace) before starting.
 
 ## Priority key
 
@@ -50,13 +49,11 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Notebook Phase 4 — the shareable layer** — implemented in PR #10 (open):
-   player-safe view, D1 read-only recap links, handout templates, and JSON
-   restore. Merge it, then pick one reach surface. See `HANDOFF.md` and
-   `DM-EXPANSION.md` §11.
-5. **Reach — pick one surface** — Foundry module, Discord `/recap` + `/loot`,
+4. **Reach — pick one surface** — Foundry module, Discord `/recap` + `/loot`,
    remote/hybrid room code, or a convention one-shot kit. Do not combine them.
    See `HANDOFF.md` and `DM-EXPANSION.md` §6 bet 7.
+5. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
+   per-entity sync merge, after real usage. See `DM-EXPANSION.md` §11.
 
 ## DM session conductor
 
@@ -95,19 +92,14 @@ end-session write-back.
 **Shipped in PR #9:** Phase 3 — the builder — authored generators, preview,
 reroll, edit-before-save, thread truths, and encounter twist notes.
 
-**In review in PR #10:** Phase 4 — the shareable layer — player-safe projection,
-read-only D1 recap links, handout templates, and JSON restore. The rows below
-are what remains.
+**Shipped in PR #10:** Phase 4 — the shareable layer — player-safe projection,
+read-only D1 recap links, handout templates, and JSON restore.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Phase 4 — The shareable layer | Next (PR #10 open) | Merge PR #10, then pick one reach surface | `DM-EXPANSION.md` §11 |
-| Phase 4 — The shareable layer | Later | Player-safe view, handouts, read-only recap links, import/export | `DM-EXPANSION.md` §11 |
 | Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
 
-Phase 3 is the next notebook slice after the table-mode/audio work. Phase 4 needs
-Phase 3 content. Phase 5 waits for real usage. See `HANDOFF.md` for the current
-order.
+Phase 5 waits for real usage. See `HANDOFF.md` for the current order.
 
 ## Site, launch & infrastructure
 
