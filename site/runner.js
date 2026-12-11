@@ -123,6 +123,8 @@
   let displayChannel = null;
   let wakeLock = null;
   let tableModeOpener = null;
+  const UNDO_LIMIT = 20;
+  let undoStack = [];
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -162,6 +164,66 @@
 
   function reducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function clone(value) {
+    if (typeof structuredClone === "function") return structuredClone(value);
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function pushUndo(label) {
+    undoStack.push({
+      label: String(label || "last action"),
+      players: clone(state.players),
+      combatants: state.combatants.map((combatant) =>
+        combatant.kind === "player"
+          ? { playerId: combatant.id }
+          : clone(combatant)
+      ),
+      round: state.round,
+      turn: state.turn,
+      started: state.started,
+      victoryFired: state.victoryFired,
+      mutedCues: [...state.mutedCues],
+      loot: { ...state.loot },
+      combatId: state.combatId,
+      combatName: state.combatName,
+      combatXp: state.combatXp,
+      combatStartedAt: state.combatStartedAt,
+      combatEvents: clone(state.combatEvents),
+    });
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  }
+
+  function undoLastAction() {
+    const entry = undoStack.pop();
+    if (!entry) {
+      announce("Nothing to undo.");
+      return false;
+    }
+    state.players = entry.players.map((player) => clone(player));
+    const playersById = new Map(state.players.map((player) => [player.id, player]));
+    state.combatants = entry.combatants
+      .map((combatant) =>
+        combatant.playerId ? playersById.get(combatant.playerId) : clone(combatant)
+      )
+      .filter(Boolean);
+    state.round = entry.round;
+    state.turn = entry.turn;
+    state.started = entry.started;
+    state.victoryFired = entry.victoryFired;
+    state.mutedCues = [...entry.mutedCues];
+    state.loot = { ...entry.loot };
+    state.combatId = entry.combatId;
+    state.combatName = entry.combatName;
+    state.combatXp = entry.combatXp;
+    state.combatStartedAt = entry.combatStartedAt;
+    state.combatEvents = clone(entry.combatEvents);
+    persist();
+    syncPartyToCampaign();
+    renderAll();
+    announce(`Undid ${entry.label}.`);
+    return true;
   }
 
   /* ------------------------------------------------------------------- data */
@@ -216,6 +278,7 @@
       bindEvents();
       openDisplayChannel();
       renderAll();
+      registerRunnerPalette();
       loadLoot();
     } catch (error) {
       showError(error);
@@ -1201,6 +1264,7 @@
     if (!state.started) return;
     const index = activeCombatants().findIndex((combatant) => combatant.id === id);
     if (index < 0) return;
+    pushUndo("changing the turn");
     state.turn = index;
     persist();
     renderTurn();
@@ -2666,6 +2730,113 @@
     });
   }
 
+  /* ---------------------------------------------------------- command palette */
+
+  function registerRunnerPalette() {
+    const palette = window.CommandPalette;
+    if (!palette || typeof palette.register !== "function") return;
+    const unregister = palette.register({
+      id: "runner",
+      label: "Table",
+      order: 10,
+      search(query) {
+        const actions = [];
+        const add = (id, title, subtitle, keywords, run, available = true) => {
+          if (!available) return;
+          const item = { id, title, subtitle, keywords, group: "Table", run };
+          if (palette.matches(item, query)) actions.push(item);
+        };
+        const active = activeCombatants().length;
+        if (undoStack.length) {
+          add(
+            "runner:undo",
+            `Undo ${undoStack[undoStack.length - 1].label}`,
+            "Cmd/Ctrl-Z",
+            "undo back",
+            undoLastAction
+          );
+        }
+        add(
+          "runner:roll",
+          state.started ? "Reroll initiative" : "Roll initiative",
+          "Start the fight",
+          "roll initiative combat",
+          rollInitiative,
+          active > 0
+        );
+        add(
+          "runner:next",
+          "Next turn",
+          "Advance initiative",
+          "next turn advance",
+          nextTurn,
+          state.started && active > 0
+        );
+        add(
+          "runner:prev",
+          "Previous turn",
+          "Back up one turn",
+          "previous turn back",
+          prevTurn,
+          state.started && active > 0
+        );
+        add(
+          "runner:round",
+          "New round",
+          `Round ${state.round + 1}`,
+          "new round counter",
+          newRound,
+          state.started
+        );
+        add(
+          "runner:table",
+          "Enter table mode",
+          "Full screen, wake lock, large targets",
+          "table mode full screen",
+          openTableMode
+        );
+        add(
+          "runner:display",
+          "Open player display",
+          "Second window for the TV",
+          "display player safe tv",
+          () => {
+            window.open("display.html", "deathsaves-display");
+          }
+        );
+        add(
+          "runner:duck",
+          scoreDucked() ? "Unduck" : "Duck",
+          "Lower the score under the DM",
+          "duck lower quiet",
+          toggleScoreDuck
+        );
+        add(
+          "runner:panic",
+          "Panic",
+          "Fade the score to silence",
+          "panic silence stop",
+          panicScore
+        );
+        if (window.TableMood) {
+          window.TableMood.MOODS.forEach((mood) => {
+            add(
+              `runner:mood:${mood.id}`,
+              `Mood: ${mood.label}`,
+              mood.detail,
+              `mood ${mood.label}`,
+              () => setScoreMood(mood.id)
+            );
+          });
+        }
+        return actions;
+      },
+    });
+    if (window.SiteNav && typeof window.SiteNav.onLeave === "function") {
+      window.SiteNav.onLeave(unregister);
+    }
+  }
+
   /* ---------------------------------------------------------------- actions */
 
   function compareInitiative(a, b) {
@@ -2695,6 +2866,7 @@
     ) {
       return;
     }
+    pushUndo("rolling initiative");
     state.combatants.forEach((combatant) => {
       combatant.initiative = d20() + combatant.dex;
     });
@@ -2725,6 +2897,7 @@
   function nextTurn() {
     const active = activeCombatants();
     if (!state.started || !active.length) return;
+    pushUndo("advancing the turn");
     if (state.turn >= active.length - 1) {
       state.round += 1;
       state.turn = 0;
@@ -2742,6 +2915,7 @@
   function prevTurn() {
     const active = activeCombatants();
     if (!state.started || !active.length) return;
+    pushUndo("going back a turn");
     if (state.turn > 0) {
       state.turn -= 1;
     } else if (state.round > 1) {
@@ -2756,6 +2930,7 @@
 
   function newRound() {
     if (!state.started) return;
+    pushUndo("starting a new round");
     state.round += 1;
     state.turn = 0;
     resetRoundActions();
@@ -2837,6 +3012,7 @@
 
   function addPlayer(details) {
     const hadActive = activeCombatants().length > 0;
+    pushUndo("adding a player");
     const player = makePlayer(details);
     /* The party stays together at the top of the list. Appending keeps the
        placeholder numbers stable for the seats that were already there. */
@@ -2874,6 +3050,7 @@
     if (!player) return false;
     const next = normalisePlayerName(value);
     if (next === player.name) return false;
+    pushUndo(`renaming ${player.label}`);
     player.name = next;
     player.label = next || playerPlaceholder(state.players.indexOf(player));
     renumberPlaceholders();
@@ -2890,6 +3067,9 @@
 
   function keepPlaceholders() {
     let changed = false;
+    if (state.players.some((player) => !player.name)) {
+      pushUndo("keeping placeholder names");
+    }
     state.players.forEach((player, index) => {
       if (!player.name) {
         player.name = playerPlaceholder(index);
@@ -2928,6 +3108,7 @@
       settled = true;
       const next = input.value.trim().replace(/\s+/g, " ").slice(0, 48);
       if (save && next) {
+        pushUndo(`renaming ${combatant.label}`);
         combatant.label = next;
         combatant.name = next;
         persist();
@@ -2972,6 +3153,7 @@
   function setPlayerMaxHp(combatant, value) {
     if (!combatant || combatant.kind !== "player") return;
     const next = clamp(Math.round(Number(value)) || 1, 1, 9999);
+    pushUndo(`changing max HP for ${combatant.label}`);
     combatant.maxHp = next;
     if (combatant.hp > next) combatant.hp = next;
     persist();
@@ -2988,6 +3170,7 @@
     const neighbourId = order[index + 1] || order[index - 1] || null;
     if (combatant.kind === "player") {
       if (!window.confirm(`Remove ${combatant.label} from the party?`)) return;
+      pushUndo(`removing ${combatant.label}`);
       const currentId = currentCombatant() ? currentCombatant().id : null;
       state.players = state.players.filter((player) => player.id !== id);
       state.combatants = state.combatants.filter((entry) => entry.id !== id);
@@ -3007,6 +3190,7 @@
     }
 
     if (!window.confirm(`Remove ${combatant.label} from the runner?`)) return;
+    pushUndo(`removing ${combatant.label}`);
     combatant.removed = true;
     const active = activeCombatants();
     if (state.turn >= active.length) state.turn = Math.max(0, active.length - 1);
@@ -3023,6 +3207,13 @@
     if (!combatant) return;
     const wasDown = combatant.hp <= 0;
     const value = Math.max(0, Math.floor(Number(amount) || 0));
+    pushUndo(
+      kind === "damage"
+        ? `${value} damage to ${combatant.label}`
+        : kind === "heal"
+          ? `healing ${combatant.label}`
+          : `setting temp HP on ${combatant.label}`
+    );
     if (kind === "damage") {
       const absorbed = Math.min(combatant.tempHp, value);
       combatant.tempHp -= absorbed;
@@ -3083,6 +3274,7 @@
   function toggleCondition(id, condition) {
     const combatant = state.combatants.find((entry) => entry.id === id);
     if (!combatant) return;
+    pushUndo(`${condition} on ${combatant.label}`);
     if (combatant.conditions.includes(condition)) {
       combatant.conditions = combatant.conditions.filter((entry) => entry !== condition);
     } else {
@@ -3096,6 +3288,7 @@
   function removeAllConditions(id) {
     const combatant = state.combatants.find((entry) => entry.id === id);
     if (!combatant) return;
+    pushUndo(`clearing conditions on ${combatant.label}`);
     combatant.conditions = [];
     persist();
     updateCombatant(id);
@@ -3105,6 +3298,7 @@
   function adjustLegendary(id, delta) {
     const combatant = state.combatants.find((entry) => entry.id === id);
     if (!combatant) return;
+    pushUndo("changing legendary actions");
     combatant.legendaryUsed = clamp(
       combatant.legendaryUsed + delta,
       0,
@@ -3117,6 +3311,7 @@
   function toggleLair(id) {
     const combatant = state.combatants.find((entry) => entry.id === id);
     if (!combatant) return;
+    pushUndo("changing a lair action");
     combatant.lairUsed = !combatant.lairUsed;
     persist();
     renderReminders();
@@ -3130,6 +3325,7 @@
     ) {
       return;
     }
+    pushUndo("resetting the runner");
     if (state.combatId) finishCombatRecord("ended");
     const store = readStore();
     delete store[state.signature];
@@ -3159,6 +3355,7 @@
     const sort = $("#sort-initiative");
     if (sort) {
       sort.addEventListener("click", () => {
+        pushUndo("sorting initiative");
         sortCombatants();
         persist();
         renderCombatants();
@@ -3488,7 +3685,6 @@
 
     hold(document, "keydown", (event) => {
       if (event.defaultPrevented || event.repeat) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
       if (
         target &&
@@ -3499,6 +3695,16 @@
       ) {
         return;
       }
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "z"
+      ) {
+        event.preventDefault();
+        undoLastAction();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTableModeOpen()) {
         if (event.key === "Escape") {
           event.preventDefault();

@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export PY
 
-.PHONY: venv test test-api test-loot test-budget test-notebook test-conductor test-js audio site toolkit-data loot-data blog blog-install html dist deploy demo clean smoke smoke-setup smoke-safari
+.PHONY: venv test test-api test-loot test-budget test-notebook test-conductor test-palette test-js audio site toolkit-data loot-data blog blog-install html dist deploy demo clean smoke smoke-setup smoke-safari
 
 venv:
 	python3 -m venv .venv
@@ -26,7 +26,10 @@ test-notebook:
 test-conductor:
 	node --test tests/test_table_events.mjs tests/test_table_display.mjs tests/test_table_mood.mjs
 
-test-js: test-api test-loot test-budget test-notebook test-conductor
+test-palette:
+	node --test tests/test_palette.mjs
+
+test-js: test-api test-loot test-budget test-notebook test-conductor test-palette
 
 # 60 s mixes + stingers, MP3 for the web player
 audio:

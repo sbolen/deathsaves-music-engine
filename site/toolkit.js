@@ -293,6 +293,7 @@
       ]);
       manifest = loadedManifest;
       searchRows = loadedSearch.entries || [];
+      window.ToolkitSearchRows = searchRows;
       audioMap = loadedAudioMap;
       audioManifest = await fetchJson(`${AUDIO}manifest.json`, { optional: true });
 
@@ -1254,6 +1255,8 @@
         event.preventDefault();
         if (input) input.focus();
       } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        /* The shared command palette owns Cmd/Ctrl-K when it is present. */
+        if (window.CommandPalette) return;
         event.preventDefault();
         if (input) input.focus();
       } else if (event.key === "Escape" && target === input) {
