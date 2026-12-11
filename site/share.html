@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared campaign — DeathSaves.rip</title>
+  <meta name="description" content="A player-safe campaign recap shared from DeathSaves.rip: the party, played sessions, safe notebook cards, and claimed loot.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="theme.js?v=2026-12-13a"></script>
+  <link rel="stylesheet" href="styles.css?v=2026-12-13d">
+  <link rel="stylesheet" href="share.css?v=2026-12-16a">
+</head>
+<body class="share-page">
+  <main class="share-shell" id="share-view" aria-labelledby="share-title">
+    <header class="share-hero">
+      <div>
+        <p class="status-label">DeathSaves player view</p>
+        <h1 id="share-title">Opening the shared recap…</h1>
+        <p class="share-meta" id="share-meta"></p>
+      </div>
+      <button class="button ghost share-print" id="share-print" type="button" hidden>Print</button>
+    </header>
+    <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
+    <div class="share-content" id="share-content"></div>
+    <footer class="share-footer">
+      <span>Shared from <a href="/">DeathSaves.rip</a></span>
+      <span>Player-safe view · no account</span>
+    </footer>
+  </main>
+
+  <noscript>
+    <p class="share-noscript">This shared recap needs JavaScript to read its link.</p>
+  </noscript>
+
+  <script src="notebook.js?v=2026-12-16b" defer></script>
+  <script src="share.js?v=2026-12-16a" defer></script>
+  <script src="share-page.js?v=2026-12-16a" defer></script>
+</body>
+</html>

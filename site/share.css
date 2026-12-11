@@ -1,0 +1,263 @@
+/* Player-safe shared campaign view. */
+
+body.share-page {
+  min-height: 100dvh;
+  padding-bottom: 48px;
+}
+
+.share-shell {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 72px) 24px 40px;
+}
+
+.share-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.share-hero h1 {
+  margin: 6px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 5vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.04;
+}
+
+.share-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+
+.share-print { flex: none; }
+
+.share-status {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+.share-status[hidden] { display: none; }
+.share-status.is-error { color: var(--difficulty-deadly); }
+
+.share-content {
+  display: grid;
+  gap: 34px;
+  margin-top: 32px;
+}
+
+.share-section {
+  display: grid;
+  gap: 14px;
+}
+
+.share-section > h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.share-session,
+.share-entity {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface-1), var(--surface-2));
+}
+
+.share-session h3,
+.share-entity h4 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.share-session h3 { font-size: 1.45rem; }
+.share-entity h4 { font-size: 1.2rem; }
+
+.share-meta {
+  margin: 4px 0 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.share-recap,
+.share-body {
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: var(--type-copy);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.share-fights,
+.share-loot-list,
+.share-party-list {
+  margin: 12px 0 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.55;
+}
+
+.share-fights li + li,
+.share-loot-list li + li,
+.share-party-list li + li { margin-top: 4px; }
+
+.share-entity-group {
+  display: grid;
+  gap: 10px;
+}
+
+.share-entity-group > h3 {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.share-entity {
+  display: grid;
+  gap: 8px;
+}
+
+.share-type {
+  margin: 0 0 2px;
+  color: var(--accent);
+  font-size: var(--type-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.share-entity > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.55;
+}
+
+.share-body { color: var(--text); }
+
+.share-fields {
+  display: grid;
+  gap: 7px;
+  margin: 4px 0 0;
+}
+
+.share-fields div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.32fr) minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.share-fields dt {
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.share-fields dd {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+
+.share-tags {
+  color: var(--faint) !important;
+  font-size: var(--type-label) !important;
+}
+
+.share-empty {
+  margin: 0;
+  padding: 32px 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--faint);
+  text-align: center;
+}
+
+.share-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--faint);
+  font-size: var(--type-micro);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.share-footer a { color: var(--muted); }
+
+.share-noscript {
+  margin: 40px;
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .share-hero { flex-direction: column; }
+  .share-fields div { grid-template-columns: 1fr; gap: 2px; }
+  .share-footer { flex-direction: column; gap: 4px; }
+}
+
+@media print {
+  body.share-page {
+    background: #ffffff;
+    color: #000000;
+  }
+  body.share-page::before,
+  .share-print,
+  .share-footer,
+  .share-status {
+    display: none !important;
+  }
+  .share-shell {
+    max-width: none;
+    padding: 0;
+  }
+  .share-hero {
+    border-color: #999999;
+  }
+  .share-hero h1,
+  .share-section > h2,
+  .share-session h3,
+  .share-entity h4,
+  .share-recap,
+  .share-body,
+  .share-fields dd,
+  .share-meta {
+    color: #000000;
+  }
+  .share-session,
+  .share-entity {
+    break-inside: avoid;
+    border-color: #bbbbbb;
+    background: none;
+  }
+  .share-meta,
+  .share-type,
+  .share-fields dt,
+  .share-fights,
+  .share-loot-list,
+  .share-party-list,
+  .share-entity > p {
+    color: #333333;
+  }
+  .share-content { gap: 24px; }
+}

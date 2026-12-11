@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
   <link rel="stylesheet" href="palette.css?v=2026-12-16a">
-  <link rel="stylesheet" href="campaign.css?v=2026-12-16a">
+  <link rel="stylesheet" href="campaign.css?v=2026-12-16b">
   <link rel="stylesheet" href="day-budget.css?v=2026-12-12f">
 </head>
 <body>
@@ -367,9 +367,13 @@
                 Tags and notes stay with the campaign.
               </p>
             </div>
-            <div class="camp-export" aria-label="Export this campaign">
+            <div class="camp-export" aria-label="Export and share this campaign">
+              <button class="button ghost" id="campaign-share" type="button">Share player view</button>
+              <button class="button ghost" id="campaign-handout" type="button">New handout</button>
               <button class="button ghost" id="export-markdown" type="button">Download Markdown</button>
               <button class="button ghost" id="export-json" type="button">Download JSON</button>
+              <button class="button ghost" id="import-json" type="button">Restore JSON</button>
+              <input id="import-file" type="file" accept="application/json,.json" hidden>
             </div>
           </div>
 
@@ -535,6 +539,75 @@
       </form>
     </dialog>
 
+    <dialog class="confirm-dialog share-dialog" id="share-dialog" aria-labelledby="share-dialog-title">
+      <div class="confirm-card share-card">
+        <header class="share-dialog-head">
+          <div>
+            <p class="status-label">Player view</p>
+            <h2 id="share-dialog-title">Share this campaign</h2>
+          </div>
+          <button class="entity-close" id="share-close" type="button" aria-label="Close">×</button>
+        </header>
+        <p>Anyone with this link can read the player-safe recap. DM-only cards, session notes, private fields, and unclaimed loot stay out.</p>
+        <label class="field">
+          <span>Link</span>
+          <input id="share-url" readonly autocomplete="off" spellcheck="false">
+        </label>
+        <p class="share-dialog-status" id="share-status" role="status" aria-live="polite"></p>
+        <div class="confirm-actions">
+          <button class="button primary" id="share-copy" type="button">Copy link</button>
+          <button class="button ghost danger" id="share-revoke" type="button">Revoke link</button>
+          <button class="button ghost" id="share-close-2" type="button">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="handout-dialog" id="handout-dialog" aria-labelledby="handout-dialog-title">
+      <form class="handout-form" id="handout-form">
+        <header class="handout-form-head">
+          <div>
+            <p class="status-label">Handouts</p>
+            <h2 id="handout-dialog-title">New handout</h2>
+          </div>
+          <button class="entity-close" id="handout-close" type="button" aria-label="Close">×</button>
+        </header>
+
+        <div class="handout-controls">
+          <label class="field">
+            <span>Template</span>
+            <select id="handout-template">
+              <option value="letter">Letter</option>
+              <option value="notice">Notice</option>
+              <option value="rumor">Rumor</option>
+              <option value="menu">Menu</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Title</span>
+            <input id="handout-title-input" maxlength="120" autocomplete="off" placeholder="A letter from the harbor master">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Body</span>
+          <textarea id="handout-body" rows="7" maxlength="4000" placeholder="Write the player-facing text. Leave blank to start from the template's shape."></textarea>
+        </label>
+
+        <article class="handout-preview" id="handout-preview" data-template="letter" aria-live="polite">
+          <p class="handout-preview-kicker" id="handout-preview-kicker">Letter</p>
+          <h2 id="handout-preview-title">Untitled handout</h2>
+          <p class="handout-preview-body" id="handout-preview-body"></p>
+          <p class="handout-preview-signoff" id="handout-preview-signoff"></p>
+        </article>
+
+        <div class="handout-actions">
+          <button class="button primary" id="handout-print" type="button">Print</button>
+          <button class="button ghost" id="handout-copy" type="button">Copy text</button>
+          <button class="button ghost" id="handout-close-2" type="button">Close</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog class="conductor-dialog" id="conductor-dialog" aria-labelledby="conductor-title">
       <div class="conductor-shell">
         <header class="conductor-head">
@@ -626,12 +699,12 @@
   <noscript>
     <p class="noscript">The campaign board needs JavaScript. Everything you have saved stays in this browser.</p>
   </noscript>
-  <script src="page-nav.js?v=2026-12-16b" defer></script>
+  <script src="page-nav.js?v=2026-12-16c" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-15a" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
   <script src="campaign-state.js?v=2026-12-14h" defer></script>
-  <script src="notebook.js?v=2026-12-16a" defer></script>
+  <script src="notebook.js?v=2026-12-16b" defer></script>
   <script src="notebook-generators.js?v=2026-12-16a" defer></script>
   <script src="table-mood.js?v=2026-12-15a" defer></script>
   <script src="mini-player.js?v=2026-12-15a" defer></script>
@@ -640,7 +713,8 @@
   <script src="site-play.js?v=2026-12-13a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
   <script src="palette.js?v=2026-12-16a" defer></script>
-  <script src="campaign.js?v=2026-12-16b" defer></script>
+  <script src="share.js?v=2026-12-16a" defer></script>
+  <script src="campaign.js?v=2026-12-16c" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>
