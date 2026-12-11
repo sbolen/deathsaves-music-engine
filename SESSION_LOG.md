@@ -1601,7 +1601,7 @@ follow the post rather than a fixed slug.
 **Why this bundle.** The DM expansion moved DeathSaves from a scene player to a
 session conductor, table display, and campaign memory. Ten slices merged on
 `main` between `818325c` and `eabdc25`, followed by the player-safe share layer
-(`07be235`) and Discord `/recap` + `/loot` (PR #11, in review). The migration
+(`07be235`) and Discord `/recap` + `/loot` (PR #11, `eac6aad`). The migration
 `0004-share-links.sql` is applied to the live D1 database.
 
 **Conductor.** Session run sheets, the conductor dialog (Start, Back, Advance,
@@ -1652,7 +1652,13 @@ Firefox. Chrome checks covered the conductor, table mode, display sync, mood
 filters, palette/undo, the builder, share links, handout print mode, JSON
 restore, and Discord helpers. The live D1 `share_links` table exists.
 
-**Blog.** A release draft is at
-`blog/src/content/blog/the-whole-night.md` (`draft: true`) covering the
-conductor, table mode/display, score, palette/undo, notebook Phases 0–4, sharing,
-and Discord. Flip `draft` to `false` after review to publish it.
+**Deployed.** Pages run `48888563913` succeeded in 1m7s; the Discord bot run
+`48888563859` passed its checks and published the updated image to
+`ghcr.io/sbolen/deathsaves-discord-bot`. Live probes: `/blog/the-whole-night/`
+and `/share` return 200; a PUT/GET/DELETE share-link round trip succeeded and
+the deleted link then returned 404.
+
+**Blog.** The release post is published at `/blog/the-whole-night/` from
+`blog/src/content/blog/the-whole-night.md` (`draft: false`). It covers the
+conductor, table mode/display, score, palette/undo, notebook Phases 0–4,
+sharing, and Discord.

@@ -10,11 +10,10 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-11._
 
-**Current state:** PRs #1–#10 are merged; `main` is `8e6566f`. Notebook Phase 4
-(player-safe sharing, handouts, and JSON restore) is shipped, the D1
-`share_links` migration is applied live, and Discord `/recap` + `/loot` is in
-review as PR #11. The remaining reach surfaces are queued below. See
-`HANDOFF.md` (parent workspace) before starting.
+**Current state:** PRs #1–#11 are merged; `main` is `eac6aad`. The DM expansion
+and Discord `/recap` + `/loot` are shipped and deployed. The release post is
+live at `/blog/the-whole-night/`. The remaining reach surfaces are queued below.
+See `HANDOFF.md` (parent workspace) before starting.
 
 ## Priority key
 
@@ -50,14 +49,10 @@ the area tables.
 3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **DM expansion release post** — draft and publish one walkthrough of the
-   conductor, table mode/display, score controls, palette/undo, notebook Phases
-   0–4, and Discord recap/loot. Use `HANDOFF.md` and `SESSION_LOG.md` as the
-   source of truth; follow `BLOG-PLAN.md` and `PUBLISHING.md`.
-5. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
+4. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
    code, or a convention one-shot kit. Discord `/recap` + `/loot` shipped in
    PR #11. Do not combine the remaining surfaces.
-6. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
+5. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
    per-entity sync merge, after real usage. See `DM-EXPANSION.md` §11.
 
 ## DM session conductor
@@ -74,7 +69,7 @@ the score controls on the runner and conductor.
 **Shipped in PR #8:** command palette + runner undo — the shared Cmd/Ctrl-K
 surface and the bounded undo history.
 
-**In review in PR #11:** Discord `/recap` + `/loot` — player-safe recap and
+**Shipped in PR #11:** Discord `/recap` + `/loot` — player-safe recap and
 claimed-loot posts from a DeathSaves share link. The rows below are the
 remaining follow-ons; see `HANDOFF.md` for the current order.
 
@@ -122,7 +117,6 @@ Phase 5 waits for real usage. See `HANDOFF.md` for the current order.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| DM expansion release post | Next | Draft and publish the walkthrough of the conductor, table mode/display, score controls, palette/undo, notebook Phases 0–4, and Discord recap/loot | `BLOG-PLAN.md`, `PUBLISHING.md`; draft in progress |
 | Pagination | Low | Revisit at 15 published posts | [Detail](#blog-pagination) |
 | Blog sitemap | Later | After an SEO/discovery pass | `BLOG-PLAN.md` decision 9 |
 | Branded 404 for unknown `/blog/` URLs | Later | When stray URLs matter | `BLOG-PLAN.md` risks: Cloudflare serves the root 404 today |
