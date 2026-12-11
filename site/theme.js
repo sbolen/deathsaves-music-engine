@@ -2,9 +2,10 @@
 //
 // The palettes themselves live in styles.css as --accent / --highlight tokens
 // on [data-theme="..."] selectors. This file only switches the attribute,
-// remembers the choice, and fills the Theme Alignment dropdown under the
-// navigation. It is loaded in <head> without defer so a saved theme is applied
-// before the first paint; run with no dependencies.
+// remembers the choice, and builds the appearance popover: the alignment
+// chart in the header plus its Light/Dark switch. It is loaded in <head>
+// without defer so a saved theme is applied before the first paint; run with
+// no dependencies.
 
 (() => {
   "use strict";
@@ -53,16 +54,32 @@
   }
 
   function syncControls() {
-    const select = document.getElementById("theme-select");
-    if (select && select.value !== root.dataset.theme) {
-      select.value = root.dataset.theme;
-    }
-    // Reusing the theme selector on the swatch previews that palette's
-    // --accent / --highlight without duplicating hex values here.
+    const theme = THEMES.find((item) => item.id === root.dataset.theme) || THEMES[0];
+    const mode = root.dataset.mode || DEFAULT_MODE;
+
+    // The swatch and the chart chips reuse the palette selectors, so no hex
+    // values are duplicated here. data-mode picks the light or dark shade of
+    // each hue rather than the shade the page is currently in.
     const swatch = document.getElementById("theme-swatch");
     if (swatch) {
-      swatch.dataset.theme = root.dataset.theme;
-      swatch.dataset.mode = root.dataset.mode || DEFAULT_MODE;
+      swatch.dataset.theme = theme.id;
+      swatch.dataset.mode = mode;
+    }
+    for (const chip of document.querySelectorAll(".theme-chip")) {
+      chip.dataset.mode = mode;
+    }
+
+    const label = document.getElementById("theme-trigger-label");
+    if (label) label.textContent = theme.label;
+    const trigger = document.getElementById("theme-trigger");
+    if (trigger) {
+      trigger.setAttribute("aria-label", `Appearance: ${theme.label}, ${mode} mode`);
+    }
+
+    // "Default" is the reset state and has no cell in the 3x3 chart, so clear
+    // the group rather than leaving a stale alignment selected.
+    for (const input of document.querySelectorAll(".theme-cell-input")) {
+      input.checked = input.value === theme.id;
     }
   }
 
@@ -170,55 +187,121 @@
   applyMode(readMode(), false);
   apply(readSaved(), false);
 
-  function buildSelector() {
-    const select = document.getElementById("theme-select");
-    if (!select) return;
+  // Build the chart from THEMES so the palette list has one home. Each cell is
+  // a native radio: the browser gives the group arrow-key movement, the label
+  // gives every chip its alignment name, and the grid stays a single tab stop.
+  function buildChart() {
+    const grid = document.getElementById("theme-grid");
+    if (!grid) return;
 
     const fragment = document.createDocumentFragment();
     for (const theme of THEMES) {
-      const option = document.createElement("option");
-      option.value = theme.id;
-      option.textContent = theme.label;
-      fragment.append(option);
-    }
-    select.append(fragment);
-    select.value = root.dataset.theme;
-    syncControls();
+      if (theme.id === DEFAULT_THEME) continue;
 
-    // Chrome restores form controls from history (and the bfcache restores the
-    // older page state), which can leave the dropdown showing a stale theme.
-    // Only persist genuine interaction, and re-read the saved theme whenever
-    // the page is shown again.
-    let engaged = false;
-    const engage = () => { engaged = true; };
-    select.addEventListener("pointerdown", engage);
-    select.addEventListener("keydown", engage);
-    select.addEventListener("focus", engage);
-    select.addEventListener("change", () => {
-      if (!engaged) {
-        syncControls();
-        return;
-      }
-      apply(select.value, true);
+      const cell = document.createElement("label");
+      cell.className = "theme-cell";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "theme-alignment";
+      input.value = theme.id;
+      input.className = "theme-cell-input sr-only";
+
+      const chip = document.createElement("span");
+      chip.className = "theme-chip";
+      chip.dataset.theme = theme.id;
+      chip.setAttribute("aria-hidden", "true");
+
+      const name = document.createElement("span");
+      name.className = "theme-cell-name";
+      name.textContent = theme.label;
+
+      cell.append(input, chip, name);
+      fragment.append(cell);
+    }
+    grid.append(fragment);
+
+    grid.addEventListener("change", (event) => {
+      const input = event.target.closest(".theme-cell-input");
+      if (input && input.checked) apply(input.value, true);
     });
+  }
+
+  function init() {
+    const control = document.getElementById("theme-control");
+    if (!control) return;
+
+    buildChart();
 
     for (const button of document.querySelectorAll(".mode-button")) {
       button.addEventListener("click", () => applyMode(button.dataset.mode, true, true));
     }
-    syncModeButtons();
 
+    const trigger = document.getElementById("theme-trigger");
+    const menu = document.getElementById("theme-menu");
+    const reset = control.querySelector("[data-theme-reset]");
+
+    const close = (returnFocus) => {
+      if (!trigger || !menu) return;
+      trigger.setAttribute("aria-expanded", "false");
+      menu.hidden = true;
+      control.classList.remove("is-open");
+      if (returnFocus) trigger.focus();
+    };
+
+    const open = () => {
+      if (!trigger || !menu) return;
+      // A cosmetic popover should not sit on top of the open mobile menu.
+      const openNav = document.querySelector('.nav-toggle[aria-expanded="true"]');
+      if (openNav) openNav.click();
+      trigger.setAttribute("aria-expanded", "true");
+      menu.hidden = false;
+      control.classList.add("is-open");
+      const target =
+        menu.querySelector(".theme-cell-input:checked") ||
+        menu.querySelector(".theme-cell-input") ||
+        menu.querySelector("button");
+      if (target) target.focus({ preventScroll: true });
+    };
+
+    if (trigger && menu) {
+      trigger.addEventListener("click", () => {
+        if (trigger.getAttribute("aria-expanded") === "true") close(true);
+        else open();
+      });
+
+      document.addEventListener("click", (event) => {
+        if (trigger.getAttribute("aria-expanded") !== "true") return;
+        if (!control.contains(event.target)) close(false);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        if (trigger.getAttribute("aria-expanded") !== "true") return;
+        close(true);
+      });
+    }
+
+    if (reset) {
+      reset.addEventListener("click", () => apply(DEFAULT_THEME, true));
+    }
+
+    // The bfcache can restore the page with the popover open and a stale
+    // selection; re-read both choices and start closed.
     window.addEventListener("pageshow", () => {
-      engaged = false;
       applyMode(readMode(), false);
       apply(readSaved(), false);
+      close(false);
     });
 
-    select.closest(".theme-bar")?.classList.add("is-ready");
+    syncControls();
+    syncModeButtons();
+    control.classList.add("is-ready");
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", buildSelector, { once: true });
+    document.addEventListener("DOMContentLoaded", init, { once: true });
   } else {
-    buildSelector();
+    init();
   }
 })();

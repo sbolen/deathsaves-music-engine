@@ -946,7 +946,7 @@ button.combatant-link {
   body::before { display: none; }
 
   .site-header,
-  .theme-bar,
+  .theme-control,
   .site-footer,
   .skip-link,
   .runner-hero-actions,
