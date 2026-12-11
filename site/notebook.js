@@ -52,6 +52,7 @@
       status: "Status",
       stakes: "Stakes",
       nextStep: "Next step",
+      truth: "Truth",
       clock: "Clock",
     },
     note: {},

@@ -45,6 +45,7 @@
     cr: "",
     notice: "",
     savedId: "",
+    notes: "",
     loot: { seed: 1, mode: "auto", gen: 100 },
   };
 
@@ -61,6 +62,9 @@
   let lootPromise = null;
   let lootFailed = false;
   let lastLoot = null;
+  let builderTables = null;
+  let builderTablesPromise = null;
+  let notesTimer = null;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -360,6 +364,18 @@
     if (params.has("lootGen")) {
       state.loot.gen = clamp(Math.round(Number(params.get("lootGen")) || 100), 50, 200);
     }
+    restoreNotes();
+  }
+
+  function restoreNotes() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      state.notes = String(saved.notes || "").slice(0, 4000);
+    } catch (_) {
+      /* A missing or corrupt local note is not worth failing the builder. */
+    }
   }
 
   function restoreLocal() {
@@ -370,6 +386,7 @@
       if (saved.rules === "2014" || saved.rules === "2024") state.rules = saved.rules;
       state.party = clamp(Math.round(Number(saved.party)) || 4, 1, 10);
       state.level = clamp(Math.round(Number(saved.level)) || 5, 1, 20);
+      state.notes = String(saved.notes || "").slice(0, 4000);
       if (saved.loot && typeof saved.loot === "object") {
         state.loot.seed = clamp(Math.round(Number(saved.loot.seed)) || 1, 0, 4294967295);
         if (window.Loot && Loot.PARCELS.includes(saved.loot.mode)) {
@@ -411,6 +428,7 @@
           party: state.party,
           level: state.level,
           monsters: Array.from(state.monsters, ([key, qty]) => ({ key, qty })),
+          notes: state.notes,
           loot: { ...state.loot },
         })
       );
@@ -418,6 +436,66 @@
       /* localStorage can be disabled */
     }
     history.replaceState({}, "", buildUrl(true));
+  }
+
+  function syncNotesField() {
+    const field = $("#enc-notes");
+    if (!field) return;
+    if (document.activeElement !== field) field.value = state.notes;
+  }
+
+  async function loadBuilderTables() {
+    if (builderTables) return builderTables;
+    if (!builderTablesPromise) {
+      builderTablesPromise = fetch("data/tables/notebook.json", { cache: "no-cache" })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null);
+    }
+    builderTables = await builderTablesPromise;
+    return builderTables;
+  }
+
+  async function addTwist() {
+    const field = $("#enc-notes");
+    const status = $("#enc-twist-status");
+    if (!field || !window.NotebookGenerators) return;
+    if (status) status.textContent = "Rolling a twist…";
+    const tables = await loadBuilderTables();
+    if (!tables) {
+      if (status) status.textContent = "Twist tables are not built yet.";
+      return;
+    }
+    const draft = window.NotebookGenerators.generate("twist", Date.now() >>> 0, tables);
+    if (!draft) {
+      if (status) status.textContent = "Could not generate a twist.";
+      return;
+    }
+    const line = `${draft.name}: ${draft.summary}`;
+    const current = field.value.trim();
+    field.value = current ? `${current}\n\n${line}` : line;
+    state.notes = field.value.slice(0, 4000);
+    persist();
+    if (status) status.textContent = "Added a twist.";
+    window.setTimeout(() => {
+      if (status && status.textContent === "Added a twist.") status.textContent = "";
+    }, 1800);
+  }
+
+  function bindNotes() {
+    const field = $("#enc-notes");
+    if (field) {
+      field.addEventListener("input", () => {
+        state.notes = field.value.slice(0, 4000);
+        window.clearTimeout(notesTimer);
+        notesTimer = window.setTimeout(persist, 500);
+      });
+      field.addEventListener("change", () => {
+        state.notes = field.value.slice(0, 4000);
+        persist();
+      });
+    }
+    const twist = $("#enc-add-twist");
+    if (twist) twist.addEventListener("click", addTwist);
   }
 
   function buildUrl(relative = false) {
@@ -468,6 +546,7 @@
     $$(".rules-toggle [data-rules]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.rules === state.rules));
     });
+    syncNotesField();
     renderPartyHint();
     renderSearch();
     renderRoster();
@@ -1644,6 +1723,7 @@
   /* ----------------------------------------------------------------- events */
 
   function bindEvents() {
+    bindNotes();
     const party = $("#party-size");
     const level = $("#party-level");
     if (party) {

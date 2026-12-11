@@ -70,6 +70,16 @@
     captureHint: $("#notebook-capture-hint"),
     newType: $("#notebook-new-type"),
     newEntity: $("#notebook-new"),
+    builder: $("#notebook-builder"),
+    builderKind: $("#builder-kind"),
+    builderGenerate: $("#builder-generate"),
+    builderPreview: $("#builder-preview"),
+    builderTitle: $("#builder-preview-title"),
+    builderMeta: $("#builder-preview-meta"),
+    builderBody: $("#builder-preview-body"),
+    builderReroll: $("#builder-reroll"),
+    builderOpen: $("#builder-open"),
+    builderStatus: $("#builder-status"),
     exportMarkdown: $("#export-markdown"),
     exportJson: $("#export-json"),
     entityDialog: $("#entity-dialog"),
@@ -227,6 +237,7 @@
       { key: "status", label: "Status", placeholder: "Open, active, closed" },
       { key: "stakes", label: "Stakes", placeholder: "What happens if it resolves badly?" },
       { key: "nextStep", label: "Next step", placeholder: "What does the party do next?", span: "full" },
+      { key: "truth", label: "Truth", placeholder: "What is really going on?", span: "full" },
       { key: "clock", label: "Clock", placeholder: "0", type: "number", min: 0, max: 8 },
     ],
     note: [],
@@ -259,6 +270,10 @@
   let notebookSession = "";
   let entityDraft = null;
   let entityDraftIsNew = false;
+  let builderTables = null;
+  let builderTablesPromise = null;
+  let builderDraft = null;
+  let builderSeed = 0;
 
   const titleCase = (value) =>
     String(value || "")
@@ -521,6 +536,7 @@
 
     if (els.captureRow) els.captureRow.hidden = isLedger;
     if (els.captureHint) els.captureHint.hidden = isLedger;
+    if (els.builder) els.builder.hidden = isLedger;
     if (els.notebookSearch) {
       els.notebookSearch.placeholder = isParty
         ? "Search party members"
@@ -1544,6 +1560,89 @@
     renderNotebook();
     maybeSync();
     toast(`Captured a ${window.Notebook.entityTypeMeta(capture.type).label.toLowerCase()}.`);
+  }
+
+  /* --------------------------------------------------------------- builder */
+
+  async function loadBuilderTables() {
+    if (builderTables) return builderTables;
+    if (!builderTablesPromise) {
+      builderTablesPromise = fetch("data/tables/notebook.json", { cache: "no-cache" })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null);
+    }
+    builderTables = await builderTablesPromise;
+    return builderTables;
+  }
+
+  function setBuilderStatus(message) {
+    if (els.builderStatus) els.builderStatus.textContent = message || "";
+  }
+
+  function builderTypeLabel(kind) {
+    const meta = window.NotebookGenerators
+      ? window.NotebookGenerators.TYPES.find((entry) => entry.id === kind)
+      : null;
+    return meta ? meta.label : "Card";
+  }
+
+  function renderBuilderDraft() {
+    if (!builderDraft) return;
+    if (els.builderPreview) els.builderPreview.hidden = false;
+    if (els.builderTitle) els.builderTitle.textContent = builderDraft.name;
+    if (els.builderMeta) {
+      const bits = [builderTypeLabel(builderDraft.generator)];
+      if (builderDraft.tags && builderDraft.tags.length) {
+        bits.push(builderDraft.tags.map((tag) => `#${tag}`).join(" "));
+      }
+      els.builderMeta.textContent = bits.join(" · ");
+    }
+    if (els.builderBody) els.builderBody.textContent = builderDraft.body || builderDraft.summary || "";
+    setBuilderStatus(
+      `${builderTypeLabel(builderDraft.generator)} draft ready. Open it as a card to edit or link it.`
+    );
+  }
+
+  async function generateBuilderDraft(reroll = false) {
+    if (!campaign || !window.NotebookGenerators || !els.builderKind) return;
+    setBuilderStatus("Rolling the tables…");
+    const tables = await loadBuilderTables();
+    if (!tables) {
+      setBuilderStatus("The builder tables are not built yet. Run `make html` and reload.");
+      return;
+    }
+    const kind = els.builderKind.value;
+    if (reroll && builderSeed) builderSeed = (builderSeed + 1) >>> 0;
+    else builderSeed = Date.now() >>> 0;
+    builderDraft = window.NotebookGenerators.generate(kind, builderSeed, tables);
+    if (!builderDraft) {
+      setBuilderStatus("Could not generate that card.");
+      return;
+    }
+    renderBuilderDraft();
+  }
+
+  function openBuilderDraft() {
+    if (!builderDraft || !campaign) return;
+    entityDraft = {
+      type: builderDraft.type,
+      name: builderDraft.name || "",
+      summary: builderDraft.summary || "",
+      body: builderDraft.body || "",
+      tags: [...(builderDraft.tags || [])],
+      links: [],
+      secret: Boolean(builderDraft.secret),
+      fields: { ...(builderDraft.fields || {}) },
+    };
+    entityDraftIsNew = true;
+    notebookScope = builderDraft.type;
+    renderNotebook();
+    renderEntityDialog();
+    if (els.entityDialog && !els.entityDialog.open) els.entityDialog.showModal();
+    if (els.entityName) {
+      els.entityName.focus();
+      els.entityName.select();
+    }
   }
 
   function renderLibrary() {
@@ -3406,6 +3505,22 @@
     if (els.captureForm) els.captureForm.addEventListener("submit", captureEntity);
     if (els.newEntity) {
       els.newEntity.addEventListener("click", () => openNewEntity(els.newType.value));
+    }
+    if (els.builderGenerate) {
+      els.builderGenerate.addEventListener("click", () => generateBuilderDraft(false));
+    }
+    if (els.builderReroll) {
+      els.builderReroll.addEventListener("click", () => generateBuilderDraft(true));
+    }
+    if (els.builderOpen) {
+      els.builderOpen.addEventListener("click", openBuilderDraft);
+    }
+    if (els.builderKind) {
+      els.builderKind.addEventListener("change", () => {
+        builderDraft = null;
+        if (els.builderPreview) els.builderPreview.hidden = true;
+        setBuilderStatus("");
+      });
     }
 
     hold(els.entityForm, "submit", saveEntity);

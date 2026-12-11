@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles.css?v=2026-12-13d">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
   <link rel="stylesheet" href="toolkit.css?v=2026-12-06a">
-  <link rel="stylesheet" href="encounter.css?v=2026-12-09b">
+  <link rel="stylesheet" href="encounter.css?v=2026-12-16a">
   <link rel="stylesheet" href="loot.css?v=2026-12-10c">
 </head>
 <body>
@@ -268,6 +268,14 @@
               <button class="button ghost" id="copy-avrae" type="button" disabled>Copy Avrae block</button>
               <button class="button ghost" id="print-encounter" type="button">Print</button>
             </div>
+            <label class="field enc-notes-field">
+              <span>Encounter notes</span>
+              <textarea id="enc-notes" rows="4" maxlength="4000" placeholder="The twist, the terrain, what the party does not know."></textarea>
+            </label>
+            <div class="enc-notes-actions">
+              <button class="button ghost" id="enc-add-twist" type="button">Add a twist</button>
+              <p class="enc-twist-status" id="enc-twist-status" role="status" aria-live="polite"></p>
+            </div>
             <p class="saved-status" id="avrae-status" role="status" aria-live="polite" hidden></p>
             <form class="saved-form" id="save-form" hidden>
               <label class="saved-field">
@@ -376,7 +384,7 @@
 
   <!-- @include footer section="toolkit" -->
 
-  <script src="page-nav.js?v=2026-12-16a" defer></script>
+  <script src="page-nav.js?v=2026-12-16b" defer></script>
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-15a" defer></script>
   <script src="table-mood.js?v=2026-12-15a" defer></script>
@@ -386,7 +394,8 @@
   <script src="homebrew.js?v=2026-12-07a" defer></script>
   <script src="loot.js?v=2026-12-09c" defer></script>
   <script src="xp-budget.js?v=2026-12-12d" defer></script>
-  <script src="encounter.js?v=2026-12-12b" defer></script>
+  <script src="notebook-generators.js?v=2026-12-16a" defer></script>
+  <script src="encounter.js?v=2026-12-16a" defer></script>
   <script src="saved-encounters-ui.js?v=2026-12-11b" defer></script>
   <script src="homebrew-ui.js?v=2026-12-07a" defer></script>
   <script src="legal.js?v=2026-12-05a" defer></script>
