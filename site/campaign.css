@@ -338,8 +338,10 @@
   grid-auto-columns: minmax(var(--strip-card-min), 1fr);
   gap: var(--strip-gap);
   max-width: calc(var(--strip-count) * var(--strip-card) + (var(--strip-count) - 1) * var(--strip-gap));
-  margin: 0;
-  padding: 0 0 10px;
+  /* Keep the scroll container's clip edge off the cards: the hover lift and
+     the next/active rings need room above the card or the top border clips. */
+  margin: -6px 0 0;
+  padding: 6px 0 10px;
   list-style: none;
   overflow-x: auto;
   scroll-snap-type: x proximity;
