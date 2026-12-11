@@ -24,7 +24,7 @@ test-notebook:
 	node --test tests/test_notebook.mjs tests/test_campaign_state.mjs
 
 test-conductor:
-	node --test tests/test_table_events.mjs tests/test_table_display.mjs
+	node --test tests/test_table_events.mjs tests/test_table_display.mjs tests/test_table_mood.mjs
 
 test-js: test-api test-loot test-budget test-notebook test-conductor
 

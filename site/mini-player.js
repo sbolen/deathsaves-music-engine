@@ -58,6 +58,12 @@
   /* Expanded is a view, not playback: it survives scene changes, page swaps,
      and visits, and only the visitor's own expand/minimize control changes it. */
   let expanded = false;
+  /* Duck and mood are score layers, not a new volume. The visitor's chosen
+     level stays in baseLevel / TableState; the graph multiplies it. */
+  let ducked = false;
+  let moodId = "neutral";
+  let baseLevel = null;
+  let panicTimer = 0;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -81,6 +87,13 @@
       // Private browsing can refuse storage.
     }
     return DEFAULT_VOLUME;
+  }
+
+  function readMood() {
+    const mood = window.TableMood;
+    const store = table();
+    const saved = store ? store.read().mood : null;
+    return mood ? mood.normalise(saved) : "neutral";
   }
 
   function readState() {
@@ -317,6 +330,9 @@
     if (!ui || !state) return;
     const playing = Boolean(state.playing);
     ui.root.dataset.kind = state.kind;
+    ui.root.dataset.mood = moodId;
+    ui.root.dataset.ducked = ducked ? "true" : "false";
+    ui.root.classList.toggle("is-ducked", ducked);
     ui.title.textContent = state.title;
     ui.eyebrow.textContent = state.eyebrow
       || (state.kind === "stinger" ? "Stinger" : "Scene");
@@ -357,6 +373,7 @@
 
   function onPlay() {
     if (!state) return;
+    applyOutput();
     state.playing = true;
     updateUI();
     syncButtons();
@@ -455,21 +472,37 @@
       }
       try {
         const source = ctx.createMediaElementSource(audio);
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = 20000;
+        lowpass.Q.value = 0.7;
+        const highpass = ctx.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = 20;
+        highpass.Q.value = 0.7;
+        const shelf = ctx.createBiquadFilter();
+        shelf.type = "highshelf";
+        shelf.frequency.value = 3200;
+        shelf.gain.value = 0;
         const gain = ctx.createGain();
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = 0.8;
         analyser.minDecibels = -90;
         analyser.maxDecibels = -20;
-        source.connect(gain);
+        source.connect(lowpass);
+        lowpass.connect(highpass);
+        highpass.connect(shelf);
+        shelf.connect(gain);
         gain.connect(analyser);
         analyser.connect(ctx.destination);
-        gain.gain.value = readVolume();
-        audio.volume = 1;
-        tap = { ctx, source, gain, analyser };
+        baseLevel = baseLevel == null ? readVolume() : baseLevel;
+        tap = { ctx, source, lowpass, highpass, shelf, gain, analyser };
         if (typeof ctx.addEventListener === "function") {
           ctx.addEventListener("statechange", onTapState);
         }
+        applyMoodFilters();
+        applyOutput();
         startEq();
       } catch {
         tapBlocked = true;
@@ -496,15 +529,52 @@
     }
   }
 
-  function applyVolume(value) {
-    const level = clamp(Number(value) || 0, 0, 1);
+  function moodSpec() {
+    return window.TableMood ? window.TableMood.spec(moodId) : { trim: 1 };
+  }
+
+  function applyMoodFilters() {
+    if (!tap) return;
+    const spec = moodSpec();
+    const now = tap.ctx.currentTime;
+    const set = (param, value) => {
+      try {
+        param.cancelScheduledValues(now);
+        param.setTargetAtTime(value, now, 0.04);
+      } catch {
+        param.value = value;
+      }
+    };
+    set(tap.lowpass.frequency, Number(spec.lowpass) || 20000);
+    set(tap.highpass.frequency, Number(spec.highpass) || 20);
+    set(tap.shelf.gain, Number(spec.shelf) || 0);
+  }
+
+  /* The graph multiplies three things: the visitor's level, duck (a hold), and
+     the mood trim. Keeping them separate means a duck or a mood never overwrites
+     the volume the visitor chose. */
+  function applyOutput() {
     if (!audio) return;
+    const level = clamp(baseLevel == null ? readVolume() : baseLevel, 0, 1);
+    const trim = Number(moodSpec().trim) || 1;
+    const effective = clamp(level * (ducked ? 0.35 : 1) * trim, 0, 1);
     if (tap) {
+      const now = tap.ctx.currentTime;
+      try {
+        tap.gain.gain.cancelScheduledValues(now);
+        tap.gain.gain.setTargetAtTime(effective, now, 0.02);
+      } catch {
+        tap.gain.gain.value = effective;
+      }
       audio.volume = 1;
-      tap.gain.gain.value = level;
     } else {
       audio.volume = level;
     }
+  }
+
+  function applyVolume(value) {
+    baseLevel = clamp(Number(value) || 0, 0, 1);
+    applyOutput();
   }
 
   /* The volume the visitor set. With the EQ tap live the element is pinned at
@@ -514,9 +584,67 @@
     if (engine && typeof engine.volume === "function") {
       return clamp(Number(engine.volume()) || 0, 0, 1);
     }
+    if (baseLevel != null) return clamp(baseLevel, 0, 1);
     if (tap) return clamp(tap.gain.gain.value, 0, 1);
     if (audio && Number.isFinite(audio.volume)) return clamp(audio.volume, 0, 1);
     return readVolume();
+  }
+
+  function setDucked(on) {
+    const next = Boolean(on);
+    if (ducked === next) return ducked;
+    ducked = next;
+    applyOutput();
+    if (ui && ui.root) {
+      ui.root.classList.toggle("is-ducked", ducked);
+      ui.root.dataset.ducked = ducked ? "true" : "false";
+    }
+    if (engine && typeof engine.setDucked === "function") engine.setDucked(ducked);
+    return ducked;
+  }
+
+  function setMood(value, options = {}) {
+    const next = window.TableMood ? window.TableMood.normalise(value) : "neutral";
+    const changed = next !== moodId;
+    moodId = next;
+    if (changed) {
+      applyMoodFilters();
+      applyOutput();
+      if (engine && typeof engine.setMood === "function") engine.setMood(moodId);
+    }
+    if (!engine && options.persist !== false && table()) table().setMood(moodId);
+    if (ui && ui.root) ui.root.dataset.mood = moodId;
+    return moodId;
+  }
+
+  function panic() {
+    if (engine) {
+      if (typeof engine.panic === "function") {
+        engine.panic();
+      } else if (typeof engine.pause === "function") {
+        engine.pause();
+      }
+      return;
+    }
+    if (!audio || audio.paused) return;
+    const fadeSeconds = 0.24;
+    if (tap) {
+      const now = tap.ctx.currentTime;
+      const current = Math.max(0.0001, tap.gain.gain.value);
+      try {
+        tap.gain.gain.cancelScheduledValues(now);
+        tap.gain.gain.setValueAtTime(current, now);
+        tap.gain.gain.exponentialRampToValueAtTime(0.0001, now + fadeSeconds);
+      } catch {
+        tap.gain.gain.value = 0.0001;
+      }
+    }
+    window.clearTimeout(panicTimer);
+    panicTimer = window.setTimeout(() => {
+      if (!audio) return;
+      audio.pause();
+      applyOutput();
+    }, fadeSeconds * 1000 + 40);
   }
 
   /* ------------------------------------------------------------------------
@@ -1027,6 +1155,7 @@
     createUI();
     expanded = readView();
     setExpanded(expanded, { persist: false, focus: false });
+    setMood(readMood(), { persist: false });
     /* With an external engine there is nothing to restore here: the sound hub
        starts its own scene (or the URL asks for one). */
     if (!engine) restore();
@@ -1116,15 +1245,17 @@
       const level = clamp(Number(value), 0, 1);
       if (engine) {
         if (typeof engine.setVolume === "function") engine.setVolume(level);
-      } else if (tap) {
-        tap.gain.gain.value = level;
-        audio.volume = 1;
-      } else if (audio) {
-        audio.volume = level;
+      } else {
+        applyVolume(level);
       }
       if (table()) table().setVolume(level);
       if (ui && ui.volume) ui.volume.value = String(level);
     },
+    setDucked,
+    isDucked: () => ducked,
+    setMood: (value) => setMood(value),
+    mood: () => moodId,
+    panic,
     pause() {
       if (engine) {
         if (typeof engine.pause === "function") engine.pause();

@@ -86,12 +86,17 @@ function el(tag, className, text) {
 let selectedScene = null;
 let defaultScene = null;
 let bedMaster = null;
+let bedMoodLow = null;
+let bedMoodHigh = null;
+let bedMoodShelf = null;
+let bedMood = "neutral";
 let bedMasterLevel = 0.8;
 if (window.TableState) {
   const savedVolume = Number(window.TableState.read().volume);
   if (Number.isFinite(savedVolume)) {
     bedMasterLevel = Math.min(1, Math.max(0, savedVolume));
   }
+  if (window.TableMood) bedMood = window.TableMood.normalise(window.TableState.read().mood);
 }
 let deckA = null;
 let deckB = null;
@@ -213,18 +218,53 @@ function makeDeck(ctx) {
   return deck;
 }
 
+function applyBedMood(value) {
+  const spec = window.TableMood ? window.TableMood.spec(value) : null;
+  if (!spec) return;
+  bedMood = spec.id;
+  if (!audioCtx || !bedMoodLow) return;
+  const now = audioCtx.currentTime;
+  const set = (param, target) => {
+    try {
+      param.cancelScheduledValues(now);
+      param.setTargetAtTime(target, now, 0.05);
+    } catch {
+      param.value = target;
+    }
+  };
+  set(bedMoodLow.frequency, spec.lowpass);
+  set(bedMoodHigh.frequency, spec.highpass);
+  set(bedMoodShelf.gain, spec.shelf);
+}
+
 function initBedGraph(ctx) {
   if (bedMaster) return;
   bedMaster = ctx.createGain();
   bedMaster.gain.value = bedMasterLevel;
+  bedMoodLow = ctx.createBiquadFilter();
+  bedMoodLow.type = "lowpass";
+  bedMoodLow.frequency.value = 20000;
+  bedMoodLow.Q.value = 0.7;
+  bedMoodHigh = ctx.createBiquadFilter();
+  bedMoodHigh.type = "highpass";
+  bedMoodHigh.frequency.value = 20;
+  bedMoodHigh.Q.value = 0.7;
+  bedMoodShelf = ctx.createBiquadFilter();
+  bedMoodShelf.type = "highshelf";
+  bedMoodShelf.frequency.value = 3200;
+  bedMoodShelf.gain.value = 0;
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -2;
   limiter.knee.value = 0;
   limiter.ratio.value = 12;
   limiter.attack.value = 0.003;
   limiter.release.value = 0.25;
-  bedMaster.connect(limiter);
+  bedMaster.connect(bedMoodLow);
+  bedMoodLow.connect(bedMoodHigh);
+  bedMoodHigh.connect(bedMoodShelf);
+  bedMoodShelf.connect(limiter);
   limiter.connect(masterAnalyser);
+  applyBedMood(bedMood);
   deckA = makeDeck(ctx);
   deckB = makeDeck(ctx);
 }
@@ -318,6 +358,7 @@ if (window.MiniPlayer && window.MiniPlayer.setEngine) {
       ? { node: masterAnalyser, rate: audioCtx.sampleRate }
       : null,
     volume: () => bedMasterLevel,
+    setMood: applyBedMood,
     pause: () => {
       if (activeDeck && !activeDeck.audio.paused) activeDeck.audio.pause();
     },

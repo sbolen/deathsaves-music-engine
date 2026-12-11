@@ -936,10 +936,50 @@ button.combatant-link {
   .hp-numbers { text-align: left; }
 }
 
+/* ----------------------------------------------------------------- score */
+
+.score-panel .runner-hint { margin-bottom: 0; }
+.score-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.score-moods { display: flex; flex-wrap: wrap; gap: 5px; }
+.score-mood {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--type-label);
+  cursor: pointer;
+}
+.score-mood:hover { border-color: var(--line-strong); color: var(--text); }
+.score-mood[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+  color: var(--text);
+}
+#score-duck[aria-pressed="true"],
+#tm-duck[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-1));
+}
+.score-hint { margin-top: 10px; }
+
 /* --------------------------------------------------------------- table mode */
 
 body.is-table-mode {
   overflow: hidden;
+}
+
+/* The overlay lives inside <main>, which is a z-index:1 stacking context; the
+   site header sits above it at z-index:2. Hide the page chrome so table mode
+   owns the whole screen. */
+body.is-table-mode .site-header,
+body.is-table-mode .skip-link,
+body.is-table-mode .site-footer,
+body.is-table-mode .mini-player {
+  display: none !important;
 }
 
 .table-mode {

@@ -57,6 +57,7 @@
     "theme.js",
     "nav.js",
     "table-state.js",
+    "table-mood.js",
     "campaign-state.js",
     "notebook.js",
     "sync.js",
