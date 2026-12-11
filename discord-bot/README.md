@@ -5,9 +5,10 @@ Slash-command ambience for a tabletop voice channel. Plays the 77 scenes and
 
 Status: **M4 trial build** — scene playback, crossfade, stingers, per-guild
 volume, startup preflight, readiness health, metrics, rate limits, reconnect
-supervision, a pinned container image, a soak harness, and the signed Avrae
-bridge. Filter sweeps, stems, campaign sync, and public listing (M5) are not
-implemented; the current backlog is in `../BACKLOG.md`.
+supervision, a pinned container image, a soak harness, the signed Avrae bridge,
+and player-safe `/recap` + `/loot` posts from share links. Filter sweeps, stems,
+campaign sync, and public listing (M5) are not implemented; the current backlog
+is in `../BACKLOG.md`.
 
 See `RUNBOOK.md` for the host deploy, six-hour soak, migration drill, backups,
 and rollback. `DESIGN.md` holds the product shape and `HOSTING.md` the capacity
@@ -22,6 +23,8 @@ plan.
 | `/volume <0-100>` | Set the ambience bed level for the server. Stingers stay at full level. |
 | `/now` | Show the current scene, elapsed time, and volume. |
 | `/stop` | Stop and leave the voice channel. |
+| `/recap <share link>` | Post the player-safe recap from a DeathSaves share link. Add `private:true` to keep it ephemeral. |
+| `/loot <share link>` | Post the claimed loot from a DeathSaves share link. |
 | `/avrae setup` | Show the Avrae alias, bridge state, and channel. |
 | `/avrae status` | Show bridge state, Avrae bot IDs, and DJ roles. |
 | `/avrae mode on\|off` | Enable or disable the Avrae bridge. |

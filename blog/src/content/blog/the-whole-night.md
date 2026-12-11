@@ -1,0 +1,73 @@
+---
+title: "The whole night, not just the scene"
+description: "The DM expansion turns DeathSaves from an ambience player into a session conductor, a table display, a notebook, and a player-safe recap."
+pubDate: "2026-12-11 22:20"
+category: Releases
+draft: false
+scene: hope
+sceneTitle: Hope
+---
+
+DeathSaves started as a way to set the room. Pick a scene, hear the room change. That is still the core, but the DM was doing the rest by hand: remembering the next beat, switching to combat, tracking who was bloodied, writing down what happened, and finding the recap before the next session.
+
+The DM expansion closes that loop. It is a run of ten merged slices, plus the Discord recap and loot commands. The product is no longer only a scene player. It is the DM’s score and stage manager: it knows what just happened, sets the room, and remembers the night.
+
+## The conductor runs the night
+
+A session now holds a run sheet: three to six beats, each with a title, scene, encounter link, cue, note, and minutes. **Start this session** opens the conductor: current beat, next beat, elapsed clock, progress, and Start, Back, Advance, Hold, Duck, and End.
+
+Ending the session is a ritual, not a form. The app finalizes in-progress combats, queues the next session, and drafts a recap from the run sheet, fights, XP, loot, party, and notes. I edit the recap and choose which linked NPCs get a new **last seen** and which thread clocks advance. The record is a byproduct of running the night.
+
+## The room has a display
+
+Table mode is the runner without the rest of the page: full screen, wake lock, dark, large targets, and a tappable initiative order. The **Open player display** control opens a second window for the TV. It follows the runner over `BroadcastChannel("deathsaves.table")`. There is no backend and no account.
+
+The display shows the scene, round, current turn, initiative order, player HP, and conditions. It does not receive DM notes, upcoming beats, raw statblocks, or monster HP. Players get exact HP for their own characters and only **Bloodied** or **Down** for monsters. The safe snapshot is a shared contract, not a second copy of runner state.
+
+## The score behaves like a score
+
+The mini player now has three controls that should have been there from the start.
+
+**Duck** lowers the bed under the DM’s voice without changing the saved volume. A quick click toggles it; press and hold to duck only while the button is held. **Panic** fades to silence in about a quarter second. **Mood** adds a filter layer: Bright, Neutral, Muffled, Distant, or Tense. The scene files do not change. Three Web Audio filters and a small distance trim multiply the existing library.
+
+The conductor and runner both expose the controls. `D` ducks, `P` panics, and `M` cycles the mood. The sound hub applies the same filter to the bed and stem mix.
+
+## The speed layer
+
+`Cmd/Ctrl-K` opens one palette over the compendium, scenes, stingers, and the current page’s actions. On the runner it can advance the turn, start a round, enter table mode, open the display, duck, panic, change the mood, or undo.
+
+Undo is real. The runner keeps a bounded history of HP, temporary HP, conditions, turns, rounds, initiative, names, players, legendary and lair actions, sorting, and reset. `Cmd/Ctrl-Z` restores the last action. The palette exposes the same command with a label: *Undo 5 damage to Ghoul A*.
+
+## The notebook remembers
+
+The campaign notebook grew in four phases.
+
+**Session memory** added tags, search, a read-only notebook view, and Markdown and JSON export. **Core notebook** added typed cards — people, places, factions, threads, notes — with links, backlinks, DM-only cards, and quick capture. **The automatic record** added the party ledger, loot ledger, combat history, end-session write-back, and the recap.
+
+**The builder** adds authored, seeded tables for NPCs, factions, threads, locations, and encounter twists. Same seed, same draft. A generated NPC arrives with a role, want, voice, tell, secret, and the DM-only flag already set. A faction arrives with a clock. A rumor arrives with a truth. The draft opens in the normal editor, so nothing enters the notebook until I save it.
+
+## The notebook leaves the table safely
+
+The shareable layer is the part players actually see. **Share player view** creates a capability link. The raw token lives in the URL fragment; the server stores only its SHA-256 hash. The payload contains played sessions and recaps, the party, non-secret cards, safe fields, and claimed loot. It drops session notes, secret cards, `npc.secret`, `thread.truth`, planned beats, and unclaimed loot.
+
+The link opens a read-only page with print styling. **Revoke link** deletes the row. Handouts have letter, notice, rumor, and menu templates, a live preview, copy, and clean print CSS. **Restore JSON** brings a campaign or a whole library back from an export.
+
+The same share link now feeds Discord: `/recap` posts the player-safe recap, and `/loot` posts the claimed loot. The bot accepts a DeathSaves share URL or token, rejects foreign hosts, hashes the token locally, fetches the payload, posts it, and discards both. It stores neither.
+
+## What did not change
+
+No models. No samples. No account. Local-first, with the same optional sync code.
+
+The share links are the one new public surface. They store a player-safe payload in D1 under a hashed capability token, and revocation is immediate. The audio is still synthesized, the scenes are still loop-safe, and the code is still MIT with the rendered audio under CC0.
+
+## What I tested
+
+The site suite is 112 JavaScript tests. The Discord bot is 59 tests. The browser smoke suite is 86 checks across WebKit and Firefox. I checked the conductor, table mode, the player display, the mood filters, the palette and undo, the builder, the share page, handout print mode, JSON restore, and the Discord helpers in Chrome.
+
+That is still one table and a test harness. It is not a claim about every projector, every iPad, or every Discord server.
+
+## Where to start
+
+Open [the campaign hub](/campaign.html), start a session, and build the run sheet. Run the first fight in [the table runner](/runner.html), open the player display, and turn on table mode. At the end, finish the session and share the player view with the group.
+
+The next reach surface is still a choice: a Foundry module, remote room codes, or a convention one-shot kit. The privacy notice is the other piece due before the expansion gets a wider push. The loop is complete enough to show now, and that is the point of this release: the scene sets the room, but the session is the product.

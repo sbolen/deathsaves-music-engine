@@ -1,6 +1,10 @@
 # Session log — DeathSaves.rip
 
-- **Last updated:** 2026-12-09
+> **Current handoff:** see `../HANDOFF.md` (parent workspace) before reading this
+> log. Last shipped: the session conductor and notebook Phase 2b on `main`
+> `818325c`.
+
+- **Last updated:** 2026-12-11
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
@@ -1591,3 +1595,64 @@ now reads `data-scene-title` from the chip it clicks, so both blog checks
 follow the post rather than a fixed slug.
 
 **Shipped.** Committed; not pushed or deployed yet.
+
+## 2026-12-11 — DM expansion and Discord recap/loot
+
+**Why this bundle.** The DM expansion moved DeathSaves from a scene player to a
+session conductor, table display, and campaign memory. Ten slices merged on
+`main` between `818325c` and `eabdc25`, followed by the player-safe share layer
+(`07be235`) and Discord `/recap` + `/loot` (PR #11, in review). The migration
+`0004-share-links.sql` is applied to the live D1 database.
+
+**Conductor.** Session run sheets, the conductor dialog (Start, Back, Advance,
+Hold, Duck, End), the session clock, next-beat preview, clickable run sheet, and
+the end ritual. The end ritual finalizes in-progress combats, queues the next
+session, and drafts an editable recap with write-back for linked NPCs and thread
+clocks.
+
+**Table mode and display.** The runner has a full-screen table mode with wake
+lock, large targets, a tappable order, and `Open player display`. The display is
+a standalone TV window synced over `BroadcastChannel("deathsaves.table")`. It
+shows scene, round, current turn, initiative, player HP, and conditions; it
+never receives notes, upcoming beats, raw statblocks, or monster HP. The safe
+snapshot contract is `site/table-display.js`.
+
+**Score controls.** Duck is hold-or-toggle and never overwrites the saved
+volume. Panic fades to silence. Five moods (Bright, Neutral, Muffled, Distant,
+Tense) are lowpass/high-pass/high-shelf filters plus a distance trim, not new
+renders. The runner, table mode, conductor, and sound-hub engine all apply the
+same mood. `D` duck, `P` panic, `M` / `Shift+M` cycle.
+
+**Speed layer.** The shared `Cmd/Ctrl-K` palette covers SRD entries, scenes,
+stingers, and page actions. The runner keeps a bounded undo history for HP,
+conditions, turns, rounds, initiative, names, players, legendary/lair actions,
+sorting, and reset; `Cmd/Ctrl-Z` restores the last action.
+
+**Notebook.** Phase 0 session tags/search/export; Phase 1 typed, linked entities
+with DM-only cards; Phase 2a party/loot ledger; Phase 2b combat history and
+end-session write-back; Phase 3 seeded generators for NPCs, factions, threads,
+locations, and twists; Phase 4 player-safe share projection, D1 share links,
+handouts, and JSON restore.
+
+**Player-safe sharing.** `Notebook.sharePayload()` drops session notes, secret
+cards, `npc.secret`, `thread.truth`, planned sessions, and unclaimed loot. The
+raw token stays in the URL fragment; the server stores only SHA-256(token).
+`share.html` is a read-only player view with print styling. The campaign hub can
+publish, copy, and revoke the link, print letter/notice/rumor/menu handouts, and
+restore a campaign from JSON.
+
+**Discord.** `/recap link:<share link or token>` and `/loot` accept a share link
+or raw token, reject foreign hosts, hash the token locally, fetch the
+player-safe payload, and post the recap or claimed loot. They support
+`private:true`; the bot stores neither token nor payload.
+
+**Verified.** `make test-js` passes 112 tests; the Discord bot suite passes 59
+tests; `make html` builds 13 pages; `make smoke` passes 86/86 in WebKit and
+Firefox. Chrome checks covered the conductor, table mode, display sync, mood
+filters, palette/undo, the builder, share links, handout print mode, JSON
+restore, and Discord helpers. The live D1 `share_links` table exists.
+
+**Blog.** A release draft is at
+`blog/src/content/blog/the-whole-night.md` (`draft: true`) covering the
+conductor, table mode/display, score, palette/undo, notebook Phases 0–4, sharing,
+and Discord. Flip `draft` to `false` after review to publish it.

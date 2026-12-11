@@ -49,6 +49,7 @@ export const config = {
   globalCommands: process.env.GLOBAL_COMMANDS === 'true',
   audioBaseUrl:
     (process.env.AUDIO_BASE_URL?.trim() || 'https://deathsaves.rip/audio/').replace(/\/+$/, '') + '/',
+  shareBaseUrl: (process.env.SHARE_BASE_URL?.trim() || 'https://deathsaves.rip').replace(/\/+$/, ''),
   port: port(),
   healthHost: process.env.HEALTH_HOST?.trim() || '0.0.0.0',
   dataDir: process.env.DATA_DIR?.trim() || path.join(process.cwd(), 'data'),
