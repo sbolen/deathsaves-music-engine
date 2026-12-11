@@ -37,6 +37,15 @@ import { log } from './logger.js';
 import { inc } from './metrics.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
 import { allow } from './ratelimit.js';
+import {
+  DEFAULT_SHARE_HOSTS,
+  ShareError,
+  extractShareToken,
+  fetchSharePayload,
+  lootText,
+  partyText,
+  recapText,
+} from './share.js';
 import { choiceLabel } from './text.js';
 import {
   destroySession,
@@ -137,6 +146,38 @@ const commands = [
         .setMaxValue(100),
     ),
   new SlashCommandBuilder().setName('now').setDescription('Show what is currently playing'),
+  new SlashCommandBuilder()
+    .setName('recap')
+    .setDescription('Post a player-safe campaign recap from a DeathSaves share link')
+    .addStringOption((option) =>
+      option
+        .setName('link')
+        .setDescription('Paste a DeathSaves share link or its token')
+        .setRequired(true)
+        .setMaxLength(500),
+    )
+    .addBooleanOption((option) =>
+      option
+        .setName('private')
+        .setDescription('Only show the recap to you')
+        .setRequired(false),
+    ),
+  new SlashCommandBuilder()
+    .setName('loot')
+    .setDescription('Post claimed loot from a DeathSaves share link')
+    .addStringOption((option) =>
+      option
+        .setName('link')
+        .setDescription('Paste a DeathSaves share link or its token')
+        .setRequired(true)
+        .setMaxLength(500),
+    )
+    .addBooleanOption((option) =>
+      option
+        .setName('private')
+        .setDescription('Only show the loot to you')
+        .setRequired(false),
+    ),
   new SlashCommandBuilder()
     .setName('avrae')
     .setDescription('Connect Avrae checks and combat to DeathSaves sound')
@@ -349,6 +390,60 @@ async function handleAvraeCommand(
   }
 }
 
+function shareHosts(): string[] {
+  const hosts = new Set(DEFAULT_SHARE_HOSTS);
+  try {
+    hosts.add(new URL(config.shareBaseUrl).hostname);
+  } catch {
+    /* The default hosts still work if SHARE_BASE_URL is malformed. */
+  }
+  return Array.from(hosts);
+}
+
+async function handleShareCommand(interaction: ChatInputCommandInteraction): Promise<void> {
+  const link = interaction.options.getString('link', true);
+  const token = extractShareToken(link, shareHosts());
+  if (!token) {
+    await interaction.reply({
+      flags: MessageFlags.Ephemeral,
+      content:
+        'Paste a DeathSaves share link like `https://deathsaves.rip/share.html#t=…` or its token.',
+    });
+    return;
+  }
+
+  const isLoot = interaction.commandName === 'loot';
+  const privateReply = Boolean(interaction.options.getBoolean('private'));
+  await interaction.deferReply(
+    privateReply ? { flags: MessageFlags.Ephemeral } : {},
+  );
+
+  try {
+    const payload = await fetchSharePayload(token, { baseUrl: config.shareBaseUrl });
+    const embed = new EmbedBuilder()
+      .setColor(0xfd7e14)
+      .setFooter({ text: 'deathsaves.rip · player-safe view' });
+    if (isLoot) {
+      embed
+        .setTitle(`Claimed loot — ${payload.title || 'Campaign'}`)
+        .setDescription(lootText(payload));
+    } else {
+      embed
+        .setTitle(`${payload.title || 'Campaign'} — recap`)
+        .setDescription(recapText(payload));
+      const party = partyText(payload);
+      if (party) embed.addFields({ name: 'Party', value: party });
+    }
+    await interaction.editReply({ embeds: [embed] });
+  } catch (error) {
+    const message =
+      error instanceof ShareError
+        ? error.message
+        : 'Could not read that share link. Try again in a moment.';
+    await interaction.editReply({ content: message });
+  }
+}
+
 async function handleCommand(interaction: ChatInputCommandInteraction): Promise<void> {
   if (!interaction.inCachedGuild()) {
     await interaction.reply({ content: 'This bot only works inside a server.', flags: MessageFlags.Ephemeral });
@@ -359,6 +454,11 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
 
   if (interaction.commandName === 'avrae') {
     await handleAvraeCommand(interaction, interaction.guild, interaction.guildId);
+    return;
+  }
+
+  if (interaction.commandName === 'recap' || interaction.commandName === 'loot') {
+    await handleShareCommand(interaction);
     return;
   }
 
@@ -623,6 +723,8 @@ async function handleCommand(interaction: ChatInputCommandInteraction): Promise<
         '`/volume <0-100>` — set the server ambience level',
         '`/now` — current scene, time, and volume',
         '`/stop` — stop and leave the channel',
+        '`/recap <share link>` — post the player-safe campaign recap',
+        '`/loot <share link>` — post the claimed loot from that recap',
         '`/avrae setup` — connect Avrae checks and combat to sound',
         '`/avrae status` — bridge state, channel, and permissions',
         '',

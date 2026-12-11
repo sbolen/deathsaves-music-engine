@@ -33,6 +33,8 @@ bot-authored output.
 | `/stop` | Stop playback and leave the channel. |
 | `/stinger <name>` | Fire a one-shot over the bed. Autocomplete by event and name. |
 | `/now` | Ephemeral reply: scene, transition state, volume, uptime. |
+| `/recap <share link>` | Post the player-safe campaign recap from a DeathSaves share link. |
+| `/loot <share link>` | Post claimed loot from that share link. |
 | `/volume <0-100>` | Per-guild bed level, applied in the mixer. |
 | `/avrae setup\|status\|mode\|channel\|test` | Configure and test the Avrae bridge. |
 | `/help` | Command list and a link to the site. |

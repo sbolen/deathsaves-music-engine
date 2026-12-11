@@ -26,6 +26,11 @@ The bot does **not** store user IDs, usernames, message archives, voice audio,
 transcripts, or listening history. Rate-limit keys live in memory only and are
 not written to disk.
 
+`/recap` and `/loot` accept a DeathSaves share link. The bot hashes the token
+locally, fetches the player-safe payload from `deathsaves.rip`, posts it, and
+discards the token and payload. It does not store share tokens, recap content,
+or command history.
+
 The bot requests Discord's limited **Message Content** intent. Discord strips
 content from bot-authored messages, and Avrae's bridge output is bot-authored,
 so the bridge cannot work without it. The bot processes only messages authored
