@@ -36,4 +36,9 @@ for (const dir of DIRS) {
   if (existsSync(source)) cpSync(source, new URL(`${dir}/`, out), { recursive: true });
 }
 
+// Blog-only assets live under blog/public for the production build; mirror
+// them into .dev-public so `astro dev` serves the same image URLs.
+const publicDir = new URL('../public/', import.meta.url);
+if (existsSync(publicDir)) cpSync(publicDir, out, { recursive: true });
+
 console.log('Synced shared site assets into blog/.dev-public/');

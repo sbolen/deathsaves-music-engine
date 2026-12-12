@@ -2,6 +2,7 @@
 title: "The whole night, not just the scene"
 description: "The DM expansion turns DeathSaves from an ambience player into a session conductor, a table display, a notebook, and a player-safe recap."
 pubDate: "2026-12-11 22:20"
+updated: "2026-12-12 09:25"
 category: Releases
 draft: false
 scene: hope
@@ -18,11 +19,26 @@ A session now holds a run sheet: three to six beats, each with a title, scene, e
 
 Ending the session is a ritual, not a form. The app finalizes in-progress combats, queues the next session, and drafts a recap from the run sheet, fights, XP, loot, party, and notes. I edit the recap and choose which linked NPCs get a new **last seen** and which thread clocks advance. The record is a byproduct of running the night.
 
+<figure>
+  <img src="/blog/images/dm-expansion/conductor.jpg" alt="The session conductor showing the current beat, clock, next beat, mood controls, and run sheet" width="2160" height="1350" decoding="async">
+  <figcaption>The session conductor: run sheet, clock, next-beat preview, mood controls, and the end-session recap. The beat, scene, cue, and note all live on the session.</figcaption>
+</figure>
+
 ## The room has a display
 
 Table mode is the runner without the rest of the page: full screen, wake lock, dark, large targets, and a tappable initiative order. The **Open player display** control opens a second window for the TV. It follows the runner over `BroadcastChannel("deathsaves.table")`. There is no backend and no account.
 
 The display shows the scene, round, current turn, initiative order, player HP, and conditions. It does not receive DM notes, upcoming beats, raw statblocks, or monster HP. Players get exact HP for their own characters and only **Bloodied** or **Down** for monsters. The safe snapshot is a shared contract, not a second copy of runner state.
+
+<figure>
+  <img src="/blog/images/dm-expansion/table-mode.jpg" alt="Table mode with the current turn, large HP and condition targets, score controls, and the initiative order" width="2160" height="1350" decoding="async">
+  <figcaption>Table mode: the current turn, large HP and condition targets, score controls, and a tappable order. Full screen, wake lock, dark, and no page chrome.</figcaption>
+</figure>
+
+<figure>
+  <img src="/blog/images/dm-expansion/player-display.jpg" alt="The player display showing the scene, current turn, party HP, and initiative order without monster HP" width="2160" height="1350" decoding="async">
+  <figcaption>The player display: scene, round, current turn, initiative, player HP, and conditions. Monster HP, DM notes, and upcoming beats never reach the TV.</figcaption>
+</figure>
 
 ## The score behaves like a score
 
@@ -46,11 +62,21 @@ The campaign notebook grew in four phases.
 
 **The builder** adds authored, seeded tables for NPCs, factions, threads, locations, and encounter twists. Same seed, same draft. A generated NPC arrives with a role, want, voice, tell, secret, and the DM-only flag already set. A faction arrives with a clock. A rumor arrives with a truth. The draft opens in the normal editor, so nothing enters the notebook until I save it.
 
+<figure>
+  <img src="/blog/images/dm-expansion/builder.jpg" alt="The notebook builder previewing a generated rumor and truth with reroll and open-as-card actions" width="1686" height="747" decoding="async">
+  <figcaption>The notebook builder: seeded NPC, faction, thread, location, and twist drafts; preview, reroll, then open as an editable card. Rumor, truth, stakes, and next step arrive together.</figcaption>
+</figure>
+
 ## The notebook leaves the table safely
 
 The shareable layer is the part players actually see. **Share player view** creates a capability link. The raw token lives in the URL fragment; the server stores only its SHA-256 hash. The payload contains played sessions and recaps, the party, non-secret cards, safe fields, and claimed loot. It drops session notes, secret cards, `npc.secret`, `thread.truth`, planned beats, and unclaimed loot.
 
 The link opens a read-only page with print styling. **Revoke link** deletes the row. Handouts have letter, notice, rumor, and menu templates, a live preview, copy, and clean print CSS. **Restore JSON** brings a campaign or a whole library back from an export.
+
+<figure>
+  <img src="/blog/images/dm-expansion/share-page.jpg" alt="A read-only player-safe share page showing the party, a session recap, and safe notebook cards" width="2160" height="1350" decoding="async">
+  <figcaption>The shareable layer: a read-only player-safe page with party, played-session recaps, safe notebook cards, and claimed loot; print styling, revoke, handout templates, and JSON restore.</figcaption>
+</figure>
 
 The same share link now feeds Discord: `/recap` posts the player-safe recap, and `/loot` posts the claimed loot. The bot accepts a DeathSaves share URL or token, rejects foreign hosts, hashes the token locally, fetches the payload, posts it, and discards both. It stores neither.
 

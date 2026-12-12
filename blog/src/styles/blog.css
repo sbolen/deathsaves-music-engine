@@ -275,7 +275,13 @@
   color: var(--muted);
 }
 
+.blog-prose figure {
+  margin: 2rem 0;
+}
+
 .blog-prose img {
+  display: block;
+  width: 100%;
   max-width: 100%;
   height: auto;
   border: 1px solid var(--line);
@@ -283,10 +289,11 @@
 }
 
 .blog-prose figcaption {
-  margin-top: 0.5em;
+  margin-top: 0.65em;
   color: var(--muted);
   font-family: var(--sans);
   font-size: var(--type-small);
+  line-height: 1.5;
 }
 
 .blog-prose table {
