@@ -8,12 +8,14 @@ what is next.
 When an item ships, remove it here and keep the history in the detail doc. New
 deferred work goes here first.
 
-_Last reviewed: 2026-12-11._
+_Last reviewed: 2026-12-12._
 
-**Current state:** PRs #1–#11 are merged; `main` is `eac6aad`. The DM expansion
-and Discord `/recap` + `/loot` are shipped and deployed. The release post is
-live at `/blog/the-whole-night/`. The remaining reach surfaces are queued below.
-See `HANDOFF.md` (parent workspace) before starting.
+**Current state:** PRs #1–#11 are merged; `main` is `358c7b5` (the DM-expansion
+screenshots, encounter codes, and post-release fixes). The DM expansion and
+Discord `/recap` + `/loot` are shipped and deployed. The release post is live at
+`/blog/the-whole-night/`. PR #12 adds the site-wide privacy notice. The remaining
+reach surfaces are queued below. See `HANDOFF.md` (parent workspace) before
+starting.
 
 ## Priority key
 
@@ -30,29 +32,18 @@ the area tables.
 
 ## Next up
 
-1. **Site privacy notice (after the DM expansion)** — publish a site-wide
-   `/privacy` page (or extend `/bot/privacy`) covering the website's data flows:
-   Cloudflare request logs, the Ko-fi CDN request, the optional encrypted D1
-   sync blob, and saved encounters/homebrew. Confirm and state the no-cookie,
-   no-analytics position (no consent banner is needed while that holds), and
-   document erasure and retention. **Sequence this after the DM/site expansion
-   PRs merge:** they touch the footer and page templates, and the notice should
-   also describe the expansion's new stored data (session notes, notebook
-   entities). Writing it against the merged tree avoids overlapping edits. See
-   `site/about.html#privacy`, `site/bot/privacy.html`, `functions/api/sync/`,
-   and `DEPLOY.md`.
-2. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
+1. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
    to 10 DMs running real sessions. Then clear the pre-launch checklist and
    submit App Verification when the bot approaches 100 servers; verification is
    what unlocks the public listing. See `discord-bot/TESTERS.md` and
    `discord-bot/VERIFICATION.md`.
-3. **Discord pre-launch operations** — health alerts, a six-hour soak, a
+2. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-4. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
+3. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
    code, or a convention one-shot kit. Discord `/recap` + `/loot` shipped in
    PR #11. Do not combine the remaining surfaces.
-5. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
+4. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
    per-entity sync merge, after real usage. See `DM-EXPANSION.md` §11.
 
 ## DM session conductor
@@ -106,9 +97,14 @@ Phase 5 waits for real usage. See `HANDOFF.md` for the current order.
 
 ## Site, launch & infrastructure
 
+**Shipped in PR #12:** the site-wide `/privacy` notice covers browser storage,
+the encrypted sync blob, plaintext saved encounters and homebrew, share links,
+encounter codes in URLs, Cloudflare logs, the Ko-fi widget, cookies, retention,
+and deletion. Deleting a sync code now also removes its saved encounter and
+homebrew rows.
+
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Site privacy notice and cookie statement | Next | After the DM/site expansion PRs merge: site-wide `/privacy` covering Cloudflare logs, Ko-fi, D1 sync, and encounters; no-cookie statement; footer link | `site/about.html#privacy`, `site/bot/privacy.html`, `DEPLOY.md` |
 | iOS Safari smoke coverage | Later | Before a mobile-focused release | `SESSION_LOG.md`: hardware mute and autoplay are the known traps |
 | Chromium smoke coverage | Later | Before a browser-focused release | `SESSION_LOG.md`: in-app browser review covers it today |
 | `impeccable init` / `document` pass | Later | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
