@@ -9,7 +9,7 @@
  *
  * The header is not replaced. Only the parts of it that differ per page are
  * carried over - the current primary item, the section row, the wordmark
- * target - so theme.js, site-play.js, and nav.js keep the elements they bound.
+ * target - so theme.js and nav.js keep the elements they bound.
  *
  * The Astro blog under /blog/ takes part in the same swap. Its hashed CSS is
  * added and removed with the route, and the pages use the same header, main,
@@ -70,7 +70,6 @@
     "table-events.js",
     "table-audio.js",
     "table-display.js",
-    "site-play.js",
   ]);
 
   const held = [];

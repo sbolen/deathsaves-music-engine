@@ -8,8 +8,8 @@
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** the War Choir scene (PR #13); before it, the
-  site-wide privacy notice (PR #12) and the Discord bot M4 build.
+- **Latest feature commit:** the header Play removal (PR #14); before it, the
+  War Choir scene (PR #13) and the site-wide privacy notice (PR #12).
 - **State:** 14 pages (12 core + bot privacy/terms); 78 scenes, 49 stingers, 37
   Python tests; a campaign library
   with encrypted sync codes and deletion; D1 database `deathsaves`; a
@@ -1717,3 +1717,24 @@ privacy merge, 14 after it.
 
 **Shipped.** PR #13 merged into `main` in `9ae94f3`. The scene's rendered audio
 is produced by the Pages workflow, not committed.
+
+## 2026-12-12 — Remove the header Play button (PR #14)
+
+**Why.** The global header **Play** control read as both “play audio” and “play
+the game,” while it only ever controlled the score. The landing hero and the
+sound cards already have contextual play buttons, and the mini player covers
+pages with audio, so the header did not need a third entry point.
+
+**What changed.** Removed the button from the shared header and deleted
+`site/site-play.js`. Removed its script tags from every page and the Astro blog
+layout, its `page-nav.js` registration, the `_headers` cache rule, the
+desktop/mobile CSS, and the README references. The backlog item is removed and
+marked shipped. Also corrected the landing and About scene counts to 78; the
+War Choir merge updated Sound and the README but missed those pages.
+
+**Verified.** `make test-js` passes. `make blog` builds 18 pages and `make html`
+builds 14. In the in-app browser at 1000px: no header Play control, the theme
+selector and nav are intact, the landing proof reads 78 scenes, and there are no
+console errors.
+
+**Shipped.** PR #14.
