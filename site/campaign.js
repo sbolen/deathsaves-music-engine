@@ -3615,7 +3615,7 @@
       count,
       "campaign",
       "campaigns"
-    )} on this device and the encrypted copy on the server. The code stops working everywhere. There is no recovery.`;
+    )} on this device, the encrypted sync copy, and the saved encounters and homebrew stored under this code. The code stops working everywhere. Published share links are separate: revoke them first if you want them gone. There is no recovery.`;
     els.dialogInput.value = "";
     els.dialogConfirm.disabled = true;
     els.dialogConfirm.textContent = "Delete everything";
