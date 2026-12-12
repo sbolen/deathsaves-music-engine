@@ -100,6 +100,11 @@ fixed stone bell at the halfway point of the loop. The pulse stem is silent on
 purpose. A four-stem scene with an empty stem is a valid scene when the room is
 the event.
 
+<figure>
+  <img src="/blog/images/crypt-air/scene-catalog.jpg" alt="The sound hub scene catalog with Crypt Air highlighted and the mini player showing the 60-second Crypt Air loop" width="1600" height="1000" decoding="async">
+  <figcaption>Crypt Air in the scene catalog: a low drone, cold air, and one stone bell a minute. The mini player is already running the 60-second loop.</figcaption>
+</figure>
+
 It is for the door, the corridor, the listen check, the moment before anything
 happens. It is also the scene I am listening to while I write this. It is the
 sound of a room that is not trying to be music.

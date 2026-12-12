@@ -68,6 +68,11 @@ after a deploy. If the feed has it, a reader can reach it. The cost is latency:
 an announcement can trail a deploy by up to one interval. For a blog, that is
 exactly what you want when a deploy breaks.
 
+<figure>
+  <img src="/blog/images/bluesky/profile.jpg" alt="The DeathSaves Bluesky profile showing the newest announcement posts in the title, description, and link format" width="1200" height="1640" decoding="async">
+  <figcaption>The account the Worker posts to: title, description, and a link, in the fixed shape. The feed is the queue; the profile is the receipt.</figcaption>
+</figure>
+
 ## Version one lived on my laptop
 
 A single Node script with no dependencies, keeping state in a JSON file in my

@@ -49,6 +49,11 @@ It is also not a general music bot. It does not accept YouTube links, search
 Spotify, or queue requests. It plays the DeathSaves catalog. That constraint is
 the product.
 
+<figure>
+  <img src="/blog/images/discord-bot/sound-hero.jpg" alt="The DeathSaves sound hub showing the scene and stinger counts, four loop-safe stems each, and zero samples" width="1600" height="1000" decoding="async">
+  <figcaption>The catalog the bot reads: the same scenes and stingers the site plays, four loop-safe stems each, synthesized from oscillators and noise with no samples and no models.</figcaption>
+</figure>
+
 ## How the audio gets there
 
 The bot reads the same `manifest.json` the site uses, so the scene list is not

@@ -31,7 +31,17 @@ The basis is stated under the bar, and the labels change with it: Easy, Medium, 
 
 In the campaign hub, the old encounter-link field is now a **Daily budget** block between Scene and Notes. It shows the basis, the big `used / total` line, what is left or how far over, and a stacked meter with one segment per fight. A small key names the colours. Below that are the fights themselves — name, monsters, edition, level, contribution, **Run**, and **Remove** — and a field to paste another encounter link. Each card in The arc gets a thin version of the same meter, so the campaign reads as a run of days.
 
+<figure>
+  <img src="/blog/images/day-budget/campaign-day.jpg" alt="The campaign hub Daily budget block showing 3,600 of 14,000 XP used, 10,400 XP left, and two ghoul fights in the day" width="1492" height="1298" decoding="async">
+  <figcaption>The Daily budget block between Scene and Notes: the basis, the big used / total line, the stacked meter, and each fight with its own Run and Remove. The arc cards carry a thin version of the same meter.</figcaption>
+</figure>
+
 In the table runner, the same ledger is the first panel in the side rail. The fight currently on the table appears as a dashed pending segment if it is not in the day yet, with the line I actually need mid-session: *This fight adds 2,100 XP → 5,700 XP, 8,300 XP left.* **Add this fight** writes it to the active session's day; once it is there, the panel shows a green **In the day** state and the same fight can be removed from the list.
+
+<figure>
+  <img src="/blog/images/day-budget/runner-day.jpg" alt="The table runner day panel showing 3,600 of 14,000 XP used and a pending wight pair that would add 2,100 XP" width="740" height="952" decoding="async">
+  <figcaption>The runner's day panel with a pending wight pair: <em>This fight adds 2,100 XP → 5,700 XP, 8,300 XP left.</em> Add this fight writes it to the active session's day.</figcaption>
+</figure>
 
 Nothing flips automatically when combat ends. The ledger is bookkeeping, not a battle log: you choose when a fight counts. That is deliberate. A fight the party ran from still spent the XP, and a fight they skipped should not.
 

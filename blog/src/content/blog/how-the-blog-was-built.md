@@ -72,6 +72,11 @@ Sans with Sorts Mill Goudy for headlines, matching the rest of the site. A
 scene chip at the end of a post starts that post's scene in the mini player,
 with a plain link to the sound hub when JavaScript is unavailable.
 
+<figure>
+  <img src="/blog/images/blog-built/ledger.jpg" alt="The blog index with a lead entry for the newest post and ruled rows for the archive" width="1600" height="1000" decoding="async">
+  <figcaption>The ledger: a lead entry for the newest post, then ruled rows with date, title, dek, and category. No card grid, no stock imagery, no gradient hero.</figcaption>
+</figure>
+
 The quality checks were the point of this pass. Every primary text role was
 measured against all ten Theme Alignment palettes in both light and dark, and
 each measured role clears 4.5:1. Lighthouse scored 100 for accessibility, best

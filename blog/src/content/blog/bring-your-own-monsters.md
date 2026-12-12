@@ -55,6 +55,11 @@ Fill in the fields:
 Choose **Save monster**. The panel adds it to the list with its size, type, CR,
 AC, and HP, and the search box above starts matching it immediately.
 
+<figure>
+  <img src="/blog/images/homebrew/homebrew-library.jpg" alt="The Homebrew monsters panel listing The Drowned Knight and The Thing in the Well with their type, challenge rating, AC, and HP" width="966" height="592" decoding="async">
+  <figcaption>Homebrew monsters in the builder: saved on this device, with size, type, CR, AC, and HP, and Add, Edit, and Delete on each row.</figcaption>
+</figure>
+
 A few limits worth knowing: 30 traits and 30 actions per monster, 4,000
 characters per description, and 200 homebrew monsters per sync code. Those are
 guardrails against a runaway paste, not a design statement.
@@ -82,6 +87,11 @@ Three things are worth calling out:
 The printed statblock shows the numbers, traits, and actions you wrote, with a
 **Homebrew** tag where an SRD monster would link to the compendium. There is no
 compendium page for it, so the builder is the source of truth.
+
+<figure>
+  <img src="/blog/images/homebrew/homebrew-statblock.jpg" alt="A printed homebrew statblock for The Drowned Knight showing AC 17, HP 82, ability scores, the Unquiet trait, and two actions" width="1040" height="966" decoding="async">
+  <figcaption>A homebrew statblock prints like an SRD one, with a <strong>Homebrew</strong> tag instead of a compendium link. The trait and both actions came from the form.</figcaption>
+</figure>
 
 ## Run it at the table
 

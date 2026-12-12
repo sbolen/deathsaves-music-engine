@@ -68,6 +68,11 @@ The bot compares it with the previous packet and fires at most one stinger and o
 
 Creature type chooses the bed. Undead goes to `shadowfell`, fiends to `nine_hells`, dragons to `boss_lair`, aberrations to `astral_sea`, constructs to `forge_hall`, fey to `feywild`, giants to `mountain_pass`, celestials to `mount_celestia`, and elementals to `elemental_fire`. Ordinary humanoids, beasts, monstrosities, oozes, and plants stay on `combat`.
 
+<figure>
+  <img src="/blog/images/avrae/order-of-battle.jpg" alt="The table runner showing the current turn, round, initiative order, hit points, and conditions for a goblin fight" width="1600" height="1000" decoding="async">
+  <figcaption>The combat state in the runner: current turn, round, initiative order, HP, and conditions. The alias packs the same facts into one Discord message so the bot can compare packets.</figcaption>
+</figure>
+
 The alias caps the packet at 20 combatants so it fits one Discord message. Run `!ds sync` in the same channel as Avrae's combat. If `combat()` is empty, the alias crossfades to `tension` instead.
 
 ## What I tested

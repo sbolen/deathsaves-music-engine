@@ -27,3 +27,8 @@ Stems are rendered to the same rules individually, so a DM can pull the bells
 down without exposing a seam in the remaining layers. And a test measures the
 step across the loop point against the normal sample-to-sample step, so a
 regression fails the build instead of shipping as a click.
+
+<figure>
+  <img src="/blog/images/loop/stems.jpg" alt="The Dungeon stem mixer with separate sliders for drone, air, bells, and pulse over a 30-second preview" width="1600" height="1127" decoding="async">
+  <figcaption>The four stems of the Dungeon: drone, air, bells, and pulse. Each is loop-safe on its own, so pulling one down cannot expose a seam in the others.</figcaption>
+</figure>

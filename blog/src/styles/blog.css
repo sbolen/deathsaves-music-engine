@@ -312,6 +312,174 @@
   line-height: 1.5;
 }
 
+/* Images are buttons so the zoom target works from the keyboard. The button
+   is a wrapper only: the image keeps its own border and radius. */
+.blog-zoom {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+  font: inherit;
+  line-height: 0;
+}
+
+.blog-zoom:hover img,
+.blog-zoom:focus-visible img {
+  border-color: var(--accent);
+}
+
+.blog-zoom:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The lightbox is its own surface. A dark backdrop keeps the screenshot and
+   caption readable in both color modes, and the native <dialog> top layer
+   sits above the mini player without a z-index contest. */
+.blog-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0a0a0c;
+  color: #f1f3f5;
+  overflow: hidden;
+}
+
+.blog-lightbox::backdrop {
+  background: rgba(5, 5, 7, 0.94);
+}
+
+.blog-lightbox-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 64px 24px 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.blog-lightbox-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(94vw, 1600px);
+  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  cursor: zoom-in;
+  object-fit: contain;
+}
+
+.blog-lightbox-img.is-zoomed {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+
+.blog-lightbox-img:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.blog-lightbox-caption {
+  max-width: 78ch;
+  margin: 0;
+  color: rgba(241, 243, 245, 0.78);
+  font-family: var(--sans);
+  font-size: var(--type-small);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.blog-lightbox-hint {
+  margin: 0;
+  color: rgba(241, 243, 245, 0.52);
+  font-family: var(--sans);
+  font-size: var(--type-label);
+  letter-spacing: 0.04em;
+}
+
+.blog-lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.72);
+  color: #f1f3f5;
+  cursor: pointer;
+}
+
+.blog-lightbox-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.blog-lightbox-close:hover,
+.blog-lightbox-close:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.blog-lightbox-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+html.blog-lightbox-open,
+html.blog-lightbox-open body {
+  overflow: hidden;
+}
+
+@media (max-width: 720px) {
+  .blog-lightbox-inner {
+    padding: 56px 12px 20px;
+  }
+
+  .blog-lightbox-img {
+    max-width: 96vw;
+    max-height: calc(100vh - 130px);
+    max-height: calc(100dvh - 130px);
+  }
+
+  .blog-lightbox-close {
+    top: 10px;
+    right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-zoom,
+  .blog-zoom img {
+    transition: none;
+  }
+}
+
 .blog-prose table {
   width: 100%;
   border-collapse: collapse;

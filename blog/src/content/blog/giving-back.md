@@ -20,4 +20,9 @@ everyone was deep into the lore of the campaign.
 
 I wanted to give back to the community that meant so much to me, so I took on this project.
 
+<figure>
+  <img src="/blog/images/giving-back/site.jpg" alt="The DeathSaves.rip landing page with the SRD search, encounter builder, and scene mixer live demo" width="1600" height="1000" decoding="async">
+  <figcaption>The site that came out of it: procedural ambience, an SRD search, an encounter builder, and a table runner in one free tab.</figcaption>
+</figure>
+
 If there is *anything* that you want to see created to help your VTT or physical table play D&D, please let me know! And give me a follow on Bluesky: [@deathsaves.rip](https://bsky.app/profile/deathsaves.rip).

@@ -18,6 +18,11 @@ Normal text gets 4.5:1. Large text and UI graphics get 3:1. That is [WCAG 2.2 AA
 
 Every color resolves through a token. [Ten palettes](/colophon.html#color) cover a default orange and the nine classic D&D alignments; each has a dark and light variant. Light mode is not an inversion. The dark-mode link orange `#fd7e14` measures 6.60:1 on the dark panel; on the light page it would be 2.17:1. The light palette re-derives that accent to `#b84214`, which measures 4.63:1 against the darkest light stop.
 
+<figure>
+  <img src="/blog/images/accessibility/palettes.jpg" alt="The ten alignment palettes on the colophon, each showing a dark and a light swatch pair" width="1600" height="902" decoding="async">
+  <figcaption>Ten palettes, each with a dark and light variant. Every color resolves through a token, and the light palette re-derives its accent instead of inverting the dark one.</figcaption>
+</figure>
+
 The measurement surface matters. In dark mode I check against the lightest panel the text can land on, `#1c1c22`, not the page gradient behind it. In light mode I check against the darkest page stop, `#e9ecef`. A label can pass on the page and fail on a tinted card, which is exactly what happened once.
 
 | Role | Color on surface | Ratio | WCAG 2.2 |

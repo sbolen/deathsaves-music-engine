@@ -119,9 +119,19 @@ The generosity control is the final dial: 0.5× to 2.0× in 0.25 steps. It multi
 
 In the encounter builder, the loot panel sits under Difficulty. It reads the party, the level, the monsters, and the difficulty label, then updates as the roster changes. **Auto** picks the parcel: Low and Easy fights get a purse, Moderate through Hard get a hoard, and Deadly or a dragon or legendary monster gets a boss hoard. The four buttons let a DM overrule it.
 
+<figure>
+  <img src="/blog/images/loot/encounter-loot.jpg" alt="The encounter builder loot panel showing a hoard with 500 sp, 164 gp, 4 pp, a gemstone bracelet, and a Feather Token" width="1132" height="826" decoding="async">
+  <figcaption>The loot panel in the encounter builder: a hoard for six ghouls. The parcel shows coins, valuables, magic items, the generosity dial, and a <em>Why this?</em> disclosure.</figcaption>
+</figure>
+
 The panel shows the coins, the valuables, and the magic items. **Roll again** changes the seed. **Copy** puts the whole parcel on the clipboard in a form that fits a session note. The block prints with the encounter. The seed and the parcel travel in the URL and the saved record, so a shared link opens the same parcel on another device.
 
 The runner shows the same suggestion first in its side column. It has the same controls and an **Awarded** checkbox that persists with the encounter. That checkbox is the small piece I use most: it turns the suggestion into a record of what the party actually took.
+
+<figure>
+  <img src="/blog/images/loot/runner-loot.jpg" alt="The table runner suggested loot panel showing a hoard, its coins and item, the generosity dial, and the Awarded checkbox" width="740" height="994" decoding="async">
+  <figcaption>The runner shows the same parcel in its side column, with the same controls and the <strong>Awarded</strong> checkbox that turns the suggestion into a record of what the party took.</figcaption>
+</figure>
 
 Every panel has a **Why this?** disclosure. It names the loot CR, the percentage of a level, the carrier, and the multipliers, then links to the [full table](/loot.html). I wanted the math to be visible. A suggestion that cannot explain itself is just another random table.
 
