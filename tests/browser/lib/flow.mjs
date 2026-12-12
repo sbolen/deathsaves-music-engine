@@ -91,7 +91,7 @@ export async function runFlow({ adapter, baseUrl, report }) {
   }
 
   // ---- every document page stands on its own
-  for (const page of ["index", "toolkit", "runner", "campaign", "about", "colophon", "encounter"]) {
+  for (const page of ["index", "toolkit", "runner", "campaign", "about", "colophon", "privacy", "encounter"]) {
     try {
       await adapter.navigate(`${baseUrl}/${page}.html`);
       await sleep(900);

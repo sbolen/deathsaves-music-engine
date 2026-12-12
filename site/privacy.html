@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy — DeathSaves.rip</title>
+  <meta name="description" content="What DeathSaves.rip keeps in your browser, what leaves it when you opt in, and how to erase it. No account, no cookies, no analytics.">
+  <meta property="og:title" content="Privacy — DeathSaves.rip">
+  <meta property="og:description" content="Local-first by default. No account, no cookies, no analytics, and three optional server paths with a delete control for each.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="/favicon.svg?v=2026-12-03a" type="image/svg+xml">
+  <link rel="preload" href="/fonts/uncut-sans-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/theme.js?v=2026-12-13a"></script>
+  <link rel="stylesheet" href="/styles.css?v=2026-12-13d">
+  <link rel="stylesheet" href="/mini-player.css?v=2026-12-15a">
+</head>
+<body>
+  <!-- @include header section="about" page="privacy" -->
+
+  <main id="main">
+    <section class="about-hero" id="top">
+      <div class="about-hero-copy">
+        <h1>Privacy,<br><em>plainly.</em></h1>
+        <p class="lede">
+          DeathSaves is local-first. There is no account, no email, no analytics,
+          and no cookie of its own. Your campaigns, notebook, encounters, and
+          table state live in this browser unless you turn on a sync code. This
+          page is the full list of what stays and what leaves.
+        </p>
+      </div>
+
+      <aside class="hero-card about-hero-card" aria-label="Privacy at a glance">
+        <div class="card-glyph" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2>At a glance</h2>
+        <dl class="mini-stats">
+          <div><dt>Accounts</dt><dd>none</dd></div>
+          <div><dt>Cookies</dt><dd>none of the site's own</dd></div>
+          <div><dt>Analytics</dt><dd>none</dd></div>
+          <div><dt>Sync</dt><dd>opt-in, encrypted</dd></div>
+          <div><dt>Host</dt><dd>Cloudflare</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <nav class="about-jump" aria-label="On this page">
+      <a href="#local">What stays local</a>
+      <a href="#leaves">What leaves the browser</a>
+      <a href="#server">What the server stores</a>
+      <a href="#logs">Logs and third parties</a>
+      <a href="#choices">Your choices</a>
+    </nav>
+
+    <section class="section" id="local">
+      <div class="section-head">
+        <h2>Yours in the browser.</h2>
+        <p class="section-lede">
+          Campaigns, notebooks, encounters, and table state are written to
+          localStorage or sessionStorage. None of it needs a sign-in, and none
+          of it is uploaded unless you open a sync code.
+        </p>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Data kept in this browser">
+        <table class="about-table">
+          <caption class="sr-only">Browser records used by DeathSaves.rip</caption>
+          <thead>
+            <tr>
+              <th scope="col">Browser key</th>
+              <th scope="col">What it holds</th>
+              <th scope="col">Storage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>deathsaves.campaigns.v2</code></th>
+              <td>Campaigns, sessions and recaps, party, loot, combat history, notebook cards and links, and handouts.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves-runner-v1</code><br><code>deathsaves-runner-party-v1</code></th>
+              <td>The current fight, its combatants, and the party mirror used by the runner.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves.encounters.v1</code><br><code>deathsaves.homebrew.v1</code></th>
+              <td>Saved encounters and custom monsters kept on this device.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves.table.v1</code></th>
+              <td>Active scene, stem levels, volume, mood, cue preferences, and the last tool used.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves-mini-player</code></th>
+              <td>The playback position handed from one page to the next.</td>
+              <td>sessionStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves-theme</code><br><code>deathsaves-mode</code></th>
+              <td>The chosen theme and light or dark mode.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves.sync.v1</code></th>
+              <td>The sync code and the id derived from it. The code itself is never sent in a request.</td>
+              <td>localStorage</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>deathsaves.share.v1</code></th>
+              <td>The share tokens remembered for each campaign, so a link can be refreshed or revoked.</td>
+              <td>localStorage</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="legal-copy">
+        <p>
+          These are browser records, not accounts. Anyone with access to this
+          browser profile can read them, so use a private window or clear site
+          data on a shared machine. Clearing site data erases all of it. The app
+          also has delete controls for a campaign, a notebook card, a saved
+          encounter, and a homebrew monster.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="leaves">
+      <div class="section-head">
+        <h2>What leaves the browser.</h2>
+        <p class="section-lede">
+          There are only three optional paths for your content off the device:
+          the encrypted campaign sync, saved encounters and homebrew, and a
+          published share link. Each one has a delete control.
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <h3>Campaign sync is encrypted.</h3>
+        <p>
+          If you create a sync code, the browser derives an AES-GCM key from it
+          with PBKDF2 and 250,000 iterations, then encrypts the whole campaign
+          library. The upload is one ciphertext blob under SHA-256(code). The
+          server stores the salt, IV, ciphertext, and timestamps; it never
+          receives the code or the plaintext. Lose the code and the copy cannot
+          be read. Disconnecting forgets the code on this device but leaves the
+          encrypted copy on the server.
+        </p>
+
+        <h3>Saved encounters and homebrew are not encrypted.</h3>
+        <p>
+          With a sync code open, the encounter builder and homebrew editor sync
+          named records so another device can load them. These rows are stored
+          as plain JSON in D1, keyed to SHA-256(code) in the
+          <code>x-ds-owner</code> header. The server can read the name, ruleset,
+          roster, and homebrew text. They are not part of the encrypted campaign
+          blob. Delete a record in the app to delete its row, or delete the sync
+          code to remove the rows stored under it.
+        </p>
+
+        <h3>Share links are public capabilities.</h3>
+        <p>
+          Publishing a player view creates a public link. The browser hashes a
+          random token with SHA-256 and sends a player-safe payload under that
+          hash; the raw token stays in the URL fragment, so it is not sent in
+          the request or the server logs. The payload contains the campaign
+          title, party, played sessions and recaps, non-secret cards, and
+          claimed loot. Anyone with the link can read it. Revoke the link from
+          the campaign page to delete the row.
+        </p>
+
+        <h3>Encounter codes travel in the URL.</h3>
+        <p>
+          A copyable encounter code puts the roster in the link. Loading that
+          link sends the URL to the server, so treat the link like the encounter
+          itself. Share links avoid this by keeping the token in the fragment.
+        </p>
+
+        <h3>Everything else stays put.</h3>
+        <p>
+          Opening the compendium, building an encounter, running a fight, moving
+          the table display, or playing audio does not store a row on the
+          server. Search data and audio are static files served from
+          deathsaves.rip. The player display uses BroadcastChannel and never
+          leaves this browser.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="server">
+      <div class="section-head">
+        <h2>What the server stores.</h2>
+        <p class="section-lede">
+          Only a sync code, a saved encounter, or a published share link writes
+          a row. There is no account table and no profile to delete.
+        </p>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Data stored on the server">
+        <table class="about-table">
+          <caption class="sr-only">Server records used by DeathSaves.rip</caption>
+          <thead>
+            <tr>
+              <th scope="col">Row</th>
+              <th scope="col">What it contains</th>
+              <th scope="col">Key</th>
+              <th scope="col">Removed by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Campaign sync blob</th>
+              <td>The encrypted campaign library: salt, IV, ciphertext, and updated and created timestamps.</td>
+              <td>SHA-256(code)</td>
+              <td>A newer save, or <strong>Delete everything</strong>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Saved encounter</th>
+              <td>The roster, name, ruleset, and timestamps as plain JSON.</td>
+              <td>SHA-256(code)</td>
+              <td>Deleting the record, or <strong>Delete everything</strong>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Homebrew monster</th>
+              <td>The statblock and name as plain JSON.</td>
+              <td>SHA-256(code)</td>
+              <td>Deleting the record, or <strong>Delete everything</strong>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Share link</th>
+              <td>The player-safe recap payload and timestamps.</td>
+              <td>SHA-256(token)</td>
+              <td>Revoking the link.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="legal-copy">
+        <p>
+          No row is created by browsing or playing a scene. The encounter sync
+          and a published share link each create a row only when you use them.
+          There is no automatic expiry: rows stay until you delete them or
+          replace them. Cloudflare's managed database may keep its own backups
+          under its terms; I do not keep a separate off-site copy.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="logs">
+      <div class="section-head">
+        <h2>Logs and third parties.</h2>
+        <p class="section-lede">
+          The site is static, served by Cloudflare, and has no analytics,
+          advertising, or tracking pixels.
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <h3>Cloudflare</h3>
+        <p>
+          Cloudflare processes each request needed to deliver the site and keeps
+          the standard request logs any host keeps: IP address, user agent,
+          requested URL, timestamp, and response status. Cloudflare also sends
+          network-error reporting headers, so a browser may send it a diagnostic
+          report when a connection fails. I do not export, combine, or profile
+          these logs to learn what you read, search, or play. Cloudflare handles
+          them under its own privacy terms.
+        </p>
+
+        <h3>Ko-fi support button</h3>
+        <p>
+          The footer's support button loads a small widget script and two images
+          from <code>storage.ko-fi.com</code>. Those requests expose your IP
+          address and standard request headers to Ko-fi. The widget sets no
+          cookie here, and the site strips the Google Fonts request it would
+          otherwise add. I receive no analytics from it.
+        </p>
+
+        <h3>Fonts, audio, and links</h3>
+        <p>
+          Fonts and audio are served from deathsaves.rip, not a font or media
+          CDN. Links to GitHub, Discord, Bluesky, YouTube, Ko-fi, and this
+          site's author take you to other sites when you click them, and those
+          sites have their own policies.
+        </p>
+
+        <h3>Cookies</h3>
+        <p>
+          The site sets no cookies of its own. Preferences use localStorage,
+          which stays in the browser and is not attached to requests. Cloudflare
+          can set a security cookie if it challenges a request; that is bot
+          protection, not advertising. With no analytics, ad scripts, or
+          tracking pixels, there is nothing for a consent banner to manage
+          today. If that changes, the banner and this page will change first.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="choices">
+      <div class="section-head">
+        <h2>Your choices.</h2>
+        <p class="section-lede">
+          Keep it local, disconnect the code, or delete the server rows. None of
+          it requires an email or a support ticket.
+        </p>
+      </div>
+
+      <div class="legal-copy">
+        <h3>Keep it local</h3>
+        <ul>
+          <li>Clear site data in your browser to erase every local record.</li>
+          <li>Delete a campaign, card, saved encounter, or homebrew monster in the app.</li>
+          <li>Use a private window when you do not want anything to persist.</li>
+        </ul>
+
+        <h3>Disconnect or delete the sync code</h3>
+        <ul>
+          <li>
+            <strong>Disconnect</strong> forgets the code on this device. The
+            encrypted campaign copy stays on the server, and entering the code
+            again reconnects it.
+          </li>
+          <li>
+            <strong>Delete everything</strong> erases the campaigns in this
+            browser, the encrypted sync blob, and the saved encounters and
+            homebrew stored under that code on the server. The code stops
+            working everywhere. Encounter and homebrew copies already on this
+            device are local; remove them in the app or clear site data.
+          </li>
+          <li>
+            <strong>Share links are separate.</strong> Deleting a sync code does
+            not revoke links you already published. Revoke each link from the
+            campaign page first if you want it gone.
+          </li>
+        </ul>
+
+        <h3>The Discord bot</h3>
+        <p>
+          The Discord bot has its own storage and its own notice. It stores
+          server-level scene and volume state, reads only the allowlisted Avrae
+          bot for the optional bridge, and never records voice. See
+          <a href="/bot/privacy.html">Discord bot privacy</a> for the full list.
+        </p>
+
+        <h3>Children</h3>
+        <p>
+          The site is not directed at children under 13 (or the minimum age in
+          your country) and does not knowingly collect their data. The Discord
+          bot follows Discord's age rules.
+        </p>
+
+        <h3>Changes and contact</h3>
+        <p>
+          Material changes will be posted on this page. Questions, corrections,
+          or a deletion request can go to
+          <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
+        </p>
+        <p class="legal-updated">Last updated: 12 December 2026</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include footer section="about" -->
+  <script src="/page-nav.js?v=2026-12-16c" defer></script>
+  <script src="/nav.js?v=2026-12-06b" defer></script>
+  <script src="/table-state.js?v=2026-12-15a" defer></script>
+  <script src="/table-mood.js?v=2026-12-15a" defer></script>
+  <script src="/mini-player.js?v=2026-12-15a" defer></script>
+  <script src="/site-play.js?v=2026-12-13a" defer></script>
+  <script src="/support.js?v=2026-12-08a" defer></script>
+</body>
+</html>
