@@ -1,16 +1,16 @@
 # Session log — DeathSaves.rip
 
 > **Current handoff:** see `../HANDOFF.md` (parent workspace) before reading this
-> log. Last shipped: the session conductor and notebook Phase 2b on `main`
-> `818325c`.
+> log. Last merged: PRs #1–#11 on `main` `358c7b5`; PR #12 (site privacy
+> notice) is open.
 
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-12
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
 - **Latest feature commit:** the Discord bot M4 build (see the 2026-12-08
   entry); before it, the audit pass and the landing distill.
-- **State:** 10 pages (8 core + bot privacy/terms); 76 scenes, 49 stingers, 37
+- **State:** 14 pages (12 core + bot privacy/terms); 77 scenes, 49 stingers, 37
   Python tests; a campaign library
   with encrypted sync codes and deletion; D1 database `deathsaves`; a
   cross-browser smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`);
@@ -1662,3 +1662,34 @@ the deleted link then returned 404.
 `blog/src/content/blog/the-whole-night.md` (`draft: false`). It covers the
 conductor, table mode/display, score, palette/undo, notebook Phases 0–4,
 sharing, and Discord.
+
+## 2026-12-12 — Site-wide privacy notice (PR #12)
+
+**Why this slice.** The privacy notice was the last **Next** item before reach
+and Discord operations, and it had to wait for the DM expansion because that
+added notebook, share, and encounter data. The site already described parts of
+the model on `about.html#privacy`, but there was no single page for the whole
+website and no statement for the plaintext saved-encounter rows.
+
+**The notice.** New `site/privacy.html`. It lists every browser key, the
+encrypted campaign sync (PBKDF2 + AES-GCM under SHA-256(code)), the plaintext
+saved encounters and homebrew keyed by the same code hash, public share links
+with the token in the fragment, encounter codes in query strings, Cloudflare
+request logs and network-error reports, the Ko-fi widget, the no-analytics and
+no-cookie position, retention, and each delete control. The footer and About
+nav now point at `/privacy.html`; `about.html#privacy` separates the encrypted
+campaign sync from the plaintext encounter rows; the Discord page is retitled
+**Discord bot privacy** and cross-links the site notice.
+
+**Erasure fix.** `DELETE /api/sync/:id` now deletes `saved_encounters` for the
+same owner in the same D1 batch as the `sync_blobs` row. Before this, **Delete
+everything** removed the encrypted campaign and forgot the code but left the
+readable encounter rows in D1. The dialog now names the encounter rows and says
+published share links are revoked separately.
+
+**Verified.** `make test-js` passes, including the new offline
+`tests/test_sync_api.mjs` cascade test. `make html` builds 14 pages. In-app
+browser at 888x804: `/privacy.html` and `/bot/privacy.html` load with no console
+errors; nav state, footer link, tables, and cross-links render correctly.
+
+**Shipped.** PR #12 is open; not merged or deployed yet.

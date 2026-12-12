@@ -71,12 +71,20 @@ export async function onRequestGet(context) {
   }
 }
 
+/* Deleting a sync code is account deletion for that code. The encrypted blob
+   and the saved encounters/homebrew owned by the same SHA-256(code) go
+   together, so a code that stops working cannot leave readable rows behind.
+   Share links are separate capabilities and are revoked from the campaign
+   page, not here. */
 export async function onRequestDelete(context) {
   try {
     requireSameOrigin(context.request);
     const id = context.params.id;
     checkId(id);
-    await context.env.DB.prepare("DELETE FROM sync_blobs WHERE id = ?").bind(id).run();
+    await context.env.DB.batch([
+      context.env.DB.prepare("DELETE FROM saved_encounters WHERE owner = ?").bind(id),
+      context.env.DB.prepare("DELETE FROM sync_blobs WHERE id = ?").bind(id),
+    ]);
     return json({ ok: true });
   } catch (error) {
     return failure(error);

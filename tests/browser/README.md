@@ -30,7 +30,7 @@ automation switched on.
   reload resumes audio with the graph intact.
 - Page behaviours re-bind after a soft entry (the toolkit search still works).
 - Back stays in-document.
-- All seven document pages load standalone with their title and `<main>`.
+- All eight document pages load standalone with their title and `<main>`.
 
 The harness wraps `AudioContext`, `createAnalyser`, `createGain`, and
 `createMediaElementSource` in the page, so these are observations of the real

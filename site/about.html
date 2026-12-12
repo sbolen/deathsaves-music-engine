@@ -522,11 +522,17 @@
           </p>
           <p>
             <strong>Sync is opt-in and encrypted.</strong> If you create a code,
-            the browser derives an AES-GCM key with PBKDF2 and uploads only an
-            encrypted blob under a hash of the code. I never receive the code
-            or the plaintext. Lose the code and the copy cannot be read.
-            Disconnecting a code forgets it on this device; the encrypted copy
-            stays on the server.
+            the browser derives an AES-GCM key with PBKDF2 and uploads the
+            campaign library as one encrypted blob under a hash of the code. I
+            never receive the code or the campaign plaintext. Lose the code and
+            the copy cannot be read. Disconnecting a code forgets it on this
+            device; the encrypted copy stays on the server.
+          </p>
+          <p>
+            <strong>Saved encounters are separate.</strong> With a code open,
+            saved encounters and homebrew monsters sync as plain JSON under the
+            same code hash so another device can load them. The server can read
+            those rows; they are not part of the encrypted campaign blob.
           </p>
           <p>
             <strong>No analytics, no ad scripts, no tracking pixels.</strong> I
@@ -545,6 +551,10 @@
             <div>
               <dt>Party &amp; encounters</dt>
               <dd>localStorage, keyed to the encounter signature.</dd>
+            </div>
+            <div>
+              <dt>Saved encounters</dt>
+              <dd>localStorage; with a sync code, plain JSON in D1 so another device can load them.</dd>
             </div>
             <div>
               <dt>Scene &amp; mixer</dt>
@@ -568,7 +578,9 @@
           which processes the request needed to deliver the page and keeps the
           standard logs any host keeps. The footer's Ko-fi support button loads
           a script from Ko-fi's CDN. Neither is used by me to profile what you
-          read, search, or play.
+          read, search, or play. The full notice covers the encrypted sync,
+          saved encounters, share links, and every delete control:
+          <a href="/privacy.html">read the privacy notice</a>.
         </p>
       </div>
     </section>
