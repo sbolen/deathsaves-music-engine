@@ -21,7 +21,7 @@
 
 .loot-modes .chip[aria-pressed="true"] {
   border-color: var(--highlight);
-  color: var(--text);
+  color: var(--accent-contrast);
 }
 
 .loot-meta {
@@ -321,7 +321,7 @@
   color: var(--faint);
   font-size: var(--type-small);
   line-height: 1.55;
-  max-width: 80ch;
+  max-width: var(--measure-copy);
 }
 
 .loot-page-grid {
@@ -339,9 +339,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background:
-    radial-gradient(120% 100% at 100% 0%, var(--glow), transparent 60%),
-    linear-gradient(165deg, var(--table-1), var(--table-2));
+  background: linear-gradient(165deg, var(--table-1), var(--table-2));
   padding: 18px 20px;
 }
 
@@ -463,5 +461,16 @@
   .loot-page-stats dd {
     font-size: 1.3rem;
     white-space: nowrap;
+  }
+}
+
+/* The narrowest phones can fit the four stats across two columns, but only
+   if each cell stacks its label above its value. Side by side, "Generosity"
+   and "0.5–2×" paint into the next cell at 320px. */
+@media (max-width: 420px) {
+  .loot-page-stats div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 }

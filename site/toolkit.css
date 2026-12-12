@@ -26,17 +26,7 @@
 }
 
 .toolkit-hero h1 {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(2.2rem, 5vw, 3.6rem);
-  line-height: 1.04;
   margin: 0 0 16px;
-  letter-spacing: -0.01em;
-}
-
-.toolkit-hero h1 em {
-  color: var(--accent);
-  font-style: italic;
 }
 
 .toolkit-hero .lede {
@@ -824,11 +814,29 @@
 
 .legal-note {
   margin-top: 16px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: var(--type-small);
-  max-width: 80ch;
+  max-width: var(--measure-copy);
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+
+.legal-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 44px;
+  margin-top: 16px;
+}
+.legal-split .legal-note { margin-top: 0; }
+
+/* A single note under the license cards centers instead of hugging the left
+   edge of a full-width section. */
+@media (min-width: 900px) {
+  .toolkit-legal > .legal-note { margin-inline: auto; }
+}
+
+@media (max-width: 860px) {
+  .legal-split { grid-template-columns: 1fr; }
 }
 
 /* ------------------------------------------------------------ responsive */

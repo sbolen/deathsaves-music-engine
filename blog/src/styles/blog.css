@@ -53,12 +53,7 @@
 
 .blog-masthead h1 {
   margin: 0 0 0.2em;
-  font-family: var(--serif);
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  max-width: 21ch;
 }
 
 .blog-dek {
@@ -66,6 +61,31 @@
   margin: 0;
   color: var(--muted);
   text-wrap: pretty;
+}
+
+/* The blog masthead matches the site's section heads: the title and its dek
+   share the row instead of stacking in the left half. */
+@media (min-width: 900px) {
+  .blog-masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 4px 48px;
+    align-items: center;
+  }
+  .blog-masthead h1 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .blog-masthead .blog-dek {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    max-width: none;
+  }
+}
+@media (min-width: 1100px) {
+  .blog-masthead { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
 }
 
 .blog-ledger {
@@ -184,12 +204,7 @@
 
 .blog-post h1 {
   margin: 0 0 0.25em;
-  font-family: var(--serif);
-  font-size: clamp(2.1rem, 5vw, 3.2rem);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  max-width: 21ch;
 }
 
 .blog-post-meta {
@@ -250,6 +265,7 @@
   color: var(--code-text);
   padding: 0.12em 0.35em;
   border-radius: 4px;
+  overflow-wrap: anywhere;
 }
 
 .blog-prose pre {

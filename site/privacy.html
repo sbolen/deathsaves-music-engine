@@ -14,7 +14,7 @@
   <link rel="preload" href="/fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js?v=2026-12-13a"></script>
-  <link rel="stylesheet" href="/styles.css?v=2026-12-13d">
+  <link rel="stylesheet" href="/styles.css?v=2026-12-17c">
   <link rel="stylesheet" href="/mini-player.css?v=2026-12-15a">
 </head>
 <body>
@@ -141,55 +141,65 @@
         </p>
       </div>
 
-      <div class="legal-copy">
-        <h3>Campaign sync is encrypted.</h3>
-        <p>
-          If you create a sync code, the browser derives an AES-GCM key from it
-          with PBKDF2 and 250,000 iterations, then encrypts the whole campaign
-          library. The upload is one ciphertext blob under SHA-256(code). The
-          server stores the salt, IV, ciphertext, and timestamps; it never
-          receives the code or the plaintext. Lose the code and the copy cannot
-          be read. Disconnecting forgets the code on this device but leaves the
-          encrypted copy on the server.
-        </p>
+      <div class="legal-copy legal-copy--columns">
+        <div class="legal-block">
+          <h3>Campaign sync is encrypted.</h3>
+          <p>
+            If you create a sync code, the browser derives an AES-GCM key from it
+            with PBKDF2 and 250,000 iterations, then encrypts the whole campaign
+            library. The upload is one ciphertext blob under SHA-256(code). The
+            server stores the salt, IV, ciphertext, and timestamps; it never
+            receives the code or the plaintext. Lose the code and the copy cannot
+            be read. Disconnecting forgets the code on this device but leaves the
+            encrypted copy on the server.
+          </p>
+        </div>
 
-        <h3>Saved encounters and homebrew are not encrypted.</h3>
-        <p>
-          With a sync code open, the encounter builder and homebrew editor sync
-          named records so another device can load them. These rows are stored
-          as plain JSON in D1, keyed to SHA-256(code) in the
-          <code>x-ds-owner</code> header. The server can read the name, ruleset,
-          roster, and homebrew text. They are not part of the encrypted campaign
-          blob. Delete a record in the app to delete its row, or delete the sync
-          code to remove the rows stored under it.
-        </p>
+        <div class="legal-block">
+          <h3>Saved encounters and homebrew are not encrypted.</h3>
+          <p>
+            With a sync code open, the encounter builder and homebrew editor sync
+            named records so another device can load them. These rows are stored
+            as plain JSON in D1, keyed to SHA-256(code) in the
+            <code>x-ds-owner</code> header. The server can read the name, ruleset,
+            roster, and homebrew text. They are not part of the encrypted campaign
+            blob. Delete a record in the app to delete its row, or delete the sync
+            code to remove the rows stored under it.
+          </p>
+        </div>
 
-        <h3>Share links are public capabilities.</h3>
-        <p>
-          Publishing a player view creates a public link. The browser hashes a
-          random token with SHA-256 and sends a player-safe payload under that
-          hash; the raw token stays in the URL fragment, so it is not sent in
-          the request or the server logs. The payload contains the campaign
-          title, party, played sessions and recaps, non-secret cards, and
-          claimed loot. Anyone with the link can read it. Revoke the link from
-          the campaign page to delete the row.
-        </p>
+        <div class="legal-block">
+          <h3>Share links are public capabilities.</h3>
+          <p>
+            Publishing a player view creates a public link. The browser hashes a
+            random token with SHA-256 and sends a player-safe payload under that
+            hash; the raw token stays in the URL fragment, so it is not sent in
+            the request or the server logs. The payload contains the campaign
+            title, party, played sessions and recaps, non-secret cards, and
+            claimed loot. Anyone with the link can read it. Revoke the link from
+            the campaign page to delete the row.
+          </p>
+        </div>
 
-        <h3>Encounter codes travel in the URL.</h3>
-        <p>
-          A copyable encounter code puts the roster in the link. Loading that
-          link sends the URL to the server, so treat the link like the encounter
-          itself. Share links avoid this by keeping the token in the fragment.
-        </p>
+        <div class="legal-block">
+          <h3>Encounter codes travel in the URL.</h3>
+          <p>
+            A copyable encounter code puts the roster in the link. Loading that
+            link sends the URL to the server, so treat the link like the encounter
+            itself. Share links avoid this by keeping the token in the fragment.
+          </p>
+        </div>
 
-        <h3>Everything else stays put.</h3>
-        <p>
-          Opening the compendium, building an encounter, running a fight, moving
-          the table display, or playing audio does not store a row on the
-          server. Search data and audio are static files served from
-          deathsaves.rip. The player display uses BroadcastChannel and never
-          leaves this browser.
-        </p>
+        <div class="legal-block">
+          <h3>Everything else stays put.</h3>
+          <p>
+            Opening the compendium, building an encounter, running a fight, moving
+            the table display, or playing audio does not store a row on the
+            server. Search data and audio are static files served from
+            deathsaves.rip. The player display uses BroadcastChannel and never
+            leaves this browser.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -262,44 +272,52 @@
         </p>
       </div>
 
-      <div class="legal-copy">
-        <h3>Cloudflare</h3>
-        <p>
-          Cloudflare processes each request needed to deliver the site and keeps
-          the standard request logs any host keeps: IP address, user agent,
-          requested URL, timestamp, and response status. Cloudflare also sends
-          network-error reporting headers, so a browser may send it a diagnostic
-          report when a connection fails. I do not export, combine, or profile
-          these logs to learn what you read, search, or play. Cloudflare handles
-          them under its own privacy terms.
-        </p>
+      <div class="legal-copy legal-copy--columns">
+        <div class="legal-block">
+          <h3>Cloudflare</h3>
+          <p>
+            Cloudflare processes each request needed to deliver the site and keeps
+            the standard request logs any host keeps: IP address, user agent,
+            requested URL, timestamp, and response status. Cloudflare also sends
+            network-error reporting headers, so a browser may send it a diagnostic
+            report when a connection fails. I do not export, combine, or profile
+            these logs to learn what you read, search, or play. Cloudflare handles
+            them under its own privacy terms.
+          </p>
+        </div>
 
-        <h3>Ko-fi support button</h3>
-        <p>
-          The footer's support button loads a small widget script and two images
-          from <code>storage.ko-fi.com</code>. Those requests expose your IP
-          address and standard request headers to Ko-fi. The widget sets no
-          cookie here, and the site strips the Google Fonts request it would
-          otherwise add. I receive no analytics from it.
-        </p>
+        <div class="legal-block">
+          <h3>Ko-fi support button</h3>
+          <p>
+            The footer's support button loads a small widget script and two images
+            from <code>storage.ko-fi.com</code>. Those requests expose your IP
+            address and standard request headers to Ko-fi. The widget sets no
+            cookie here, and the site strips the Google Fonts request it would
+            otherwise add. I receive no analytics from it.
+          </p>
+        </div>
 
-        <h3>Fonts, audio, and links</h3>
-        <p>
-          Fonts and audio are served from deathsaves.rip, not a font or media
-          CDN. Links to GitHub, Discord, Bluesky, YouTube, Ko-fi, and this
-          site's author take you to other sites when you click them, and those
-          sites have their own policies.
-        </p>
+        <div class="legal-block">
+          <h3>Fonts, audio, and links</h3>
+          <p>
+            Fonts and audio are served from deathsaves.rip, not a font or media
+            CDN. Links to GitHub, Discord, Bluesky, YouTube, Ko-fi, and this
+            site's author take you to other sites when you click them, and those
+            sites have their own policies.
+          </p>
+        </div>
 
-        <h3>Cookies</h3>
-        <p>
-          The site sets no cookies of its own. Preferences use localStorage,
-          which stays in the browser and is not attached to requests. Cloudflare
-          can set a security cookie if it challenges a request; that is bot
-          protection, not advertising. With no analytics, ad scripts, or
-          tracking pixels, there is nothing for a consent banner to manage
-          today. If that changes, the banner and this page will change first.
-        </p>
+        <div class="legal-block">
+          <h3>Cookies</h3>
+          <p>
+            The site sets no cookies of its own. Preferences use localStorage,
+            which stays in the browser and is not attached to requests. Cloudflare
+            can set a security cookie if it challenges a request; that is bot
+            protection, not advertising. With no analytics, ad scripts, or
+            tracking pixels, there is nothing for a consent banner to manage
+            today. If that changes, the banner and this page will change first.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -312,56 +330,66 @@
         </p>
       </div>
 
-      <div class="legal-copy">
-        <h3>Keep it local</h3>
-        <ul>
-          <li>Clear site data in your browser to erase every local record.</li>
-          <li>Delete a campaign, card, saved encounter, or homebrew monster in the app.</li>
-          <li>Use a private window when you do not want anything to persist.</li>
-        </ul>
+      <div class="legal-copy legal-copy--columns">
+        <div class="legal-block">
+          <h3>Keep it local</h3>
+          <ul>
+            <li>Clear site data in your browser to erase every local record.</li>
+            <li>Delete a campaign, card, saved encounter, or homebrew monster in the app.</li>
+            <li>Use a private window when you do not want anything to persist.</li>
+          </ul>
+        </div>
 
-        <h3>Disconnect or delete the sync code</h3>
-        <ul>
-          <li>
+        <div class="legal-block">
+          <h3>Disconnect or delete the sync code</h3>
+          <ul>
+            <li>
             <strong>Disconnect</strong> forgets the code on this device. The
             encrypted campaign copy stays on the server, and entering the code
             again reconnects it.
-          </li>
-          <li>
+            </li>
+            <li>
             <strong>Delete everything</strong> erases the campaigns in this
             browser, the encrypted sync blob, and the saved encounters and
             homebrew stored under that code on the server. The code stops
             working everywhere. Encounter and homebrew copies already on this
             device are local; remove them in the app or clear site data.
-          </li>
-          <li>
+            </li>
+            <li>
             <strong>Share links are separate.</strong> Deleting a sync code does
             not revoke links you already published. Revoke each link from the
             campaign page first if you want it gone.
-          </li>
-        </ul>
+            </li>
+          </ul>
+        </div>
 
-        <h3>The Discord bot</h3>
-        <p>
-          The Discord bot has its own storage and its own notice. It stores
-          server-level scene and volume state, reads only the allowlisted Avrae
-          bot for the optional bridge, and never records voice. See
-          <a href="/bot/privacy.html">Discord bot privacy</a> for the full list.
-        </p>
+        <div class="legal-block">
+          <h3>The Discord bot</h3>
+          <p>
+            The Discord bot has its own storage and its own notice. It stores
+            server-level scene and volume state, reads only the allowlisted Avrae
+            bot for the optional bridge, and never records voice. See
+            <a href="/bot/privacy.html">Discord bot privacy</a> for the full list.
+          </p>
+        </div>
 
-        <h3>Children</h3>
-        <p>
-          The site is not directed at children under 13 (or the minimum age in
-          your country) and does not knowingly collect their data. The Discord
-          bot follows Discord's age rules.
-        </p>
+        <div class="legal-block">
+          <h3>Children</h3>
+          <p>
+            The site is not directed at children under 13 (or the minimum age in
+            your country) and does not knowingly collect their data. The Discord
+            bot follows Discord's age rules.
+          </p>
+        </div>
 
-        <h3>Changes and contact</h3>
-        <p>
-          Material changes will be posted on this page. Questions, corrections,
-          or a deletion request can go to
-          <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
-        </p>
+        <div class="legal-block">
+          <h3>Changes and contact</h3>
+          <p>
+            Material changes will be posted on this page. Questions, corrections,
+            or a deletion request can go to
+            <a href="https://github.com/sbolen/deathsaves-music-engine/issues">github.com/sbolen/deathsaves-music-engine/issues</a>.
+          </p>
+        </div>
         <p class="legal-updated">Last updated: 12 December 2026</p>
       </div>
     </section>

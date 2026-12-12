@@ -1006,7 +1006,7 @@ function stingerCard(entry) {
   const label = entry.event || titleCase(entry.name);
   const seconds = Number(entry.duration_seconds || 0).toFixed(1);
   button.title = `Hit ${label} (${entry.name})`;
-  button.setAttribute("aria-label", `${label}. ${seconds} seconds. ${entry.description || ""}`);
+  button.setAttribute("aria-label", `${label}. ${seconds} s. ${entry.description || ""}`);
 
   button.addEventListener("click", () => hitStinger(button, entry));
   return button;

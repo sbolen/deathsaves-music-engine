@@ -23,9 +23,6 @@ body.share-page {
 .share-hero h1 {
   margin: 6px 0 8px;
   font-family: var(--serif);
-  font-size: clamp(2.1rem, 5vw, 3.6rem);
-  font-weight: 400;
-  line-height: 1.04;
 }
 
 .share-meta {

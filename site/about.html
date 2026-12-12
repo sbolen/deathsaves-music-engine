@@ -14,7 +14,7 @@
   <link rel="preload" href="fonts/sortsmillgoudy-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sortsmillgoudy-italic.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js?v=2026-12-13a"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-13d">
+  <link rel="stylesheet" href="styles.css?v=2026-12-17c">
   <link rel="stylesheet" href="mini-player.css?v=2026-12-15a">
 </head>
 <body>
@@ -150,13 +150,15 @@
         </aside>
       </div>
 
-      <h3 class="about-subhead">Four stems, one scene.</h3>
-      <p class="about-prose-wide">
-        Stems are the same scene split into four independent tracks. They are
-        individually loop-safe, reverb-matched, and loudness-normalized, which
-        is what lets you crossfade danger in and out without a seam or a level
-        jump.
-      </p>
+      <div class="about-subhead-row">
+        <h3 class="about-subhead">Four stems, one scene.</h3>
+        <p class="about-prose-wide">
+          Stems are the same scene split into four independent tracks. They are
+          individually loop-safe, reverb-matched, and loudness-normalized, which
+          is what lets you crossfade danger in and out without a seam or a level
+          jump.
+        </p>
+      </div>
 
       <p class="table-hint">Scroll sideways for all three columns →</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Stem roles">
@@ -703,7 +705,7 @@
         </p>
       </div>
 
-      <div class="about-prose about-prose-wide">
+      <div class="about-prose about-build-prose">
         <p>
           The engine is a Python package built on numpy and scipy. Every sound
           starts as an oscillator or a noise source — there are no sample
