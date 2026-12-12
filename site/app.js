@@ -1114,8 +1114,8 @@ async function init() {
     defaultScene = scenes.find((s) => s.name === "dungeon") || scenes[0];
     $("#hero-play").addEventListener("click", () => playScene(defaultScene));
 
-    // The shared player's header control (site-play.js) routes to the engine
-    // bridge registered above; the hub no longer needs its own launcher.
+    // The sound hub is the entry point for scene playback now; mark it as the
+    // last tool so the mini player and campaign page can offer it.
     if (window.TableState) window.TableState.setLastTool("sound");
   } catch (_) {
     showBuildError();

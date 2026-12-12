@@ -84,9 +84,6 @@
 /page-nav.js
   Cache-Control: no-cache
 
-/site-play.js
-  Cache-Control: no-cache
-
 /table-state.js
   Cache-Control: no-cache
 

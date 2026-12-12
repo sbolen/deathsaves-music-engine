@@ -130,10 +130,8 @@ adding one entry to `SECTIONS` in that script; do not copy the header into a
 page. `nav.js` handles the small-screen disclosure and the Sound scroll-spy; the
 nav stays visible without JavaScript.
 
-The standalone **Play** control in the header is wired by `site-play.js`: it
-resumes the saved scene through the shared player, on the sound hub as
-everywhere else, or falls back to `sound.html`. It mirrors playback state as
-Play or Pause.
+The header has no global playback control. Audio starts from the Sound hub or
+the mini player, so **Play** cannot be mistaken for a game action.
 
 ## Landing page
 
@@ -282,14 +280,14 @@ audio element, and the audio graph survive the trip, so a scene does not stop
 when the table opens the compendium mid-fight.
 
 - Shared modules (`theme.js`, `nav.js`, `table-state.js`, `campaign-state.js`,
-  `sync.js`, `mini-player.js`, `site-play.js`) load once. Everything else is a
+  `sync.js`, `mini-player.js`) load once. Everything else is a
   page behaviour and re-runs on entry.
 - Page scripts wrap themselves in a function so a second run cannot collide
   with the first, and they register anything bound outside their own markup
   through `SiteNav.hold()` / `SiteNav.onLeave()` so it can be released.
 - The header is not replaced — only its current item, section row, and wordmark
-  target — so the theme selector, the header Play button, and the nav disclosure
-  keep the elements they bound.
+  target — so the theme selector and the nav disclosure keep the elements they
+  bound.
 - Scroll positions are stored on each history entry and restored on Back, and
   cross-page hash links scroll after the swap.
 - Leaving the landing while its workbench demo is playing hands that scene to
