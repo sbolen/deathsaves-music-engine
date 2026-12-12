@@ -1,16 +1,16 @@
 # Session log — DeathSaves.rip
 
 > **Current handoff:** see `../HANDOFF.md` (parent workspace) before reading this
-> log. Last merged: PRs #1–#11 on `main` `358c7b5`; PR #12 (site privacy
-> notice) is open.
+> log. Last merged: PRs #1–#13 on `main`; the site privacy notice and War Choir
+> are shipped.
 
 - **Last updated:** 2026-12-12
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** the Discord bot M4 build (see the 2026-12-08
-  entry); before it, the audit pass and the landing distill.
-- **State:** 14 pages (12 core + bot privacy/terms); 77 scenes, 49 stingers, 37
+- **Latest feature commit:** the War Choir scene (PR #13); before it, the
+  site-wide privacy notice (PR #12) and the Discord bot M4 build.
+- **State:** 14 pages (12 core + bot privacy/terms); 78 scenes, 49 stingers, 37
   Python tests; a campaign library
   with encrypted sync codes and deletion; D1 database `deathsaves`; a
   cross-browser smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`);
@@ -1692,4 +1692,28 @@ published share links are revoked separately.
 browser at 888x804: `/privacy.html` and `/bot/privacy.html` load with no console
 errors; nav state, footer link, tables, and cross-links render correctly.
 
-**Shipped.** PR #12 is open; not merged or deployed yet.
+**Shipped.** PR #12 merged into `main` in `f8d6192`.
+
+## 2026-12-12 — War Choir combat scene (PR #13)
+
+**Why this slice.** A `war_choir` scene had been sitting uncommitted on `main`
+and in a `feature/war-choir` worktree that was 35 commits behind. The branch was
+rebuilt from current `main` so the catalog counts, sound page, and tests match
+the shipped tree.
+
+**The scene.** `war_choir` is the 78th scene: F2 Phrygian, the war pulse under
+an ensemble of choir and low brass, no melody, 7.2 kHz combat tilt, and stem
+targets that keep the drums in front of the bells. It reuses the existing
+ensemble and pulse schedulers; there is no new engine path.
+
+**Catalog and tests.** `README.md` and `site/sound.html` move to 78 scenes. The
+catalog test now expects 78, the brightness exception is the pair
+`{combat, war_choir}`, and a dedicated test checks the choir and low-brass
+voices, the war pulse, and the stem balance.
+
+**Verified.** `.venv/bin/python -m unittest tests.test_constraints -v` passes 40
+tests in 122 s. `make test-js` passes. `make html` builds 13 pages before the
+privacy merge, 14 after it.
+
+**Shipped.** PR #13 merged into `main` in `9ae94f3`. The scene's rendered audio
+is produced by the Pages workflow, not committed.

@@ -10,12 +10,11 @@ deferred work goes here first.
 
 _Last reviewed: 2026-12-12._
 
-**Current state:** PRs #1–#11 are merged; `main` is `358c7b5` (the DM-expansion
-screenshots, encounter codes, and post-release fixes). The DM expansion and
-Discord `/recap` + `/loot` are shipped and deployed. The release post is live at
-`/blog/the-whole-night/`. PR #12 adds the site-wide privacy notice. The remaining
-reach surfaces are queued below. See `HANDOFF.md` (parent workspace) before
-starting.
+**Current state:** PRs #1–#13 are merged. The DM expansion, Discord
+`/recap` + `/loot`, the site-wide privacy notice (PR #12), and the War Choir
+scene (PR #13) are shipped. The release post is live at
+`/blog/the-whole-night/`. The remaining reach surfaces and Discord operations
+are queued below. See `HANDOFF.md` (parent workspace) before starting.
 
 ## Priority key
 
@@ -173,6 +172,9 @@ The **DM notebook / campaign memory** section above extends this hub with typed
 entities and links; it is not a separate product.
 
 ## Audio & scenes
+
+**Shipped in PR #13:** `war_choir`, the 78th scene — the combat kit under open
+Phrygian choir and low-brass cadences, with the war drums still in front.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|

@@ -3,10 +3,9 @@
 > **Current live setup:** the `deathsaves` Pages project exists and
 > `https://deathsaves.rip` serves the site. The apex and `www` CNAMEs point to
 > `deathsaves.pages.dev`; a zone Page Rule sends `www.deathsaves.rip/*` to the
-> apex with a 301. The deployment was made with Wrangler OAuth. The GitHub
-> Action builds and tests, but its deploy step stays skipped until
-> `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are added as GitHub
-> secrets.
+> apex with a 301. The GitHub Action builds, tests, and deploys `dist/` to
+> Pages on every push to `main`; `CLOUDFLARE_API_TOKEN` and
+> `CLOUDFLARE_ACCOUNT_ID` are configured as repository secrets.
 
 The site is static: `dist/` is the publish directory. It is assembled from
 `site/` by `scripts/build_site.py`, which inlines the shared header and footer
