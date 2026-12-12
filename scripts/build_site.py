@@ -90,7 +90,7 @@ SECTIONS = {
         "pages": [
             {"id": "overview", "label": "Overview", "href": "/about.html"},
             {"id": "colophon", "label": "Colophon", "href": "/colophon.html"},
-            {"id": "privacy", "label": "Privacy", "href": "/bot/privacy.html"},
+            {"id": "privacy", "label": "Privacy", "href": "/privacy.html"},
             {"id": "terms", "label": "Terms", "href": "/bot/terms.html"},
         ],
     },
