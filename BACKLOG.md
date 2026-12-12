@@ -107,6 +107,7 @@ homebrew rows.
 | iOS Safari smoke coverage | Later | Before a mobile-focused release | `SESSION_LOG.md`: hardware mute and autoplay are the known traps |
 | Chromium smoke coverage | Later | Before a browser-focused release | `SESSION_LOG.md`: in-app browser review covers it today |
 | `impeccable init` / `document` pass | Later | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
+| Header **Play** button | Later | Remove the global `[data-play-launcher]` in the next header/navigation pass. It reads as both “play audio” and “play the game,” while it only controls the score. Keep the mini player and the Sound hub as the audio entry points; check pages with no mini player and the mobile header | `site/_partials/header.html`, `site/site-play.js`, script tags in `site/*.html`, `tests/browser/lib/flow.mjs` |
 
 ## Blog
 
