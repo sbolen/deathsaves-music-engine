@@ -2,7 +2,7 @@
 title: "The whole night, not just the scene"
 description: "The DM expansion turns DeathSaves from an ambience player into a session conductor, a table display, a notebook, and a player-safe recap."
 pubDate: "2026-12-11 22:20"
-updated: "2026-12-12 09:25"
+updated: "2026-12-13 15:16"
 category: Releases
 draft: false
 scene: hope
@@ -11,7 +11,7 @@ sceneTitle: Hope
 
 DeathSaves started as a way to set the room. Pick a scene, hear the room change. That is still the core, but the DM was doing the rest by hand: remembering the next beat, switching to combat, tracking who was bloodied, writing down what happened, and finding the recap before the next session.
 
-The DM expansion closes that loop. It is a run of ten merged slices, plus the Discord recap and loot commands. The product is no longer only a scene player. It is the DM’s score and stage manager: it knows what just happened, sets the room, and remembers the night.
+The DM expansion closes that loop. It is a run of eleven merged slices, plus the Discord recap and loot commands. The product is no longer only a scene player. It is the DM’s score and stage manager: it knows what just happened, sets the room, and remembers the night.
 
 ## The conductor runs the night
 
@@ -56,7 +56,7 @@ Undo is real. The runner keeps a bounded history of HP, temporary HP, conditions
 
 ## The notebook remembers
 
-The campaign notebook grew in four phases.
+The campaign notebook grew in five phases.
 
 **Session memory** added tags, search, a read-only notebook view, and Markdown and JSON export. **Core notebook** added typed cards — people, places, factions, threads, notes — with links, backlinks, DM-only cards, and quick capture. **The automatic record** added the party ledger, loot ledger, combat history, end-session write-back, and the recap.
 
@@ -80,6 +80,14 @@ The link opens a read-only page with print styling. **Revoke link** deletes the 
 
 The same share link now feeds Discord: `/recap` posts the player-safe recap, and `/loot` posts the claimed loot. The bot accepts a DeathSaves share URL or token, rejects foreign hosts, hashes the token locally, fetches the payload, posts it, and discards both. It stores neither.
 
+## Bring your own notebook
+
+The last phase is about not locking anyone in. **Import Markdown** reads one file per card. YAML frontmatter sets the type, name, tags, and DM-only flag; the folder name (`NPCs/`, `Places/`, `Threads/`) is the fallback type; inline `#tags` join the card’s tags. Obsidian wiki links and internal `.md` links become real notebook links. The import previews every card and session before anything saves, and a downloadable template shows the shape. A DeathSaves Markdown export still points at **Restore JSON** for a lossless round-trip.
+
+The notebook is also in the command palette now. `Cmd/Ctrl-K` searches cards and sessions beside the compendium and scenes; selecting one opens the card, or deep-links to it from another page. Sync changed too: the encrypted library still moves as one blob, but a pull or a conflict merges per card, per session, per loot row, and per combat by its own timestamp. Two devices can edit different parts of the same campaign without one replacing the other.
+
+That is the coexistence promise: bring the notebook you already keep, find it from the same search box, and keep it when the next device arrives.
+
 ## What did not change
 
 No models. No samples. No account. Local-first, with the same optional sync code.
@@ -88,7 +96,7 @@ The share links are the one new public surface. They store a player-safe payload
 
 ## What I tested
 
-The site suite is 112 JavaScript tests. The Discord bot is 59 tests. The browser smoke suite is 86 checks across WebKit and Firefox. I checked the conductor, table mode, the player display, the mood filters, the palette and undo, the builder, the share page, handout print mode, JSON restore, and the Discord helpers in Chrome.
+The site suite is 124 JavaScript tests. The Discord bot is 59 tests. The browser smoke suite is 88 checks across WebKit and Firefox. I checked the conductor, table mode, the player display, the mood filters, the palette and undo, the builder, the share page, Markdown import and cross-search, handout print mode, JSON restore, and the Discord helpers in Chrome.
 
 That is still one table and a test harness. It is not a claim about every projector, every iPad, or every Discord server.
 
@@ -96,4 +104,4 @@ That is still one table and a test harness. It is not a claim about every projec
 
 Open [the campaign hub](/campaign.html), start a session, and build the run sheet. Run the first fight in [the table runner](/runner.html), open the player display, and turn on table mode. At the end, finish the session and share the player view with the group.
 
-The next reach surface is still a choice: a Foundry module, remote room codes, or a convention one-shot kit. The privacy notice is the other piece due before the expansion gets a wider push. The loop is complete enough to show now, and that is the point of this release: the scene sets the room, but the session is the product.
+The next reach surface is still a choice: a Foundry module, remote room codes, or a convention one-shot kit. The privacy notice now covers browser storage, the encrypted sync blob, plaintext saved encounters and homebrew, share links, encounter codes in URLs, Cloudflare logs, the Ko-fi widget, retention, and deletion. The loop is complete enough to show now, and that is the point of this release: the scene sets the room, but the session is the product.
