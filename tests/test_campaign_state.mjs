@@ -369,3 +369,125 @@ test("updating a session can replace its tags", () => {
   });
   assert.deepEqual([...updated.sessions[0].tags], ["vault", "Sera"]);
 });
+
+test("markdown import resolves wiki links and sessions in one commit", () => {
+  const { CampaignState } = loadCampaignState();
+  const created = CampaignState.createCampaign("Imported");
+  const imported = CampaignState.importNotebook(created.id, {
+    entities: [
+      {
+        type: "npc",
+        name: "Sera Vann",
+        tags: "harbor",
+        refs: [{ target: "The Harbor" }, { target: "The Gate" }],
+      },
+      {
+        type: "location",
+        name: "The Harbor",
+        refs: [{ target: "Sera Vann" }],
+      },
+    ],
+    sessions: [{ title: "The Gate", notes: "They met at the gate.", tags: "harbor" }],
+  });
+
+  assert.equal(imported.entities.length, 2);
+  assert.equal(imported.sessions.length, 1);
+  const session = imported.sessions[0];
+  assert.equal(session.status, "next");
+  assert.equal(session.notes, "They met at the gate.");
+
+  const sera = imported.entities.find((entity) => entity.name === "Sera Vann");
+  const harbor = imported.entities.find((entity) => entity.name === "The Harbor");
+  assert.deepEqual(
+    plain(sera.links).sort((a, b) => a.type.localeCompare(b.type)),
+    [
+      { type: "location", id: harbor.id },
+      { type: "session", id: session.id },
+    ]
+  );
+  assert.deepEqual(plain(harbor.links), [{ type: "npc", id: sera.id }]);
+  assert.equal(imported.activeSessionId, session.id);
+});
+
+test("merging sync stores keeps newer edits per card and per session", () => {
+  const { CampaignState } = loadCampaignState();
+  const local = {
+    version: 2,
+    activeCampaignId: "c1",
+    updatedAt: 100,
+    campaigns: [
+      {
+        version: 4,
+        id: "c1",
+        name: "Local name",
+        createdAt: 10,
+        updatedAt: 100,
+        activeSessionId: "s1",
+        party: [{ id: "p1", name: "Mira", maxHp: 24, updatedAt: 100 }],
+        sessions: [
+          { id: "s1", title: "The Gate", notes: "local notes", status: "played", updatedAt: 300 },
+          { id: "s2", title: "The Road", status: "planned", updatedAt: 100 },
+        ],
+        entities: [
+          { id: "e1", type: "npc", name: "Sera", summary: "local", updatedAt: 500 },
+          { id: "e2", type: "location", name: "The Harbor", updatedAt: 100 },
+        ],
+        inventory: [{ id: "i1", kind: "coins", name: "Coins", addedAt: 100, updatedAt: 100 }],
+        combats: [{ id: "k1", name: "Ghouls", startedAt: 100, updatedAt: 100 }],
+      },
+    ],
+  };
+  const remote = {
+    version: 2,
+    activeCampaignId: "c1",
+    updatedAt: 200,
+    campaigns: [
+      {
+        version: 4,
+        id: "c1",
+        name: "Remote name",
+        createdAt: 10,
+        updatedAt: 200,
+        activeSessionId: "s1",
+        party: [{ id: "p1", name: "Mira", maxHp: 30, updatedAt: 300 }],
+        sessions: [
+          { id: "s1", title: "The Gate", notes: "remote notes", status: "played", updatedAt: 400 },
+          { id: "s3", title: "The Vault", status: "planned", updatedAt: 200 },
+        ],
+        entities: [
+          { id: "e1", type: "npc", name: "Sera", summary: "remote", updatedAt: 400 },
+          { id: "e3", type: "thread", name: "The Ledger", updatedAt: 200 },
+        ],
+        inventory: [
+          { id: "i1", kind: "coins", name: "Coins", claimed: true, addedAt: 100, updatedAt: 300 },
+        ],
+        combats: [
+          { id: "k1", name: "Ghouls", outcome: "victory", startedAt: 100, updatedAt: 300 },
+          { id: "k2", name: "The Vault", startedAt: 200, updatedAt: 200 },
+        ],
+      },
+    ],
+  };
+
+  const merged = CampaignState.mergeStores(local, remote);
+  const campaign = merged.campaigns[0];
+  assert.equal(campaign.name, "Remote name");
+  assert.deepEqual(
+    plain(campaign.sessions.map((session) => session.id)),
+    ["s1", "s2", "s3"]
+  );
+  assert.equal(campaign.sessions.find((session) => session.id === "s1").notes, "remote notes");
+  assert.deepEqual(
+    plain(campaign.entities.map((entity) => entity.id)),
+    ["e1", "e2", "e3"]
+  );
+  assert.equal(campaign.entities.find((entity) => entity.id === "e1").summary, "local");
+  assert.equal(campaign.party[0].maxHp, 30);
+  assert.equal(campaign.inventory[0].claimed, true);
+  assert.deepEqual(
+    plain(campaign.combats.map((combat) => combat.id)),
+    ["k1", "k2"]
+  );
+  assert.equal(campaign.combats.find((combat) => combat.id === "k1").outcome, "victory");
+  assert.equal(merged.activeCampaignId, "c1");
+});

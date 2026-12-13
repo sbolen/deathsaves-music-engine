@@ -263,7 +263,101 @@
     return [...scenes, ...stingers];
   }
 
+  /* ---------------------------------------------------------------- notebook */
+
+  const NOTEBOOK_TYPES = {
+    npc: "Person",
+    location: "Place",
+    faction: "Faction",
+    thread: "Thread",
+    note: "Note",
+  };
+
+  function readCampaign() {
+    try {
+      return root && root.CampaignState ? root.CampaignState.read() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function openNotebookEntry(kind, id) {
+    if (root && typeof root.DeathSavesOpenNotebook === "function") {
+      root.DeathSavesOpenNotebook(kind, id);
+      return;
+    }
+    if (root) {
+      root.location.href = `campaign.html?${kind}=${encodeURIComponent(id)}`;
+    }
+  }
+
+  function notebookResults(campaign, query) {
+    const tokens = terms(query);
+    if (!campaign || !tokens.length) return [];
+    const match = (value) => {
+      const body = normalise(value);
+      return tokens.every((token) => body.includes(token));
+    };
+    const results = [];
+
+    (Array.isArray(campaign.entities) ? campaign.entities : []).forEach((entity) => {
+      const fields = entity.fields ? Object.values(entity.fields).join(" ") : "";
+      if (
+        !match(
+          [
+            entity.name,
+            entity.summary,
+            entity.body,
+            fields,
+            (entity.tags || []).join(" "),
+          ].join(" ")
+        )
+      ) {
+        return;
+      }
+      const tags = (entity.tags || []).slice(0, 2).join(" · ");
+      results.push({
+        id: `notebook:entity:${entity.id}`,
+        title: entity.name,
+        subtitle: `${NOTEBOOK_TYPES[entity.type] || "Notebook"}${tags ? ` · ${tags}` : ""}${
+          entity.secret ? " · DM only" : ""
+        }`,
+        group: "Notebook",
+        keywords: [entity.summary, entity.body, fields].filter(Boolean).join(" "),
+        run: () => openNotebookEntry("entity", entity.id),
+      });
+    });
+
+    (Array.isArray(campaign.sessions) ? campaign.sessions : []).forEach((session) => {
+      if (!match([session.title, session.notes, (session.tags || []).join(" ")].join(" "))) {
+        return;
+      }
+      const tags = (session.tags || []).slice(0, 2).join(" · ");
+      const status = normalise(session.status || "planned");
+      results.push({
+        id: `notebook:session:${session.id}`,
+        title: session.title,
+        subtitle: `Session · ${titleCase(status)}${tags ? ` · ${tags}` : ""}`,
+        group: "Notebook",
+        keywords: session.notes || "",
+        run: () => openNotebookEntry("session", session.id),
+      });
+    });
+
+    return results.slice(0, 10);
+  }
+
+  function searchNotebook(query) {
+    return notebookResults(readCampaign(), query);
+  }
+
   function installBuiltInProviders() {
+    register({
+      id: "notebook",
+      label: "Notebook",
+      order: 15,
+      search: searchNotebook,
+    });
     register({
       id: "compendium",
       label: "Compendium",
@@ -487,6 +581,7 @@
     isOpen,
     matches,
     groupItems,
+    notebookResults,
     providers,
     onChange(handler) {
       if (typeof handler !== "function") return () => {};

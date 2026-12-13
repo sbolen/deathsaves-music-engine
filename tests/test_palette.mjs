@@ -48,3 +48,46 @@ test("providers replace by id and unregister cleanly", () => {
   offSecond();
   assert.equal(CommandPalette.providers.has("test-provider"), false);
 });
+
+test("notebook results search cards, sessions, and DM-only labels", () => {
+  const campaign = {
+    entities: [
+      {
+        id: "npc-sera",
+        type: "npc",
+        name: "Sera Vann",
+        summary: "Harbor clerk with a debt",
+        body: "She wants the ledger back.",
+        tags: ["harbor"],
+        fields: { role: "Harbor clerk" },
+        secret: true,
+      },
+      {
+        id: "loc-harbor",
+        type: "location",
+        name: "The Harbor",
+        summary: "Docks and gulls",
+        tags: ["harbor"],
+        fields: {},
+      },
+    ],
+    sessions: [
+      { id: "s1", title: "The Gate", notes: "They met Sera at the harbor gate.", tags: ["sera"] },
+    ],
+  };
+
+  const sera = CommandPalette.notebookResults(campaign, "sera");
+  assert.equal(sera.length, 2);
+  const seraCard = sera.find((item) => item.title === "Sera Vann");
+  assert.equal(seraCard.group, "Notebook");
+  assert.match(seraCard.subtitle, /DM only/);
+
+  const harbor = CommandPalette.notebookResults(campaign, "harbor");
+  assert.deepEqual(
+    harbor.map((item) => item.title).sort(),
+    ["Sera Vann", "The Gate", "The Harbor"]
+  );
+
+  assert.deepEqual(CommandPalette.notebookResults(campaign, ""), []);
+  assert.deepEqual(CommandPalette.notebookResults(null, "sera"), []);
+});
