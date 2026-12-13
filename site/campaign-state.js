@@ -265,6 +265,7 @@
     if (!name) return null;
     const quantity = Number(raw.quantity);
     const valueGp = Number(raw.valueGp);
+    const addedAt = Number(raw.addedAt) || Date.now();
     return {
       id: text(raw.id, 64) || inventoryId(),
       kind,
@@ -283,7 +284,8 @@
       sourceLabel: text(raw.sourceLabel, 120),
       claimed: Boolean(raw.claimed),
       notes: text(raw.notes, 500),
-      addedAt: Number(raw.addedAt) || Date.now(),
+      addedAt,
+      updatedAt: Number(raw.updatedAt) || addedAt,
     };
   }
 
@@ -302,18 +304,20 @@
       .map(normaliseCombatEvent)
       .filter(Boolean)
       .slice(0, COMBAT_EVENT_LIMIT);
+    const startedAt = Number(raw.startedAt) || Date.now();
     return {
       id: text(raw.id, 64) || combatId(),
       sessionId: text(raw.sessionId, 64),
       encounterId: text(raw.encounterId, 200),
       name: text(raw.name, 120) || "Combat",
-      startedAt: Number(raw.startedAt) || Date.now(),
+      startedAt,
       endedAt: Number(raw.endedAt) || 0,
       rounds: clampNumber(raw.rounds, 1, 999, 1),
       outcome,
       xp: Math.max(0, Number(raw.xp) || 0),
       events,
       notes: text(raw.notes, 1000),
+      updatedAt: Number(raw.updatedAt) || startedAt,
     };
   }
 
@@ -340,6 +344,7 @@
       level: Number.isFinite(level) ? Math.min(20, Math.max(1, Math.round(level))) : 1,
       xp: Number.isFinite(xp) ? Math.max(0, Math.round(xp)) : 0,
       away: Boolean(raw.away),
+      updatedAt: Number(raw.updatedAt) || 0,
     };
   }
 
@@ -660,9 +665,10 @@
     const existing = campaign.party || [];
     /* The runner still sends the table fields (id, name, maxHp, dex). Merge by
        id so a runner write cannot erase level, XP, or the away flag. */
+    const now = Date.now();
     const merged = (Array.isArray(party) ? party : []).map((member) => {
       const old = existing.find((entry) => entry.id === member.id);
-      return old ? { ...old, ...member } : member;
+      return old ? { ...old, ...member, updatedAt: now } : { ...member, updatedAt: now };
     });
     const next = persist({
       ...store,
@@ -697,9 +703,10 @@
   }
 
   function commitCampaign(store, campaignId, campaign) {
+    const touched = normaliseCampaign({ ...campaign, updatedAt: Date.now() });
     return persist({
       ...store,
-      campaigns: store.campaigns.map((c) => (c.id === campaignId ? campaign : c)),
+      campaigns: store.campaigns.map((c) => (c.id === campaignId ? touched : c)),
       activeCampaignId: store.activeCampaignId || campaignId,
     });
   }
@@ -843,12 +850,15 @@
     const campaign = find(store, campaignId);
     if (!campaign) return null;
     const sessions = campaign.sessions.filter((session) => session.id !== sessionIdValue);
-    const entities = campaign.entities.map((entity) => ({
-      ...entity,
-      links: entity.links.filter(
+    const now = Date.now();
+    const entities = campaign.entities.map((entity) => {
+      const links = entity.links.filter(
         (link) => !(link.type === "session" && link.id === sessionIdValue)
-      ),
-    }));
+      );
+      return links.length === entity.links.length
+        ? entity
+        : { ...entity, links, updatedAt: now };
+    });
     const active =
       campaign.activeSessionId === sessionIdValue
         ? (sessions.find((s) => s.status === "next") || sessions[0] || {}).id || null
@@ -938,18 +948,186 @@
     const target = findEntity(campaign, entityIdValue);
     if (!target) return campaign;
     /* Drop the backlinks as well as the card, so nothing points at a ghost. */
+    const now = Date.now();
     const entities = campaign.entities
       .filter((entity) => entity.id !== entityIdValue)
-      .map((entity) => ({
-        ...entity,
-        links: entity.links.filter(
+      .map((entity) => {
+        const links = entity.links.filter(
           (link) => !(link.type === target.type && link.id === target.id)
-        ),
-      }));
+        );
+        return links.length === entity.links.length
+          ? entity
+          : { ...entity, links, updatedAt: now };
+      });
     const next = commitCampaign(
       store,
       campaignId,
       normaliseCampaign({ ...campaign, entities })
+    );
+    return next ? find(next, campaignId) : null;
+  }
+
+  /* Markdown drafts arrive as names, tags, and wiki-link refs. Resolve the refs
+     against the whole selection (and existing cards) before one commit, so a
+     batch import cannot leave half a notebook behind or emit a hundred syncs. */
+  function importKey(value) {
+    return text(value)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function importKeys(value) {
+    const name = text(value).trim();
+    if (!name) return [];
+    return Array.from(
+      new Set(
+        [
+          name,
+          name.replace(/[-_]+/g, " "),
+          name.replace(/\s+/g, "-"),
+        ]
+          .map(importKey)
+          .filter(Boolean)
+      )
+    );
+  }
+
+  function importNotebook(campaignId, payload = {}) {
+    const store = readStore();
+    const campaign = find(store, campaignId);
+    if (!campaign) return null;
+    const now = Date.now();
+    const entityDrafts = (Array.isArray(payload.entities) ? payload.entities : [])
+      .filter((draft) => draft && typeof draft === "object")
+      .slice(0, Math.max(0, ENTITY_LIMIT - campaign.entities.length));
+    const sessionDrafts = (Array.isArray(payload.sessions) ? payload.sessions : [])
+      .filter((draft) => draft && typeof draft === "object");
+    if (!entityDrafts.length && !sessionDrafts.length) return campaign;
+
+    const preparedEntities = entityDrafts.map((draft) => ({
+      ...draft,
+      id: text(draft.id, 64) || entityId(),
+      type: ENTITY_TYPES.includes(draft.type) ? draft.type : "note",
+    }));
+    const preparedSessions = sessionDrafts.map((draft, index) => ({
+      ...draft,
+      id: text(draft.id, 64) || sessionId(),
+      status: STATUSES.includes(draft.status)
+        ? draft.status
+        : campaign.sessions.length === 0 && index === 0
+          ? "next"
+          : "planned",
+    }));
+
+    const entityIds = new Map();
+    const entityTypes = new Map();
+    const rememberEntity = (name, entityIdValue, type) => {
+      importKeys(name).forEach((key) => {
+        if (!entityIds.has(key)) {
+          entityIds.set(key, entityIdValue);
+          entityTypes.set(key, type);
+        }
+      });
+    };
+    campaign.entities.forEach((entity) => {
+      rememberEntity(entity.name, entity.id, entity.type);
+      (entity.aliases || []).forEach((alias) => rememberEntity(alias, entity.id, entity.type));
+    });
+    preparedEntities.forEach((entity) => {
+      rememberEntity(entity.name, entity.id, entity.type);
+      (entity.aliases || []).forEach((alias) => rememberEntity(alias, entity.id, entity.type));
+    });
+
+    const sessionIds = new Map();
+    const rememberSession = (title, sessionIdValue) => {
+      importKeys(title).forEach((key) => {
+        if (!sessionIds.has(key)) sessionIds.set(key, sessionIdValue);
+      });
+    };
+    campaign.sessions.forEach((session) => rememberSession(session.title, session.id));
+    preparedSessions.forEach((session) =>
+      rememberSession(session.title || session.name, session.id)
+    );
+
+    const resolveRef = (value) => {
+      const target = importKeys(value);
+      for (const key of target) {
+        if (entityIds.has(key)) {
+          return { type: entityTypes.get(key), id: entityIds.get(key) };
+        }
+        if (sessionIds.has(key)) return { type: "session", id: sessionIds.get(key) };
+      }
+      return null;
+    };
+
+    preparedEntities.forEach((draft) => {
+      const links = [];
+      (Array.isArray(draft.links) ? draft.links : []).forEach((link) => {
+        if (!link || typeof link !== "object") return;
+        const type = text(link.type, 16);
+        const id = text(link.id, 64);
+        if ((type === "session" || ENTITY_TYPES.includes(type)) && id) {
+          links.push({ type, id });
+        }
+      });
+      (Array.isArray(draft.refs) ? draft.refs : []).forEach((ref) => {
+        const target =
+          typeof ref === "string" ? ref : ref && (ref.target || ref.label);
+        const resolved = resolveRef(target);
+        if (resolved) links.push(resolved);
+      });
+      draft.links = links;
+    });
+
+    const entities = preparedEntities
+      .map((draft) =>
+        normaliseEntity({
+          id: draft.id,
+          type: draft.type,
+          name: draft.name,
+          summary: draft.summary,
+          body: draft.body,
+          tags: draft.tags,
+          secret: draft.secret,
+          fields: draft.fields,
+          links: draft.links,
+          createdAt: draft.createdAt || now,
+          updatedAt: draft.updatedAt || now,
+        })
+      )
+      .filter(Boolean);
+
+    const sessions = preparedSessions
+      .map((draft, index) =>
+        normaliseSession(
+          {
+            id: draft.id,
+            title: draft.title || draft.name || `Imported session ${index + 1}`,
+            notes: draft.notes != null ? draft.notes : draft.body,
+            tags: draft.tags,
+            status: draft.status,
+            scene: draft.scene,
+            sceneTitle: draft.sceneTitle,
+            updatedAt: now,
+          },
+          campaign.sessions.length + index
+        )
+      )
+      .filter(Boolean);
+
+    const next = commitCampaign(
+      store,
+      campaignId,
+      normaliseCampaign({
+        ...campaign,
+        sessions: [...campaign.sessions, ...sessions],
+        entities: [...campaign.entities, ...entities],
+        activeSessionId:
+          campaign.activeSessionId || (sessions[0] && sessions[0].id) || null,
+      })
     );
     return next ? find(next, campaignId) : null;
   }
@@ -972,6 +1150,7 @@
           ...entry,
           id: entry && entry.id ? entry.id : inventoryId(),
           addedAt: entry && entry.addedAt ? entry.addedAt : now,
+          updatedAt: now,
         })
       )
       .filter(Boolean);
@@ -1000,6 +1179,7 @@
       ...patch,
       id: current.id,
       addedAt: current.addedAt,
+      updatedAt: Date.now(),
     });
     if (!nextEntry) return null;
     const next = commitCampaign(
@@ -1044,6 +1224,7 @@
       ...patch,
       id: patch.id || combatId(),
       startedAt: patch.startedAt || Date.now(),
+      updatedAt: Date.now(),
     });
     if (!combat) return null;
     const combats = [...campaign.combats, combat].slice(0, COMBAT_LIMIT);
@@ -1066,6 +1247,7 @@
       ...patch,
       id: current.id,
       startedAt: current.startedAt,
+      updatedAt: Date.now(),
     });
     if (!nextCombat) return null;
     const next = commitCampaign(
@@ -1142,6 +1324,7 @@
         ...combat,
         endedAt: Date.now(),
         outcome: "ended",
+        updatedAt: Date.now(),
       };
     });
 
@@ -1164,6 +1347,44 @@
 
   /* ------------------------------------------------------------------ sync */
 
+  /* Merge two versions of one campaign without throwing away edits made to
+     different cards. Item timestamps decide the winner per id; a whole-campaign
+     timestamp decides the scalar fields and any legacy item with no stamp. */
+  function mergeCampaign(local, remote) {
+    const remoteNewer = remote.updatedAt >= local.updatedAt;
+    const base = remoteNewer ? remote : local;
+    const mergeById = (name, timeOf) => {
+      const byId = new Map();
+      (local[name] || []).forEach((entry) => byId.set(entry.id, entry));
+      (remote[name] || []).forEach((entry) => {
+        const existing = byId.get(entry.id);
+        if (!existing) {
+          byId.set(entry.id, entry);
+          return;
+        }
+        const localAt = Number(timeOf(existing)) || 0;
+        const remoteAt = Number(timeOf(entry)) || 0;
+        if (remoteAt > localAt || (remoteAt === localAt && remoteNewer)) {
+          byId.set(entry.id, entry);
+        }
+      });
+      return Array.from(byId.values());
+    };
+    return normaliseCampaign({
+      ...base,
+      party: mergeById("party", (entry) => entry.updatedAt),
+      sessions: mergeById("sessions", (entry) => entry.updatedAt),
+      entities: mergeById("entities", (entry) => entry.updatedAt),
+      inventory: mergeById("inventory", (entry) => entry.updatedAt || entry.addedAt),
+      combats: mergeById(
+        "combats",
+        (entry) => entry.updatedAt || entry.endedAt || entry.startedAt
+      ),
+      createdAt: Math.min(local.createdAt, remote.createdAt),
+      updatedAt: Math.max(local.updatedAt, remote.updatedAt),
+    });
+  }
+
   function mergeStores(local, remote) {
     const a = local ? normalise(local) : null;
     const b = remote ? normalise(remote) : null;
@@ -1173,7 +1394,10 @@
     a.campaigns.forEach((campaign) => byId.set(campaign.id, campaign));
     b.campaigns.forEach((campaign) => {
       const existing = byId.get(campaign.id);
-      if (!existing || campaign.updatedAt >= existing.updatedAt) byId.set(campaign.id, campaign);
+      byId.set(
+        campaign.id,
+        existing ? mergeCampaign(existing, campaign) : campaign
+      );
     });
     const campaigns = Array.from(byId.values());
     const active = campaigns.some((c) => c.id === b.activeCampaignId)
@@ -1233,6 +1457,7 @@
     addEntity,
     updateEntity,
     removeEntity,
+    importNotebook,
     normaliseInventoryEntry,
     findInventory,
     awardInventory,

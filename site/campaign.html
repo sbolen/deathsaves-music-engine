@@ -373,8 +373,10 @@
               <button class="button ghost" id="campaign-handout" type="button">New handout</button>
               <button class="button ghost" id="export-markdown" type="button">Download Markdown</button>
               <button class="button ghost" id="export-json" type="button">Download JSON</button>
+              <button class="button ghost" id="import-markdown" type="button">Import Markdown</button>
               <button class="button ghost" id="import-json" type="button">Restore JSON</button>
               <input id="import-file" type="file" accept="application/json,.json" hidden>
+              <input id="import-markdown-file" type="file" accept=".md,.markdown,.mdown,text/markdown" multiple hidden>
             </div>
           </div>
 
@@ -563,6 +565,26 @@
       </div>
     </dialog>
 
+    <dialog class="confirm-dialog import-dialog" id="import-dialog" aria-labelledby="import-dialog-title">
+      <div class="confirm-card import-card">
+        <header class="share-dialog-head">
+          <div>
+            <p class="status-label">Markdown</p>
+            <h2 id="import-dialog-title">Bring in a notebook</h2>
+          </div>
+          <button class="entity-close" id="import-close" type="button" aria-label="Close">×</button>
+        </header>
+        <p>One Markdown file becomes one card. Frontmatter sets the type, tags, and DM-only flag; folder names are the fallback type. Wiki links become notebook links.</p>
+        <ul class="import-list" id="import-list"></ul>
+        <p class="import-status" id="import-status" role="status" aria-live="polite"></p>
+        <div class="confirm-actions">
+          <button class="button primary" id="import-confirm" type="button" disabled>Import</button>
+          <button class="button ghost" id="import-template" type="button">Download a template</button>
+          <button class="button ghost" id="import-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog class="handout-dialog" id="handout-dialog" aria-labelledby="handout-dialog-title">
       <form class="handout-form" id="handout-form">
         <header class="handout-form-head">
@@ -704,17 +726,18 @@
   <script src="nav.js?v=2026-12-06b" defer></script>
   <script src="table-state.js?v=2026-12-15a" defer></script>
   <script src="xp-budget.js?v=2026-12-12e" defer></script>
-  <script src="campaign-state.js?v=2026-12-14h" defer></script>
-  <script src="notebook.js?v=2026-12-16b" defer></script>
+  <script src="campaign-state.js?v=2026-12-13a" defer></script>
+  <script src="notebook.js?v=2026-12-13a" defer></script>
+  <script src="markdown-import.js?v=2026-12-13a" defer></script>
   <script src="notebook-generators.js?v=2026-12-16a" defer></script>
   <script src="table-mood.js?v=2026-12-15a" defer></script>
   <script src="mini-player.js?v=2026-12-15a" defer></script>
   <script src="table-events.js?v=2026-12-14f" defer></script>
   <script src="table-audio.js?v=2026-12-15a" defer></script>
   <script src="sync.js?v=2026-12-10a" defer></script>
-  <script src="palette.js?v=2026-12-16a" defer></script>
+  <script src="palette.js?v=2026-12-13a" defer></script>
   <script src="share.js?v=2026-12-16a" defer></script>
-  <script src="campaign.js?v=2026-12-16d" defer></script>
+  <script src="campaign.js?v=2026-12-13a" defer></script>
   <script src="support.js?v=2026-12-08a" defer></script>
 </body>
 </html>

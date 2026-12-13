@@ -8,11 +8,13 @@ what is next.
 When an item ships, remove it here and keep the history in the detail doc. New
 deferred work goes here first.
 
-_Last reviewed: 2026-12-12._
+_Last reviewed: 2026-12-13._
 
-**Current state:** PRs #1–#13 are merged. The DM expansion, Discord
-`/recap` + `/loot`, the site-wide privacy notice (PR #12), and the War Choir
-scene (PR #13) are shipped. The release post is live at
+**Current state:** PRs #1–#14 are merged. The DM expansion, Discord
+`/recap` + `/loot`, the site-wide privacy notice (PR #12), the War Choir scene
+(PR #13), and the header Play removal (PR #14) are shipped. Notebook Phase 5
+(Markdown import, cross-search, per-card sync merge, and the notebook template)
+is ready on `feat/notebook-phase-5`. The release post is live at
 `/blog/the-whole-night/`. The remaining reach surfaces and Discord operations
 are queued below. See `HANDOFF.md` (parent workspace) before starting.
 
@@ -42,8 +44,6 @@ the area tables.
 3. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
    code, or a convention one-shot kit. Discord `/recap` + `/loot` shipped in
    PR #11. Do not combine the remaining surfaces.
-4. **Notebook Phase 5 — coexistence** — Markdown import, cross-search, and
-   per-entity sync merge, after real usage. See `DM-EXPANSION.md` §11.
 
 ## DM session conductor
 
@@ -88,11 +88,13 @@ reroll, edit-before-save, thread truths, and encounter twist notes.
 **Shipped in PR #10:** Phase 4 — the shareable layer — player-safe projection,
 read-only D1 recap links, handout templates, and JSON restore.
 
-| Item | Priority | Trigger / next step | Details |
-|---|---|---|---|
-| Phase 5 — Coexistence and scale | Watch | Markdown import, cross-search, per-entity sync merge; after real usage | `DM-EXPANSION.md` §11 |
+**Shipped in the Phase 5 slice:** coexistence — one-file-per-card Markdown
+import with YAML frontmatter, folder-based type inference, wiki-link resolution,
+a downloadable notebook template, notebook results in the command palette, and
+per-card/per-session sync merge instead of whole-document last-write-wins. See
+`DM-EXPANSION.md` §11.
 
-Phase 5 waits for real usage. See `HANDOFF.md` for the current order.
+See `HANDOFF.md` for the current order.
 
 ## Site, launch & infrastructure
 

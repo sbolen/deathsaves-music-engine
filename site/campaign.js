@@ -86,6 +86,15 @@
     campaignHandout: $("#campaign-handout"),
     importJson: $("#import-json"),
     importFile: $("#import-file"),
+    importMarkdown: $("#import-markdown"),
+    importMarkdownFile: $("#import-markdown-file"),
+    importDialog: $("#import-dialog"),
+    importList: $("#import-list"),
+    importStatus: $("#import-status"),
+    importConfirm: $("#import-confirm"),
+    importTemplate: $("#import-template"),
+    importClose: $("#import-close"),
+    importCancel: $("#import-cancel"),
     shareDialog: $("#share-dialog"),
     shareUrl: $("#share-url"),
     shareCopy: $("#share-copy"),
@@ -299,6 +308,7 @@
   let builderTablesPromise = null;
   let builderDraft = null;
   let builderSeed = 0;
+  let importPlan = null;
 
   const titleCase = (value) =>
     String(value || "")
@@ -1415,6 +1425,168 @@
       }
     };
     reader.readAsText(file);
+  }
+
+  /* ------------------------------------------------------- markdown import */
+
+  function readImportFile(file) {
+    if (file && typeof file.text === "function") return file.text();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Could not read that file."));
+      reader.readAsText(file);
+    });
+  }
+
+  function closeImportDialog() {
+    if (els.importDialog && els.importDialog.open) els.importDialog.close();
+    importPlan = null;
+    if (els.importList) els.importList.replaceChildren();
+    if (els.importStatus) {
+      els.importStatus.textContent = "";
+      els.importStatus.classList.remove("is-error");
+    }
+    if (els.importConfirm) {
+      els.importConfirm.disabled = true;
+      els.importConfirm.textContent = "Import";
+    }
+  }
+
+  function renderImportPreview(parsed) {
+    if (!els.importList || !els.importStatus) return;
+    const entities = parsed && Array.isArray(parsed.entities) ? parsed.entities : [];
+    const sessions = parsed && Array.isArray(parsed.sessions) ? parsed.sessions : [];
+    const total = entities.length + sessions.length;
+    els.importList.replaceChildren();
+
+    const rows = [
+      ...entities.slice(0, 10).map((draft) => ({
+        name: draft.name,
+        label: (parsed.labels && parsed.labels[draft.type]) || "Card",
+      })),
+      ...sessions.slice(0, 4).map((draft) => ({ name: draft.title, label: "Session" })),
+    ];
+    rows.forEach((row) => {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = row.name;
+      const label = document.createElement("span");
+      label.textContent = row.label;
+      item.append(name, label);
+      els.importList.append(item);
+    });
+    if (total > rows.length) {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = `+ ${total - rows.length} more`;
+      const label = document.createElement("span");
+      label.textContent = "queued";
+      item.append(name, label);
+      els.importList.append(item);
+    }
+
+    const bits = [];
+    if (entities.length) bits.push(plural(entities.length, "card", "cards"));
+    if (sessions.length) bits.push(plural(sessions.length, "session", "sessions"));
+    if (parsed && parsed.skipped && parsed.skipped.length) {
+      bits.push(`${plural(parsed.skipped.length, "file", "files")} skipped`);
+    }
+    const warnings = (parsed && parsed.warnings) || [];
+    els.importStatus.textContent = total
+      ? `${bits.join(" · ")} ready.${warnings.length ? ` ${warnings[0]}` : ""}`
+      : "No cards found. Add YAML frontmatter or a Markdown heading to each file.";
+    els.importStatus.classList.toggle("is-error", total === 0);
+    if (els.importConfirm) {
+      els.importConfirm.disabled = total === 0;
+      els.importConfirm.textContent = total
+        ? `Import ${plural(total, "entry", "entries")}`
+        : "Import";
+    }
+  }
+
+  async function previewMarkdownFiles(files) {
+    if (!campaign || !window.MarkdownImport) {
+      toast("Markdown import is not available in this build.");
+      return;
+    }
+    const chosen = Array.from(files || []).slice(0, window.MarkdownImport.MAX_FILES);
+    if (!chosen.length) return;
+    importPlan = null;
+    if (els.importList) els.importList.replaceChildren();
+    if (els.importStatus) {
+      els.importStatus.textContent = `Reading ${plural(chosen.length, "file", "files")}…`;
+      els.importStatus.classList.remove("is-error");
+    }
+    if (els.importConfirm) {
+      els.importConfirm.disabled = true;
+      els.importConfirm.textContent = "Checking…";
+    }
+    if (els.importDialog && !els.importDialog.open) els.importDialog.showModal();
+
+    try {
+      const payloads = await Promise.all(
+        chosen.map(async (file) => ({
+          name: file.name,
+          path: file.webkitRelativePath || file.name,
+          text: await readImportFile(file),
+        }))
+      );
+      importPlan = window.MarkdownImport.parseFiles(payloads);
+      renderImportPreview(importPlan);
+    } catch (error) {
+      if (els.importStatus) {
+        els.importStatus.textContent = error.message || "Could not read those files.";
+        els.importStatus.classList.add("is-error");
+      }
+      if (els.importConfirm) {
+        els.importConfirm.disabled = true;
+        els.importConfirm.textContent = "Import";
+      }
+    } finally {
+      if (els.importMarkdownFile) els.importMarkdownFile.value = "";
+    }
+  }
+
+  function downloadImportTemplate() {
+    if (!window.MarkdownImport) return;
+    const blob = new Blob([window.MarkdownImport.template()], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "deathsaves-notebook-template.md";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function commitMarkdownImport() {
+    if (!campaign || !importPlan) return;
+    const beforeEntities = campaign.entities.length;
+    const beforeSessions = campaign.sessions.length;
+    const next = window.CampaignState.importNotebook(campaign.id, importPlan);
+    if (!next) {
+      toast("Could not import that notebook.");
+      return;
+    }
+    const addedEntities = next.entities.length - beforeEntities;
+    const addedSessions = next.sessions.length - beforeSessions;
+    campaign = next;
+    view = "notebook";
+    notebookScope = "all";
+    notebookQuery = "";
+    notebookTag = "";
+    if (els.notebookSearch) els.notebookSearch.value = "";
+    closeImportDialog();
+    render();
+    maybeSync();
+    const bits = [];
+    if (addedEntities) bits.push(plural(addedEntities, "card", "cards"));
+    if (addedSessions) bits.push(plural(addedSessions, "session", "sessions"));
+    toast(bits.length ? `Imported ${bits.join(" and ")}.` : "Nothing new to import.");
   }
 
   /* -------------------------------------------------------------- handouts */
@@ -3268,6 +3440,42 @@
     }
   }
 
+  function openNotebookTarget(kind, id) {
+    if (!campaign || !id) return;
+    if (kind === "session") {
+      openSession(id, { reveal: true });
+      return;
+    }
+    view = "notebook";
+    notebookScope = "all";
+    notebookTag = "";
+    notebookQuery = "";
+    notebookSession = "";
+    if (els.notebookSearch) els.notebookSearch.value = "";
+    renderView();
+    renderNotebook();
+    openEntity(id);
+  }
+
+  function exposeNotebookTarget() {
+    const open = (kind, id) => openNotebookTarget(kind, id);
+    window.DeathSavesOpenNotebook = open;
+    if (window.SiteNav && typeof window.SiteNav.onLeave === "function") {
+      window.SiteNav.onLeave(() => {
+        if (window.DeathSavesOpenNotebook === open) delete window.DeathSavesOpenNotebook;
+      });
+    }
+  }
+
+  function applyNotebookDeepLink() {
+    if (!campaign) return;
+    const params = new URLSearchParams(window.location.search);
+    const entityId = params.get("entity");
+    const sessionId = params.get("session");
+    if (entityId) openNotebookTarget("entity", entityId);
+    else if (sessionId) openNotebookTarget("session", sessionId);
+  }
+
   function queueFieldSave() {
     window.clearTimeout(fieldTimer);
     fieldTimer = window.setTimeout(() => {
@@ -3488,12 +3696,24 @@
       return true;
     } catch (error) {
       if (error && error.code === "conflict") {
-        if (window.confirm("A newer copy of these campaigns is on another device. Load it here?")) {
-          await syncPull();
-        } else {
-          say("Kept this copy. The next change will overwrite the other device.");
+        /* Merge by card instead of choosing a whole side: the other device
+           may have edited a different notebook entry or session. */
+        try {
+          const { data } = await SYNC().pull();
+          const merged = window.CampaignState.importStore(data, { merge: true });
+          if (!merged) throw new Error("The cloud copy could not be read.");
+          store = merged;
+          campaign = window.CampaignState.read();
+          editingId = campaign ? campaign.activeSessionId : null;
+          render();
+          await SYNC().push(store);
+          if (!quiet) say("Merged changes from the other device.");
+          renderSync();
+          return true;
+        } catch (mergeError) {
+          say(mergeError.message || "Could not merge the other device's changes.", true);
+          return false;
         }
-        return false;
       }
       say(error.message || "Sync failed.", true);
       return false;
@@ -3506,13 +3726,13 @@
     if (!SYNC() || !SYNC().read()) return false;
     try {
       const { data } = await SYNC().pull();
-      const next = window.CampaignState.importStore(data);
+      const next = window.CampaignState.importStore(data, { merge: true });
       if (!next) throw new Error("The cloud copy could not be read.");
       store = next;
       campaign = window.CampaignState.read();
       editingId = campaign ? campaign.activeSessionId : null;
       render();
-      if (!quiet) say("Loaded the cloud copy.");
+      if (!quiet) say("Merged the cloud copy.");
       return true;
     } catch (error) {
       say(error.message || "Could not load the cloud copy.", true);
@@ -3542,11 +3762,8 @@
     }
     const remoteAt = await SYNC().remoteUpdatedAt().catch(() => 0);
     if (remoteAt > Number(store.updatedAt)) {
-      if (window.confirm("A newer copy of these campaigns is on the server. Load it here?")) {
-        await syncPull();
-      } else {
-        await syncPush({ quiet: true });
-      }
+      await syncPull({ quiet: true });
+      await syncPush({ quiet: true });
     } else {
       await syncPush({ quiet: true });
     }
@@ -3716,6 +3933,28 @@
       els.importJson.addEventListener("click", () => els.importFile.click());
       els.importFile.addEventListener("change", () => {
         importCampaignJson(els.importFile.files && els.importFile.files[0]);
+      });
+    }
+    if (els.importMarkdown && els.importMarkdownFile) {
+      hold(els.importMarkdown, "click", () => {
+        if (els.importDialog && !els.importDialog.open) els.importDialog.showModal();
+        if (els.importStatus && !importPlan) {
+          els.importStatus.textContent = "Choose one or more Markdown files.";
+          els.importStatus.classList.remove("is-error");
+        }
+        els.importMarkdownFile.click();
+      });
+      hold(els.importMarkdownFile, "change", () =>
+        previewMarkdownFiles(els.importMarkdownFile.files)
+      );
+    }
+    if (els.importConfirm) hold(els.importConfirm, "click", commitMarkdownImport);
+    if (els.importTemplate) hold(els.importTemplate, "click", downloadImportTemplate);
+    if (els.importClose) hold(els.importClose, "click", closeImportDialog);
+    if (els.importCancel) hold(els.importCancel, "click", closeImportDialog);
+    if (els.importDialog) {
+      hold(els.importDialog, "click", (event) => {
+        if (event.target === els.importDialog) closeImportDialog();
       });
     }
     if (els.campaignHandout) hold(els.campaignHandout, "click", openHandout);
@@ -4078,6 +4317,8 @@
     editingId = campaign ? campaign.activeSessionId : null;
     render();
     registerCampaignPalette();
+    exposeNotebookTarget();
+    applyNotebookDeepLink();
 
     /* Price any link migrated from the single-encounter era without holding
        up the first paint. Only redraw when a day actually had an unpriced

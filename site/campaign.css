@@ -1335,6 +1335,41 @@
 .share-dialog-status[hidden] { display: none; }
 .share-dialog-status.is-error { color: var(--difficulty-deadly); }
 
+.import-dialog { width: min(94vw, 620px); }
+.import-list {
+  display: grid;
+  gap: 6px;
+  max-height: 34vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.import-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-1);
+  font-size: var(--type-small);
+}
+.import-list li span:last-child {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.import-list:empty { display: none; }
+.import-status {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small);
+  line-height: 1.45;
+}
+.import-status.is-error { color: var(--difficulty-deadly); }
+
 /* ------------------------------------------------------------- entity dialog */
 
 .entity-dialog {
