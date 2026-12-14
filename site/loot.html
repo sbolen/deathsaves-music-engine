@@ -64,7 +64,13 @@
         </p>
       </div>
 
-      <div class="loot-page-table-wrap">
+      <p class="table-hint">Swipe or scroll horizontally to see all five columns.</p>
+      <div
+        class="loot-page-table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Loot values by character level"
+      >
         <table class="loot-page-table">
           <caption class="sr-only">
             DeathSaves loot table. Party wealth, hoard, boss, and purse values
@@ -104,7 +110,13 @@
       <div class="loot-page-grid">
         <article class="loot-page-card">
           <h3>The budget</h3>
-          <pre class="loot-page-formula"><code>budget = partyWealth
+          <p class="table-hint">Swipe, scroll, or use the arrow keys to read the full formula.</p>
+          <pre
+            class="loot-page-formula"
+            tabindex="0"
+            role="region"
+            aria-label="Budget formula"
+          ><code>budget = partyWealth
        × (party / 4) / 6
        × parcelShare
        × difficultyWeight
