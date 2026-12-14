@@ -32,15 +32,22 @@ the area tables.
 
 ## Next up
 
-1. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
+1. **Chromium smoke coverage** — add Chromium to the browser smoke suite so the
+   existing shared flow runs against Chromium alongside WebKit and Firefox.
+   See `tests/browser/README.md` and `SESSION_LOG.md`.
+2. **iOS Safari smoke coverage** — run the physical iPhone check for autoplay,
+   routed audio, hardware mute, and resume behavior. See `tests/browser/README.md`.
+3. **Site design pass** — run the Impeccable init/document pass before the next
+   design pass. `PRODUCT.md` is the product source; there is no `DESIGN.md`.
+4. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
    to 10 DMs running real sessions. Then clear the pre-launch checklist and
    submit App Verification when the bot approaches 100 servers; verification is
    what unlocks the public listing. See `discord-bot/TESTERS.md` and
    `discord-bot/VERIFICATION.md`.
-2. **Discord pre-launch operations** — health alerts, a six-hour soak, a
+5. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-3. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
+6. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
    code, or a convention one-shot kit. Discord `/recap` + `/loot` shipped in
    PR #11. Do not combine the remaining surfaces.
 
@@ -108,9 +115,9 @@ homebrew rows.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| iOS Safari smoke coverage | Later | Before a mobile-focused release | `SESSION_LOG.md`: hardware mute and autoplay are the known traps |
-| Chromium smoke coverage | Later | Before a browser-focused release | `SESSION_LOG.md`: in-app browser review covers it today |
-| `impeccable init` / `document` pass | Later | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
+| iOS Safari smoke coverage | Next | After Chromium coverage; run on a physical iPhone before a mobile-focused release | `tests/browser/README.md`; hardware mute and autoplay are the known traps |
+| Chromium smoke coverage | Next | Add Chromium to the shared browser smoke flow | `tests/browser/README.md`; `SESSION_LOG.md` |
+| `impeccable init` / `document` pass | Soon | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
 
 ## Blog
 
@@ -193,9 +200,9 @@ Phrygian choir and low-brass cadences, with the war drums still in front.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| Avrae bridge tester pass | Next | Install the alias in the test server; verify signature, DJ role, voice lookup, and `!ds sync` diffs | `discord-bot/AVRAE.md` |
+| Avrae bridge tester pass | Soon | Install the alias in the test server; verify signature, DJ role, voice lookup, and `!ds sync` diffs | `discord-bot/AVRAE.md` |
 | Message Content intent approval | Before 100 servers | The Avrae bridge uses the limited intent; request the privileged intent during App Verification | `discord-bot/VERIFICATION.md`, `discord-bot/PRIVACY.md` |
-| M5 testers, verification, and public listing | Next | Recruit 2–5 then 10 DMs; clear the pre-launch checklist, then submit App Verification near 100 servers | `discord-bot/TESTERS.md`, `discord-bot/VERIFICATION.md` |
+| M5 testers, verification, and public listing | Soon | Recruit 2–5 then 10 DMs; clear the pre-launch checklist, then submit App Verification near 100 servers | `discord-bot/TESTERS.md`, `discord-bot/VERIFICATION.md` |
 | Pre-launch operations checklist | Soon | Before public listing | `discord-bot/VERIFICATION.md`: health alerts, soak, migration drill, off-host snapshots, support channels, rollback tag |
 | Filter sweeps on crossfades | Later | If transitions need more polish | `discord-bot/DESIGN.md`, `discord-bot/TESTERS.md` |
 | Native Opus encoder | Later | When stream count justifies it | `SESSION_LOG.md` (2026-12-08) |

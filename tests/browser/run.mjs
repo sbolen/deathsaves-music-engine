@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /* Cross-browser smoke test for the mini player and same-document navigation.
  *
- *   node run.mjs                          # WebKit + Firefox (Playwright)
+ *   node run.mjs                          # Chromium + WebKit + Firefox (Playwright)
  *   node run.mjs --engines=safari         # real Safari (safaridriver)
- *   node run.mjs --engines=webkit,firefox,safari --restart-safari
+ *   node run.mjs --engines=chromium,webkit,firefox,safari --restart-safari
  *
  * Serves a built dist/ on a loopback port and drives the real flows: start a
  * scene from a click, leave the landing, confirm the audio element and its
@@ -28,11 +28,11 @@ const option = (name, fallback) => {
   return match ? match.slice(name.length + 3) : fallback;
 };
 
-const engines = option("engines", "webkit,firefox").split(",").filter(Boolean);
+const engines = option("engines", "chromium,webkit,firefox").split(",").filter(Boolean);
 const dist = resolve(option("dist", resolve(repo, "dist")));
 const external = option("url", null);
 const restartSafari = flag("restart-safari") || process.env.RESTART_SAFARI === "1";
-const unknown = engines.filter((engine) => !["webkit", "firefox", "safari"].includes(engine));
+const unknown = engines.filter((engine) => !["chromium", "webkit", "firefox", "safari"].includes(engine));
 if (unknown.length) {
   console.error(`unknown engine(s): ${unknown.join(", ")}`);
   process.exit(2);

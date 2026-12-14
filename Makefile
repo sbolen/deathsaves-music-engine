@@ -83,7 +83,7 @@ demo:
 # Needs a built dist/ (make dist). One-time: make smoke-setup.
 smoke:
 	@test -f dist/index.html || { echo "No dist/ yet — run make dist first."; exit 1; }
-	node tests/browser/run.mjs --engines=webkit,firefox
+	node tests/browser/run.mjs --engines=chromium,webkit,firefox
 
 # same suite against the real Safari app; see tests/browser/README.md
 smoke-safari:
@@ -91,7 +91,7 @@ smoke-safari:
 	node tests/browser/run.mjs --engines=safari $(if $(RESTART_SAFARI),--restart-safari)
 
 smoke-setup:
-	cd tests/browser && npm install && npx playwright install webkit firefox
+	cd tests/browser && npm install && npx playwright install chromium webkit firefox
 
 clean:
 	rm -rf renders site/audio site/data/open5e dist

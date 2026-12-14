@@ -1,16 +1,20 @@
-/* Playwright adapter for WebKit and Firefox.
+/* Playwright adapter for Chromium, WebKit and Firefox.
  *
  * Both are driven headless. Firefox is launched with its autoplay blocking
  * left on, which is the realistic default and the setting that matters here:
  * the player must earn its AudioContext from a real click.
  */
 
-import { webkit, firefox } from "playwright";
+import { chromium, webkit, firefox } from "playwright";
 import { instrumentFn, probeFn, setVolumeFn } from "./lib/probe.mjs";
 import { runFlow } from "./lib/flow.mjs";
 import { createReport } from "./lib/report.mjs";
 
 const ENGINES = {
+  chromium: {
+    launcher: chromium,
+    options: { headless: true },
+  },
   webkit: {
     launcher: webkit,
     options: { headless: true },

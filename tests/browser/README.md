@@ -6,14 +6,14 @@ browsers against a built `dist/`.
 
 ```
 make dist          # once, if dist/ is missing
-make smoke         # WebKit + Firefox, headless, ~40 s
+make smoke         # Chromium + WebKit + Firefox, headless
 make smoke-safari  # the real Safari app (see below)
 node tests/browser/run.mjs --url=https://deathsaves.rip   # against the deployed site
 ```
 
 `make smoke` needs a one-time `make smoke-setup` (installs Playwright and its
-WebKit/Firefox builds). `make smoke-safari` additionally needs Safari's remote
-automation switched on.
+Chromium/WebKit/Firefox builds). `make smoke-safari` additionally needs Safari's
+remote automation switched on.
 
 ## What it proves
 
@@ -74,20 +74,40 @@ real thing; the origin uses an ephemeral port, so each run starts clean.
 | `lib/flow.mjs` | The checks, engine-agnostic |
 | `lib/probe.mjs` | In-page instrumentation and probe, shared by both drivers |
 | `lib/report.mjs` | PASS/FAIL recorder |
-| `run-playwright.mjs` | WebKit + Firefox adapter |
+| `run-playwright.mjs` | Chromium + WebKit + Firefox adapter |
 | `run-safari.mjs` | Safari adapter over WebDriver |
 
-Adding an engine means writing an adapter with `navigate`, `click`, `type`,
-`back`, `refresh`, `resize`, `instrument`, `probe`, and `setVolume`; the checks
-are shared.
+The Chromium, WebKit, and Firefox adapters share `runFlow`; Safari uses its own
+WebDriver adapter. The assertions stay common across all four desktop engines.
 
 ## Limits
 
 - Needs a built `dist/`; `make smoke` fails with a hint if it is missing rather
   than rebuilding (the audio build is slow).
 - Firefox is launched with `media.autoplay.default = 1` so the gesture path is
-  enforced. Chromium is not included because the site's own review already runs
-  in Chrome; adding it is a one-line adapter.
-- iOS Safari is out of reach here. The two iOS traps are handled by design
-  (volume on a gain node, no context without a gesture), but the hardware mute
-  switch still silences routed Web Audio, as it does for `sound.html`.
+  enforced. Chromium runs with its default autoplay policy and must start audio
+  from the same trusted click as the other engines.
+- Desktop automation does not exercise iOS Safari's media stack or hardware
+  mute switch. Use the physical-device check below before a mobile-focused
+  release; desktop WebKit is not a substitute.
+
+## iOS Safari physical-device check
+
+Run this on a physical iPhone in Safari against `https://deathsaves.rip`. The
+available Xcode command line tools in this environment do not include
+`simctl`, so an iOS simulator or device cannot be driven from this workspace.
+
+1. Open the home page in a fresh Safari tab. Confirm audio is silent until you
+   tap **Play this scene**.
+2. Tap **Play this scene**. Confirm the scene starts, then use the header link
+   to open the toolkit. Confirm playback continues across the in-page change.
+3. Open the mini-player fader, lower it to about one third, and confirm the
+   scene gets quieter without stopping.
+4. Turn on the iPhone's silent mode with its switch or Action button. Confirm
+   routed Web Audio is silenced; turn silent mode off and confirm playback
+   returns. This behavior is a platform constraint, not a site setting.
+5. Lock and unlock the phone, then tap the mini-player control if Safari paused
+   playback. Confirm a user gesture resumes audio without reloading the page.
+
+Record the iPhone model, iOS version, Safari result, and any autoplay, mute,
+fader, navigation, or resume issue in `SESSION_LOG.md`.
