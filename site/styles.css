@@ -95,7 +95,6 @@
   --thumb-ring: #141418;
   --shadow-card: rgba(0, 0, 0, 0.35);
   --shadow-bar: rgba(0, 0, 0, 0.5);
-  --noise-opacity: 0.045;
   --error-bg: rgba(201, 42, 42, 0.12);
   --error-text: var(--oc-red-3);
 
@@ -318,7 +317,6 @@
   --thumb-ring: var(--oc-gray-0);
   --shadow-card: rgba(33, 37, 41, 0.10);
   --shadow-bar: rgba(33, 37, 41, 0.16);
-  --noise-opacity: 0.025;
   --error-bg: rgba(201, 42, 42, 0.08);
   --error-text: var(--oc-red-9);
   --accent-contrast: var(--oc-gray-0);
@@ -479,16 +477,6 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   padding-bottom: 96px;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--noise-opacity);
-  z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
 
 a { color: inherit; }
