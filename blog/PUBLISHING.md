@@ -72,7 +72,7 @@ cd blog
 npm run scene
 ```
 
-It prints a `scene:` key picked at random from the 77-scene manifest, skips the
+It prints a `scene:` key picked at random from the 78-scene manifest, skips the
 scene used by the most recent published post, and prints the description as a
 comment so you can tell whether it fits. Paste the key, delete the comments.
 
