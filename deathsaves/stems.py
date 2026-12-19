@@ -18,11 +18,17 @@ from .filters import PinkNoise, StreamingSOS, bandpass_sos, lowpass_sos
 from .instruments import (
     bell,
     bowed_metal,
+    cello,
     choir,
+    clarinet,
     flute,
+    harp,
+    horn,
     low_brass,
+    marimba,
     noise_hit,
     noise_swell,
+    oboe,
     organ,
     pad,
     raven,
@@ -30,6 +36,7 @@ from .instruments import (
     strings,
     synth,
     thump,
+    vibraphone,
     wood,
 )
 from .scenes import Scene, note_midi
@@ -232,24 +239,18 @@ def schedule_string_swells(
     return events
 
 
-def schedule_ensemble_figures(
+def _schedule_ensemble_layers(
     scene: Scene,
     total_frames: int,
-    loop_frames: int,
     rng: np.random.Generator,
 ) -> list[Event]:
-    """Layered sustained-voice figures for ``figure_kind="ensemble"``.
-
-    Swell layers are slow overlapping chords (bowed metal, low brass); line
-    layers are sparse phrases (flute, reed).  The sparse bell cloud is kept so
-    the ensemble still has the dungeon's struck punctuation.
-    """
+    """Swell and line layers shared by ensemble scenes and scene beds."""
     if total_frames <= 0 or (
         not scene.ensemble_swells and not scene.ensemble_lines
     ):
         return []
     total_s = total_frames / SR
-    events: list[Event] = schedule_bells(scene, total_frames, loop_frames, rng)
+    events: list[Event] = []
 
     for voice, chords, period, duration, gain in scene.ensemble_swells:
         period = max(float(period), 0.1)
@@ -292,6 +293,56 @@ def schedule_ensemble_figures(
                 )
             t += period
 
+    return events
+
+
+def schedule_ensemble_figures(
+    scene: Scene,
+    total_frames: int,
+    loop_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Layered sustained-voice figures for ``figure_kind="ensemble"``.
+
+    Swell layers are slow overlapping chords (bowed metal, low brass, horn);
+    line layers are sparse phrases (flute, reed, oboe, harp).  The sparse bell
+    cloud is kept so the ensemble still has the dungeon's struck punctuation.
+    """
+    if total_frames <= 0 or (
+        not scene.ensemble_swells and not scene.ensemble_lines
+    ):
+        return []
+    events: list[Event] = schedule_bells(scene, total_frames, loop_frames, rng)
+    events.extend(_schedule_ensemble_layers(scene, total_frames, rng))
+    return sorted(events, key=lambda e: e.start)
+
+
+def schedule_scene_figures(
+    scene: Scene,
+    total_frames: int,
+    loop_frames: int,
+    rng: np.random.Generator,
+) -> list[Event]:
+    """Schedule a scene's primary figure plus its instrument-bed layers.
+
+    Any scene can carry ``ensemble_swells`` and ``ensemble_lines`` in addition
+    to its ``figure_kind``.  That lets bells, organ arpeggios, string swells,
+    choral swells, and synthwave arpeggios keep their identity while a small
+    chamber of extra instruments joins underneath.  For ``figure_kind="ensemble"``
+    the layers are the primary figure and the bell cloud is its sparse accent.
+    """
+    kind = scene.figure_kind
+    if kind == "ensemble":
+        return schedule_ensemble_figures(scene, total_frames, loop_frames, rng)
+    if kind == "organ":
+        events = schedule_organ_figures(scene, total_frames, rng)
+    elif kind in ("strings", "choir"):
+        events = schedule_string_swells(scene, total_frames, kind=kind)
+    elif kind == "synthwave":
+        events = schedule_synth_figures(scene, total_frames, rng)
+    else:
+        events = schedule_bells(scene, total_frames, loop_frames, rng)
+    events.extend(_schedule_ensemble_layers(scene, total_frames, rng))
     return sorted(events, key=lambda e: e.start)
 
 
@@ -2055,6 +2106,35 @@ def _synth_event(event: Event, t: np.ndarray, abs_offset: int) -> np.ndarray:
         )
     if event.kind == "low_brass":
         return event.amp * low_brass(t, event.freq, event.dur / SR)
+    if event.kind == "harp":
+        return event.amp * harp(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "cello":
+        return event.amp * cello(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "horn":
+        return event.amp * horn(t, event.freq, event.dur / SR)
+    if event.kind == "oboe":
+        return event.amp * oboe(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "clarinet":
+        return event.amp * clarinet(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
+    if event.kind == "vibraphone":
+        return event.amp * vibraphone(t, event.freq, event.dur / SR)
+    if event.kind == "marimba":
+        return event.amp * marimba(
+            t, event.freq, event.dur / SR,
+            seed=event.seed, offset=abs_offset,
+        )
     return event.amp * _pulse_signal(event, t, abs_offset)
 
 
@@ -2129,18 +2209,9 @@ def _event_blocks(
     stream = STEM_SEEDS[stem]
     rng = np.random.default_rng(np.random.SeedSequence([int(seed), stream]))
     if stem == "bells":
-        if scene.figure_kind == "organ":
-            events = schedule_organ_figures(scene, total_frames, rng)
-        elif scene.figure_kind in ("strings", "choir"):
-            events = schedule_string_swells(scene, total_frames, kind=scene.figure_kind)
-        elif scene.figure_kind == "synthwave":
-            events = schedule_synth_figures(scene, total_frames, rng)
-        elif scene.figure_kind == "ensemble":
-            events = schedule_ensemble_figures(
-                scene, total_frames, loop_frames, rng
-            )
-        else:
-            events = schedule_bells(scene, total_frames, loop_frames, rng)
+        events = schedule_scene_figures(
+            scene, total_frames, loop_frames, rng
+        )
     elif stem == "pulse":
         events = schedule_pulses(scene, total_frames, rng)
     else:
