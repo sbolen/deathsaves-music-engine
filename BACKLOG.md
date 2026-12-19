@@ -8,14 +8,15 @@ what is next.
 When an item ships, remove it here and keep the history in the detail doc. New
 deferred work goes here first.
 
-_Last reviewed: 2026-12-13._
+_Last reviewed: 2026-12-19._
 
-**Current state:** PRs #1–#15 are merged. The DM expansion, Discord
+**Current state:** PRs #1–#16 are merged. The DM expansion, Discord
 `/recap` + `/loot`, the site-wide privacy notice (PR #12), the War Choir scene
-(PR #13), the header Play removal (PR #14), and Notebook Phase 5 (PR #15) are
-shipped. The full notebook track is complete. The release post is live at
-`/blog/the-whole-night/`. The remaining reach surfaces and Discord operations
-are queued below. See `HANDOFF.md` (parent workspace) before starting.
+(PR #13), the header Play removal (PR #14), Notebook Phase 5 (PR #15), and the
+chamber instrument bed (PR #16) are shipped. The full notebook track is
+complete. The release post is live at `/blog/the-whole-night/`. The remaining
+reach surfaces and Discord operations are queued below. See `HANDOFF.md`
+(parent workspace) before starting.
 
 ## Priority key
 
@@ -186,6 +187,11 @@ entities and links; it is not a separate product.
 
 **Shipped in PR #13:** `war_choir`, the 78th scene — the combat kit under open
 Phrygian choir and low-brass cadences, with the war drums still in front.
+
+**Shipped in PR #16:** seven procedural chamber voices (`harp`, `cello`, `horn`,
+`oboe`, `clarinet`, `vibraphone`, `marimba`) and curated instrument-bed layers
+across 76 scenes, layered over the primary figure in the `bells` stem. No
+samples, no models, no new stems.
 
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|

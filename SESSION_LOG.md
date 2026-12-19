@@ -1,22 +1,22 @@
 # Session log — DeathSaves.rip
 
 > **Current handoff:** see `../HANDOFF.md` (parent workspace) before reading this
-> log. Last merged: PRs #1–#13 on `main`; the site privacy notice and War Choir
-> are shipped.
+> log. Last merged: PRs #1–#16 on `main`; the privacy notice, War Choir, header
+> Play removal, notebook coexistence, and instrument bed are shipped.
 
-- **Last updated:** 2026-12-12
+- **Last updated:** 2026-12-19
 - **Repository:** https://github.com/sbolen/deathsaves-music-engine
 - **Live site:** https://deathsaves.rip
 - **Branch:** `main`
-- **Latest feature commit:** the header Play removal (PR #14); before it, the
-  War Choir scene (PR #13) and the site-wide privacy notice (PR #12).
-- **State:** 14 pages (12 core + bot privacy/terms); 78 scenes, 49 stingers, 37
+- **Latest feature commit:** the chamber instrument bed (PR #16); before it, the
+  header Play removal (PR #14), War Choir (PR #13), and privacy notice (PR #12).
+- **State:** 14 pages (12 core + bot privacy/terms); 78 scenes, 60 stingers, 44
   Python tests; a campaign library
   with encrypted sync codes and deletion; D1 database `deathsaves`; a
-  cross-browser smoke suite (`make smoke`, WebKit + Firefox; `make smoke-safari`);
-  Discord bot M4 with preflight, health/metrics, a pinned GHCR image, and a
-  soak harness. Generated `site/data/open5e/` is gitignored and rebuilt with
-  `make toolkit-data`
+  cross-browser smoke suite (`make smoke`, Chromium + WebKit + Firefox;
+  `make smoke-safari`); Discord bot M4 with preflight, health/metrics, a pinned
+  GHCR image, and a soak harness. Generated `site/data/open5e/` is gitignored and
+  rebuilt with `make toolkit-data`
 
 This is the durable memory for long/compacted sessions. Start here after a
 context compaction or a new session. The README and `DEPLOY.md` remain the
@@ -1738,3 +1738,33 @@ selector and nav are intact, the landing proof reads 78 scenes, and there are no
 console errors.
 
 **Shipped.** PR #14.
+
+## 2026-12-16 — Instrument bed expansion (PR #16)
+
+The user liked the larger instrument palette of Google Lyria 4 but kept the
+no-samples / no-models promise. The procedural engine now has a chamber bed.
+
+- **New voices** in `deathsaves/instruments.py`: `harp` (stretched-partial pluck
+  with finger noise), `cello` (solo bowed body, bow noise, delayed vibrato),
+  `horn` (warm slow-bloom French horn), `oboe` and `clarinet` (formant reeds
+  with opposite harmonic color), `vibraphone` (metal bar + motor tremolo), and
+  `marimba` (wooden mallet). All are pure functions of local time, deterministic,
+  and zero-length safe.
+- **Scheduling** in `deathsaves/stems.py`: `_schedule_ensemble_layers()` is
+  shared by `schedule_ensemble_figures()` and the new `schedule_scene_figures()`,
+  which layers `ensemble_swells` / `ensemble_lines` over bells, organ, strings,
+  choir, and synthwave figures inside the existing `bells` stem. No new stems,
+  files, or API cost.
+- **Scene beds** in `deathsaves/scenes.py`: `Scene` validation allows layers on
+  any figure kind; `_BED_EXTRAS` appends curated chord swells and sparse phrases
+  to 76 scenes (scale-degree progressions follow each scene's root/mode).
+  Every scene except `crypt_air` now carries an instrument bed; `dungeon` keeps
+  its lone reed line.
+- **Docs/tests:** `README.md` stem table and instrument palette updated; new
+  constraint tests cover voice purity, catalog coverage, and bed layering.
+- **Verified:** `.venv/bin/python -m unittest discover -v` — 44 tests pass in
+  186.4 s; `make test-js` passes; `make html` builds 14 pages; browser smoke
+  passes 88/88 in WebKit and Firefox. Chromium was not run locally because the
+  Playwright Chromium binary is not installed.
+
+**Shipped.** PR #16. CI renders the new audio on merge.
