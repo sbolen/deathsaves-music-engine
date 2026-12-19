@@ -33,22 +33,19 @@ the area tables.
 
 ## Next up
 
-1. **Chromium smoke coverage** — add Chromium to the browser smoke suite so the
-   existing shared flow runs against Chromium alongside WebKit and Firefox.
-   See `tests/browser/README.md` and `SESSION_LOG.md`.
-2. **iOS Safari smoke coverage** — run the physical iPhone check for autoplay,
+1. **iOS Safari smoke coverage** — run the physical iPhone check for autoplay,
    routed audio, hardware mute, and resume behavior. See `tests/browser/README.md`.
-3. **Site design pass** — run the Impeccable init/document pass before the next
+2. **Site design pass** — run the Impeccable init/document pass before the next
    design pass. `PRODUCT.md` is the product source; there is no `DESIGN.md`.
-4. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
+3. **Discord bot M5** — recruit the first 2–5 DMs, fix what they find, and grow
    to 10 DMs running real sessions. Then clear the pre-launch checklist and
    submit App Verification when the bot approaches 100 servers; verification is
    what unlocks the public listing. See `discord-bot/TESTERS.md` and
    `discord-bot/VERIFICATION.md`.
-5. **Discord pre-launch operations** — health alerts, a six-hour soak, a
+4. **Discord pre-launch operations** — health alerts, a six-hour soak, a
    migration drill, off-host snapshots, support channels, and a known rollback
    tag before public listing. See `discord-bot/VERIFICATION.md`.
-6. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
+5. **Reach — pick one remaining surface** — Foundry module, remote/hybrid room
    code, or a convention one-shot kit. Discord `/recap` + `/loot` shipped in
    PR #11. Do not combine the remaining surfaces.
 
@@ -114,10 +111,14 @@ encounter codes in URLs, Cloudflare logs, the Ko-fi widget, cookies, retention,
 and deletion. Deleting a sync code now also removes its saved encounter and
 homebrew rows.
 
+**Shipped in `c735c12`:** Chromium joined the shared browser smoke flow.
+`make smoke` now runs Chromium, WebKit, and Firefox; verified **132/132** checks
+pass across the three engines. The Playwright Chromium binary is installed on
+this machine.
+
 | Item | Priority | Trigger / next step | Details |
 |---|---|---|---|
-| iOS Safari smoke coverage | Next | After Chromium coverage; run on a physical iPhone before a mobile-focused release | `tests/browser/README.md`; hardware mute and autoplay are the known traps |
-| Chromium smoke coverage | Next | Add Chromium to the shared browser smoke flow | `tests/browser/README.md`; `SESSION_LOG.md` |
+| iOS Safari smoke coverage | Next | Run on a physical iPhone before a mobile-focused release; Chromium, WebKit, and Firefox are now covered | `tests/browser/README.md`; hardware mute and autoplay are the known traps |
 | `impeccable init` / `document` pass | Soon | Before the next design pass | `SESSION_LOG.md` (2026-12-06): `PRODUCT.md` is only in the parent workspace; there is no `DESIGN.md` |
 
 ## Blog
