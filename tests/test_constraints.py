@@ -19,10 +19,20 @@ from deathsaves.dsp import equal_power_crossfade, resolve_lfo_rate, to_rms_gain
 from deathsaves.render import render_scene
 from deathsaves.reverb import StreamingConvolver, make_ir
 from deathsaves.scenes import SCENES, DUNGEON_ROOT, DUNGEON_SCALE, note_midi
+from deathsaves.instruments import (
+    cello,
+    clarinet,
+    harp,
+    horn,
+    marimba,
+    oboe,
+    vibraphone,
+)
 from deathsaves.stems import (
     schedule_bells,
     schedule_ensemble_figures,
     schedule_pulses,
+    schedule_scene_figures,
     schedule_synth_figures,
 )
 from deathsaves.stingers import FADE_OUT_SECONDS, STINGERS, build_stinger, stinger_frames
@@ -229,6 +239,90 @@ class RenderedScene(unittest.TestCase):
                 scene, loop, loop, np.random.default_rng(11)
             )
             self.assertTrue(voices <= {event.kind for event in figures}, name)
+
+    def test_bed_voices_are_pure_and_deterministic(self):
+        """New chamber voices are finite, bounded, and pure functions of time."""
+        voices = (
+            ("harp", harp, 2.8, {"seed": 5, "offset": 7}),
+            ("cello", cello, 6.0, {"seed": 5, "offset": 7}),
+            ("horn", horn, 6.0, {}),
+            ("oboe", oboe, 4.5, {"seed": 5, "offset": 7}),
+            ("clarinet", clarinet, 6.0, {"seed": 5, "offset": 7}),
+            ("vibraphone", vibraphone, 5.0, {}),
+            ("marimba", marimba, 1.4, {"seed": 5, "offset": 7}),
+        )
+        for name, voice, duration, kwargs in voices:
+            t = np.arange(int(duration * SR), dtype=np.float64) / SR
+            first = voice(t, 220.0, duration, **kwargs)
+            second = voice(t, 220.0, duration, **kwargs)
+            self.assertEqual(len(first), len(t), name)
+            self.assertTrue(np.isfinite(first).all(), name)
+            self.assertGreater(float(np.max(np.abs(first))), 0.05, name)
+            self.assertLess(float(np.max(np.abs(first))), 1.5, name)
+            self.assertTrue(np.array_equal(first, second), name)
+            self.assertLess(float(abs(first[-1])), 0.01, name)
+            self.assertEqual(len(voice(t[:0], 220.0, duration, **kwargs)), 0, name)
+
+    def test_instrument_bed_covers_the_catalog(self):
+        """Every scene except crypt air carries an instrument bed."""
+        covered = {
+            name
+            for name, scene in SCENES.items()
+            if scene.ensemble_swells or scene.ensemble_lines
+        }
+        self.assertEqual(set(SCENES) - covered, {"crypt_air"})
+        # The dungeon stays the sparse one-reed room tone it was designed as.
+        self.assertEqual(SCENES["dungeon"].ensemble_swells, ())
+        self.assertEqual([line[0] for line in SCENES["dungeon"].ensemble_lines], ["reed"])
+        layer_kinds = {
+            layer[0]
+            for scene in SCENES.values()
+            for layer in (*scene.ensemble_swells, *scene.ensemble_lines)
+        }
+        self.assertTrue(
+            {
+                "harp", "cello", "horn", "oboe", "clarinet",
+                "vibraphone", "marimba",
+            }
+            <= layer_kinds
+        )
+
+    def test_scene_figures_layer_beds_over_primary_figures(self):
+        """Beds add to bells, organ, strings, choir, and synthwave figures."""
+        loop = 120 * SR
+        expected = {
+            "forest": ("bell", {"bell", "cello", "flute", "harp"}),
+            "astral_sea": ("organ", {"organ", "vibraphone", "cello"}),
+            "manor": ("string", {"string", "cello", "harp", "clarinet"}),
+            "arborea": ("choir", {"choir", "horn", "harp", "oboe"}),
+            "eberron": ("synth", {"synth", "horn", "vibraphone"}),
+            "combat": ("bell", {"bell", "horn"}),
+        }
+        for name, (primary, wanted) in expected.items():
+            events = schedule_scene_figures(
+                SCENES[name], loop, loop, np.random.default_rng(11)
+            )
+            kinds = {event.kind for event in events}
+            self.assertIn(primary, kinds, name)
+            self.assertTrue(wanted <= kinds, (name, sorted(kinds)))
+        self.assertTrue(
+            {"bowed_metal", "choir", "reed", "cello", "clarinet"}
+            <= {
+                event.kind
+                for event in schedule_ensemble_figures(
+                    SCENES["shadowfell"], loop, loop, np.random.default_rng(11)
+                )
+            }
+        )
+        self.assertEqual(
+            {
+                event.kind
+                for event in schedule_scene_figures(
+                    SCENES["crypt_air"], loop, loop, np.random.default_rng(11)
+                )
+            },
+            {"bell"},
+        )
 
     def test_scene_catalog_includes_the_new_settings(self):
         for name in (

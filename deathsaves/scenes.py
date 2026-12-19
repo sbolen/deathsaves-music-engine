@@ -6,7 +6,7 @@ targets.  Adding a scene never means adding a script.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Mapping
 
 import numpy as np
@@ -193,19 +193,22 @@ class Scene:
                 raise ValueError(f"{self.name}: {self.figure_kind} figures need at least one chord")
             if min(self.string_swell_period_s, self.string_swell_duration_s) <= 0:
                 raise ValueError(f"{self.name}: {self.figure_kind} swell timings must be positive")
-        if self.figure_kind == "ensemble":
-            if not self.ensemble_swells and not self.ensemble_lines:
+        if self.figure_kind == "ensemble" and not (
+            self.ensemble_swells or self.ensemble_lines
+        ):
+            raise ValueError(
+                f"{self.name}: ensemble figures need a swell or a line layer"
+            )
+        # Any figure kind may carry an instrument bed in ensemble_swells /
+        # ensemble_lines; the scheduler layers it over the primary figure.
+        for voice, chords, period, duration, gain in self.ensemble_swells:
+            if not chords or min(period, duration) <= 0 or gain <= 0:
                 raise ValueError(
-                    f"{self.name}: ensemble figures need a swell or a line layer"
+                    f"{self.name}: bad ensemble swell {voice!r}"
                 )
-            for voice, chords, period, duration, gain in self.ensemble_swells:
-                if not chords or min(period, duration) <= 0 or gain <= 0:
-                    raise ValueError(
-                        f"{self.name}: bad ensemble swell {voice!r}"
-                    )
-            for voice, notes, period in self.ensemble_lines:
-                if not notes or period <= 0:
-                    raise ValueError(f"{self.name}: bad ensemble line {voice!r}")
+        for voice, notes, period in self.ensemble_lines:
+            if not notes or period <= 0:
+                raise ValueError(f"{self.name}: bad ensemble line {voice!r}")
         if not 0.0 <= self.intensity <= 1.0:
             raise ValueError(f"{self.name}: intensity must be between 0 and 1")
 
@@ -3623,6 +3626,253 @@ SCENES: dict[str, Scene] = {
         stem_targets={"drone": -22.0, "air": -32.0, "bells": -30.0, "pulse": -29.0},
     ),
 }
+
+
+# ---------------------------------------------------------------------------
+# Instrument-bed layers
+# ---------------------------------------------------------------------------
+# Every scene except crypt_air (deliberately room tone) carries a chamber bed:
+# slow harmonic swells plus sparse melodic lines layered over its primary
+# figure in the bells stem.  Chords are scale degrees, so the same progression
+# follows each scene's own root and mode.  The sparse scenes that already had
+# handwritten ensembles keep them and gain these extras on top.
+
+_PROG_OPEN = (
+    ((0, 1), (2, 1), (4, 1)),
+    ((5, 1), (0, 2), (2, 2)),
+    ((3, 1), (5, 1), (0, 2)),
+    ((0, 1), (2, 1), (4, 1)),
+)
+_PROG_ROAD = (
+    ((0, 0), (4, 0)),
+    ((5, 0), (0, 1)),
+    ((3, 0), (5, 0)),
+    ((0, 0), (4, 0)),
+)
+_PROG_LOW = (
+    ((0, 0), (4, 0)),
+    ((3, 0), (0, 1)),
+)
+_PROG_HEROIC = (
+    ((0, 0), (4, 0), (0, 1)),
+    ((5, 0), (2, 1), (0, 1)),
+    ((3, 0), (0, 1), (4, 1)),
+    ((0, 0), (4, 0), (0, 1)),
+)
+_PROG_SHADOW = (
+    ((0, 0), (1, 1)),
+    ((0, 0), (3, 1)),
+)
+
+PHRASE_HARP_OPEN = (
+    (0.0, 0, 2, 2.8, 0.20),
+    (2.2, 2, 2, 2.6, 0.16),
+    (4.6, 4, 2, 3.0, 0.17),
+    (7.2, 5, 2, 2.8, 0.14),
+    (10.5, 4, 2, 2.8, 0.15),
+    (13.2, 2, 2, 2.6, 0.13),
+    (16.5, 0, 2, 3.4, 0.17),
+    (20.0, 4, 1, 3.2, 0.12),
+)
+PHRASE_HARP_WARM = (
+    (0.0, 0, 2, 3.0, 0.19),
+    (3.5, 4, 2, 3.2, 0.15),
+    (8.0, 2, 2, 3.0, 0.16),
+    (12.5, 5, 2, 3.2, 0.13),
+    (18.0, 4, 1, 3.6, 0.13),
+    (23.5, 0, 2, 4.0, 0.16),
+)
+PHRASE_HARP_FAST = (
+    (0.0, 0, 2, 1.4, 0.16),
+    (0.9, 2, 2, 1.4, 0.13),
+    (1.8, 4, 2, 1.4, 0.14),
+    (2.7, 2, 2, 1.4, 0.12),
+    (3.6, 5, 2, 1.4, 0.13),
+    (4.5, 4, 2, 1.4, 0.12),
+    (6.0, 0, 2, 1.4, 0.16),
+    (6.9, 2, 2, 1.4, 0.13),
+    (7.8, 4, 2, 1.4, 0.14),
+    (9.0, 5, 2, 1.4, 0.12),
+    (10.2, 2, 2, 1.4, 0.13),
+    (11.1, 0, 2, 1.8, 0.15),
+)
+PHRASE_FLUTE = (
+    (0.0, 4, 1, 5.5, 0.16),
+    (7.0, 2, 1, 5.0, 0.13),
+    (13.5, 0, 2, 6.0, 0.14),
+    (21.0, 4, 2, 4.5, 0.11),
+)
+PHRASE_OBOE = (
+    (0.0, 2, 1, 4.5, 0.15),
+    (5.5, 4, 1, 4.0, 0.13),
+    (10.5, 0, 2, 5.5, 0.14),
+    (17.0, 5, 1, 4.5, 0.12),
+)
+PHRASE_CLARINET = (
+    (0.0, 0, 1, 6.0, 0.18),
+    (7.0, 2, 1, 5.0, 0.14),
+    (13.5, 3, 1, 5.5, 0.15),
+    (20.0, 0, 1, 6.0, 0.16),
+)
+PHRASE_CELLO = (
+    (0.0, 0, 1, 7.0, 0.16),
+    (8.0, 4, 1, 6.0, 0.13),
+    (16.0, 2, 1, 7.0, 0.14),
+)
+PHRASE_VIBRAPHONE = (
+    (0.0, 0, 3, 5.0, 0.13),
+    (5.5, 4, 3, 5.0, 0.10),
+    (11.0, 2, 3, 5.0, 0.11),
+    (17.5, 5, 3, 5.0, 0.09),
+)
+PHRASE_MARIMBA = (
+    (0.0, 0, 2, 1.4, 0.16),
+    (1.6, 2, 2, 1.4, 0.12),
+    (3.2, 4, 2, 1.4, 0.13),
+    (4.8, 2, 2, 1.4, 0.11),
+    (6.4, 0, 2, 1.6, 0.14),
+    (8.0, 4, 2, 1.4, 0.12),
+)
+
+_SWELL_CELLO_OPEN = ("cello", _PROG_OPEN, 30.0, 22.0, 0.15)
+_SWELL_CELLO_LOW = ("cello", _PROG_LOW, 34.0, 24.0, 0.18)
+_SWELL_CELLO_ROAD = ("cello", _PROG_ROAD, 32.0, 22.0, 0.15)
+_SWELL_CELLO_SHADOW = ("cello", _PROG_SHADOW, 32.0, 22.0, 0.16)
+_SWELL_HORN_OPEN = ("horn", _PROG_OPEN, 26.0, 18.0, 0.17)
+_SWELL_HORN_LOW = ("horn", _PROG_LOW, 32.0, 22.0, 0.20)
+_SWELL_HORN_ROAD = ("horn", _PROG_ROAD, 28.0, 20.0, 0.18)
+_SWELL_HORN_HEROIC = ("horn", _PROG_HEROIC, 24.0, 16.0, 0.21)
+_SWELL_LOW_BRASS_LOW = ("low_brass", _PROG_LOW, 34.0, 24.0, 0.20)
+
+_LINE_HARP_OPEN = ("harp", PHRASE_HARP_OPEN, 24.0)
+_LINE_HARP_WARM = ("harp", PHRASE_HARP_WARM, 28.0)
+_LINE_HARP_FAST = ("harp", PHRASE_HARP_FAST, 14.0)
+_LINE_FLUTE = ("flute", PHRASE_FLUTE, 27.0)
+_LINE_OBOE = ("oboe", PHRASE_OBOE, 24.0)
+_LINE_CLARINET = ("clarinet", PHRASE_CLARINET, 28.0)
+_LINE_CELLO = ("cello", PHRASE_CELLO, 25.0)
+_LINE_VIBRAPHONE = ("vibraphone", PHRASE_VIBRAPHONE, 25.0)
+_LINE_MARIMBA = ("marimba", PHRASE_MARIMBA, 12.0)
+
+#: Extra instrument-bed layers per scene: (swells, lines).  Existing
+#: ensemble_swells/ensemble_lines on the scene are kept and these are appended.
+_BED_EXTRAS: dict[str, tuple[tuple[tuple, ...], tuple[tuple, ...]]] = {
+    # Material Plane — settlements, roads, water, weather.
+    "tavern": ((_SWELL_CELLO_ROAD,), (_LINE_HARP_WARM,)),
+    "night_travel": ((_SWELL_HORN_ROAD,), (_LINE_HARP_WARM,)),
+    "camp": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_WARM, _LINE_FLUTE)),
+    "eberron": ((_SWELL_HORN_LOW,), (_LINE_VIBRAPHONE,)),
+    "marketplace": ((_SWELL_CELLO_ROAD,), (_LINE_HARP_FAST, _LINE_OBOE)),
+    "temple": ((_SWELL_CELLO_OPEN,), (_LINE_OBOE, _LINE_VIBRAPHONE)),
+    "forest": ((_SWELL_CELLO_OPEN,), (_LINE_FLUTE, _LINE_HARP_OPEN)),
+    "open_sea": ((_SWELL_HORN_OPEN,), (_LINE_HARP_WARM, _LINE_CELLO)),
+    "ruins": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "mountain_pass": ((_SWELL_HORN_LOW,), (_LINE_HARP_OPEN,)),
+    "desert": ((_SWELL_CELLO_OPEN,), (_LINE_OBOE, _LINE_HARP_WARM)),
+    "swamp": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "arctic": ((_SWELL_CELLO_SHADOW,), (_LINE_VIBRAPHONE,)),
+    "jungle": ((_SWELL_CELLO_OPEN,), (_LINE_MARIMBA, _LINE_FLUTE)),
+    "underdark": ((_SWELL_CELLO_LOW,), (_LINE_VIBRAPHONE,)),
+    "coast": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    "riverlands": ((_SWELL_CELLO_OPEN,), (_LINE_FLUTE, _LINE_HARP_WARM)),
+    "plains": (
+        (_SWELL_HORN_OPEN, _SWELL_CELLO_OPEN),
+        (_LINE_HARP_WARM, _LINE_FLUTE),
+    ),
+    "crossroads": ((_SWELL_CELLO_ROAD,), (_LINE_HARP_WARM, _LINE_CLARINET)),
+    "canyon": ((_SWELL_HORN_LOW,), (_LINE_OBOE,)),
+    "volcano": ((_SWELL_LOW_BRASS_LOW,), (_LINE_OBOE,)),
+    # Astral & Echoes.
+    "astral_sea": ((), (_LINE_VIBRAPHONE, _LINE_CELLO)),
+    "wildspace": ((_SWELL_HORN_OPEN,), (_LINE_VIBRAPHONE, _LINE_HARP_WARM)),
+    "feywild": ((_SWELL_CELLO_OPEN,), (_LINE_VIBRAPHONE, _LINE_HARP_OPEN)),
+    "shadowfell": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    # Settlements.
+    "village": ((_SWELL_CELLO_ROAD,), (_LINE_HARP_WARM, _LINE_FLUTE)),
+    "forge_hall": ((_SWELL_CELLO_LOW,), (_LINE_MARIMBA,)),
+    "elven_grove": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    "manor": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_WARM, _LINE_CLARINET)),
+    "monastery": ((_SWELL_CELLO_OPEN,), (_LINE_OBOE, _LINE_VIBRAPHONE)),
+    "mine": ((_SWELL_CELLO_LOW,), (_LINE_MARIMBA,)),
+    "sewers": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "battlefield": ((_SWELL_HORN_LOW,), (_LINE_CELLO,)),
+    "harbor": ((_SWELL_HORN_ROAD,), (_LINE_HARP_WARM,)),
+    "prison": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "asylum": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET, _LINE_VIBRAPHONE)),
+    # Inner Planes.
+    "elemental_air": ((_SWELL_HORN_OPEN,), (_LINE_FLUTE, _LINE_VIBRAPHONE)),
+    "elemental_earth": (
+        (_SWELL_CELLO_LOW, _SWELL_LOW_BRASS_LOW),
+        (_LINE_MARIMBA,),
+    ),
+    "elemental_fire": (
+        (_SWELL_LOW_BRASS_LOW,),
+        (_LINE_OBOE, _LINE_VIBRAPHONE),
+    ),
+    "elemental_water": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    # Outer Planes.
+    "abyss": ((_SWELL_LOW_BRASS_LOW,), (_LINE_OBOE,)),
+    "acheron": ((_SWELL_LOW_BRASS_LOW,), (_LINE_CLARINET,)),
+    "arborea": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_OBOE)),
+    "arcadia": ((_SWELL_HORN_OPEN,), (_LINE_HARP_FAST, _LINE_OBOE)),
+    "beastlands": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    "bytopia": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_WARM, _LINE_OBOE)),
+    "carceri": ((_SWELL_CELLO_SHADOW,), (_LINE_OBOE,)),
+    "elysium": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    "gehenna": ((_SWELL_LOW_BRASS_LOW,), (_LINE_CLARINET,)),
+    "hades": (
+        (_SWELL_CELLO_LOW, _SWELL_HORN_LOW),
+        (_LINE_CLARINET,),
+    ),
+    "limbo": ((_SWELL_CELLO_SHADOW,), (_LINE_VIBRAPHONE, _LINE_OBOE)),
+    "mechanus": ((_SWELL_HORN_LOW,), (_LINE_MARIMBA,)),
+    "mount_celestia": (
+        (_SWELL_HORN_HEROIC,),
+        (_LINE_HARP_OPEN, _LINE_VIBRAPHONE),
+    ),
+    "nine_hells": ((_SWELL_LOW_BRASS_LOW,), (_LINE_CLARINET,)),
+    "outlands": ((_SWELL_HORN_OPEN,), (_LINE_HARP_WARM, _LINE_CLARINET)),
+    "pandemonium": (
+        (_SWELL_LOW_BRASS_LOW,),
+        (_LINE_OBOE, _LINE_VIBRAPHONE),
+    ),
+    "ysgard": (
+        (_SWELL_HORN_HEROIC, _SWELL_CELLO_OPEN),
+        (_LINE_HARP_OPEN,),
+    ),
+    # Encounters.
+    "boss_lair": ((_SWELL_LOW_BRASS_LOW, _SWELL_CELLO_LOW), ()),
+    "combat": ((_SWELL_HORN_LOW,), ()),
+    "war_choir": ((_SWELL_HORN_HEROIC,), ()),
+    "ambush": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "chase": ((_SWELL_HORN_OPEN,), (_LINE_CELLO,)),
+    "duel": ((_SWELL_HORN_LOW,), (_LINE_CELLO,)),
+    "boss_phase": ((_SWELL_HORN_HEROIC, _SWELL_LOW_BRASS_LOW), ()),
+    "siege": ((_SWELL_HORN_LOW,), ()),
+    "skirmish": ((_SWELL_HORN_OPEN,), ()),
+    # Moods.
+    "tension": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET,)),
+    "dread": (
+        (_SWELL_LOW_BRASS_LOW, _SWELL_CELLO_LOW),
+        (_LINE_CLARINET,),
+    ),
+    "mystery": ((_SWELL_CELLO_SHADOW,), (_LINE_VIBRAPHONE, _LINE_CLARINET)),
+    "wonder": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_VIBRAPHONE)),
+    "hope": ((_SWELL_HORN_OPEN,), (_LINE_HARP_OPEN, _LINE_FLUTE)),
+    "grief": ((_SWELL_CELLO_SHADOW,), (_LINE_OBOE,)),
+    "urgency": ((_SWELL_CELLO_LOW,), (_LINE_MARIMBA,)),
+    "triumph": ((_SWELL_HORN_HEROIC,), (_LINE_HARP_OPEN,)),
+    "calm": ((_SWELL_CELLO_OPEN,), (_LINE_HARP_WARM, _LINE_FLUTE)),
+    "unease": ((_SWELL_CELLO_SHADOW,), (_LINE_CLARINET, _LINE_VIBRAPHONE)),
+}
+
+for _bed_scene, (_extra_swells, _extra_lines) in _BED_EXTRAS.items():
+    _scene = SCENES[_bed_scene]
+    SCENES[_bed_scene] = replace(
+        _scene,
+        ensemble_swells=_scene.ensemble_swells + _extra_swells,
+        ensemble_lines=_scene.ensemble_lines + _extra_lines,
+    )
 
 
 def get_scene(name: str) -> Scene:

@@ -479,6 +479,252 @@ def low_brass(
     return (sig / 1.8) * env
 
 
+def harp(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    brightness: float = 0.66,
+) -> np.ndarray:
+    """Plucked concert-harp string: stretched partials and a short finger noise.
+
+    The partials are stretched slightly sharp like a stiff string, and the upper
+    partials decay faster than the fundamental so the pluck settles into a warm
+    ring instead of a sustained chord.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    sig = np.zeros_like(t)
+    for k in range(1, 14):
+        ratio = k * (1.0 + 0.00025 * k * k) ** 0.5
+        amp = (float(brightness) ** (k - 1)) / (k ** 1.15)
+        rate = (5.2 + 0.55 * k) / duration
+        sig += amp * np.sin(2.0 * np.pi * freq * ratio * t + 0.21 * k) * np.exp(-t * rate)
+    pluck = sosfilt(
+        bandpass_sos(1200.0, 5200.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    sig = sig / 2.0 + 0.09 * pluck * np.exp(-t * 70.0)
+    return sig * _attack(t, 0.002)
+
+
+def cello(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    vibrato_hz: float = 4.6,
+    vibrato_cents: float = 5.0,
+    brightness: float = 0.58,
+    bow: float = 0.14,
+) -> np.ndarray:
+    """Solo bowed cello with a wood-body formant and rosined bow noise.
+
+    Unlike the wide three-voice ``strings`` ensemble, this is one focused low
+    string: the vibrato blooms after the attack, and the body resonances around
+    260 Hz, 560 Hz, and 1.1 kHz give it a woody, close-miked character.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = min(max(duration * 0.16, 0.06), 0.9)
+    release = min(duration * 0.28, 1.0)
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    bloom = np.minimum(t / max(duration * 0.35, 1e-4), 1.0)
+    vib = 2.0 ** (
+        float(vibrato_cents) / 1200.0 * bloom
+        * np.sin(2.0 * np.pi * vibrato_hz * t + 0.4)
+    )
+    phase = 2.0 * np.pi * freq * vib * t
+    sig = np.zeros_like(t)
+    for k in range(1, 17):
+        partial = float(k) * freq
+        body = 0.55 * np.exp(-0.5 * ((partial - 260.0) / 140.0) ** 2)
+        body += 0.40 * np.exp(-0.5 * ((partial - 560.0) / 260.0) ** 2)
+        body += 0.22 * np.exp(-0.5 * ((partial - 1100.0) / 450.0) ** 2)
+        sig += (0.45 + 1.25 * body) / k * brightness ** (k - 1) * np.sin(
+            k * phase + 0.23 * k
+        )
+    air = sosfilt(
+        bandpass_sos(240.0, 2600.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    return (sig / 2.5 + float(bow) * air) * env
+
+
+def horn(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    brightness: float = 0.46,
+    attack_frac: float = 0.20,
+    release_frac: float = 0.30,
+    bend_cents: float = -5.0,
+) -> np.ndarray:
+    """Mellow French-horn section: warm harmonics under a soft bloom.
+
+    The low harmonic rolloff and gentle mid-note bloom keep it rounder than
+    ``low_brass``; it sits in the middle distance behind harps and reeds.
+    """
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = max(duration * float(attack_frac), 1e-4)
+    release = max(duration * float(release_frac), 1e-4)
+    env = np.minimum(t / attack, 1.0)
+    env *= np.clip((duration - t) / release, 0.0, 1.0)
+    env *= 0.86 + 0.14 * np.sin(np.pi * np.clip(t / duration, 0.0, 1.0))
+    cents = float(bend_cents) * (1.0 - np.minimum(t / max(duration * 0.25, 1e-4), 1.0))
+    inst = freq * 2.0 ** (cents / 1200.0)
+    phase = 2.0 * np.pi * np.cumsum(inst) / SR
+    sig = np.zeros_like(t)
+    for k in range(1, 13):
+        sig += brightness ** (k - 1) / (k ** 1.15) * np.sin(k * phase + 0.27 * k)
+    return (sig / 1.8) * env
+
+
+def oboe(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    vibrato_hz: float = 5.3,
+    vibrato_cents: float = 4.0,
+    breath: float = 0.08,
+) -> np.ndarray:
+    """Nasal double-reed oboe with bright formants and a focused vibrato."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = min(0.09, duration * 0.15)
+    release = min(0.22, duration * 0.22)
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    vib = 2.0 ** (
+        float(vibrato_cents) / 1200.0 * np.sin(2.0 * np.pi * vibrato_hz * t + 0.2)
+    )
+    phase = 2.0 * np.pi * freq * vib * t
+    sig = np.zeros_like(t)
+    for k in range(1, 15):
+        partial = float(k) * freq
+        formant = 0.50 * np.exp(-0.5 * ((partial - 980.0) / 300.0) ** 2)
+        formant += 0.34 * np.exp(-0.5 * ((partial - 2400.0) / 650.0) ** 2)
+        sig += (0.22 + 1.15 * formant) / k * 0.72 ** (k - 1) * np.sin(
+            k * phase + 0.31 * k
+        )
+    air = sosfilt(
+        bandpass_sos(600.0, 3200.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    return (sig / 0.62 + float(breath) * air) * env
+
+
+def clarinet(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    vibrato_hz: float = 4.7,
+    vibrato_cents: float = 3.0,
+    breath: float = 0.09,
+    brightness: float = 0.72,
+) -> np.ndarray:
+    """Hollow clarinet: odd harmonics dominate over a weak even series."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.1, float(duration))
+    attack = min(0.12, duration * 0.15)
+    release = min(0.22, duration * 0.22)
+    env = np.minimum(t / max(attack, 1e-4), 1.0)
+    env *= np.clip((duration - t) / max(release, 1e-4), 0.0, 1.0)
+    vib = 2.0 ** (
+        float(vibrato_cents) / 1200.0 * np.sin(2.0 * np.pi * vibrato_hz * t + 0.7)
+    )
+    phase = 2.0 * np.pi * freq * vib * t
+    sig = np.zeros_like(t)
+    for k in range(1, 15):
+        weight = (1.0 if k % 2 == 1 else 0.10) / k
+        sig += weight * brightness ** (k - 1) * np.sin(k * phase + 0.18 * k)
+    air = sosfilt(
+        bandpass_sos(250.0, 1600.0, order=2),
+        hash_noise(len(t), seed=seed, offset=offset),
+    )
+    return (sig / 1.7 + float(breath) * air) * env
+
+
+VIBRAPHONE_PARTIALS = (
+    (1.0, 1.0, 1.0),
+    (4.0, 0.24, 2.0),
+    (10.0, 0.07, 3.2),
+)
+
+MARIMBA_PARTIALS = (
+    (1.0, 1.0, 1.0),
+    (3.94, 0.28, 2.1),
+    (9.2, 0.10, 3.4),
+)
+
+
+def vibraphone(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    tremolo_hz: float = 5.2,
+    tremolo_depth: float = 0.32,
+    motor_ramp: float = 0.6,
+) -> np.ndarray:
+    """Struck metal bar with a motor tremolo that fades in after the strike."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    sig = np.zeros_like(t)
+    for i, (ratio, amp, decay_mult) in enumerate(VIBRAPHONE_PARTIALS):
+        rate = 6.0 * decay_mult / duration
+        sig += amp * np.sin(2.0 * np.pi * freq * ratio * t + 0.33 * i) * np.exp(
+            -t * rate
+        )
+    ramp = np.clip(t / max(duration * motor_ramp, 1e-4), 0.0, 1.0)
+    tremolo = 1.0 - tremolo_depth * ramp * (
+        0.5 + 0.5 * np.sin(2.0 * np.pi * tremolo_hz * t)
+    )
+    return sig / 1.55 * tremolo * _attack(t, 0.004)
+
+
+def marimba(
+    t: np.ndarray,
+    freq: float,
+    duration: float,
+    seed: int = 0,
+    offset: int = 0,
+    mallet: float = 0.10,
+) -> np.ndarray:
+    """Warm wooden-bar mallet: quick fundamental and short upper bar modes."""
+    t = np.asarray(t, dtype=np.float64)
+    if len(t) == 0:
+        return t
+    duration = max(0.05, float(duration))
+    sig = np.zeros_like(t)
+    for i, (ratio, amp, decay_mult) in enumerate(MARIMBA_PARTIALS):
+        rate = 7.0 * decay_mult / duration
+        sig += amp * np.sin(2.0 * np.pi * freq * ratio * t + 0.4 * i) * np.exp(
+            -t * rate
+        )
+    knock = noise_hit(t, decay=70.0, seed=seed, offset=offset, bright=False)
+    return (sig / 1.7 + mallet * knock) * _attack(t, 0.002)
+
+
 def riser(t: np.ndarray, duration: float, seed: int = 0, offset: int = 0) -> np.ndarray:
     """Bright noise swell for nat-20 / boss-reveal moments."""
     t = np.asarray(t, dtype=np.float64)

@@ -193,7 +193,7 @@ Every scene renders four stable stems:
 |---|---|
 | `drone` | Detuned additive root/fifth/octave bed, slow breathing LFO. |
 | `air` | Pink noise through a scene-specific band, gusting LFO. |
-| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, slow string swells for Wildspace, a sparse reed line for the dungeon, the four-voice ensembles in Underdark, Shadowfell, Temple, and Forge Hall, or one fixed stone bell in Crypt Air. |
+| `bells` | Scene figure stem: Poisson bells / plucks / chimes / gongs / clangs / crystal / stone / ember / drops / iron / bone / shadow, interlocking organ arpeggios for Astral Sea, Arcadia, Mechanus, and Nine Hells, synthwave arpeggios for Eberron, choral swells for Arborea, Elysium, and Mount Celestia, slow string swells for Wildspace, a sparse reed line for the dungeon, or one fixed stone bell in Crypt Air. Every scene except Crypt Air also layers a chamber instrument bed under its primary figure: harps, cellos, horns, oboes, clarinets, vibraphones, and marimbas, with the four-voice ensembles in Underdark, Shadowfell, Temple, and Forge Hall. |
 | `pulse` | Heartbeat, stomp, hoof, crackle, gong drum, war drums, forge hammers, wind gusts, stone tremors, furnace roar, tidal swells, marching legions, wild hoofbeats and calls, chaotic impacts, soul-wails and chains, thunder, Shadowfell whispers and raven calls, market bustle, temple ritual, woodland birds and insects, sea swells and hull creaks, mountain wind and rockfall, jungle rain and insects, underdark drips and chimes, harbor work and gulls, coast surf, river current, plains wind and thunder, crossroads carts and bells, prison chains and doors, asylum clocks and whispers, canyon echoes, volcanic rumbles, ambush impacts and steel, a chase gallop, duel steel, a doubled boss drum, siege rams and horns, a skirmish kit, or a mood bed: a held clock, a slow heart and chain, investigative knocks, wonder breath and chimes, morning bells, grief breath, urgency ticks, a triumph gong, calm breath, or uneasy whispers. |
 
 ### Instrument palette
@@ -204,8 +204,9 @@ register, density, and processing for them; the voices themselves are shared.
 | Family | Voices |
 |---|---|
 | Struck / pitched resonators | `bell`, `pluck`, `chime`, `gong`, `clang`, `crystal`, `stone`, `ember`, `drop`, `iron`, `bone`, `shadow` |
+| Plucked & mallet players | `harp`, `vibraphone`, `marimba` |
 | Sustained pitched ensembles | `organ`, `strings`, `synth`, `choir`, `pad` |
-| Sustained players | `bowed_metal` (waterphone), `flute`, `reed`, `low_brass` |
+| Sustained players | `bowed_metal` (waterphone), `flute`, `reed`, `low_brass`, `cello`, `horn`, `oboe`, `clarinet` |
 | Percussive / transient / noise | `thump`, `wood`, `noise_hit`, `noise_swell`, `riser`, `whoosh`, `raven` |
 | Stinger-only | `brass` (plus the voices above) |
 | Beds | `drone` (detuned additive partials + breathing LFO + lowpass) and `air` (pink noise through a scene band + gusting LFO) |
@@ -215,9 +216,20 @@ partial tables; `gong` adds a detuned self-beat, and `organ`/`strings`/`synth`/
 `choir` are separate additive or formant-filtered ensembles.  The sustained
 players are separate voice functions: `bowed_metal` adds independent partial
 drift and bow noise, `flute` adds a chiff and vibrato, `reed` adds a formant and
-breath noise, and `low_brass` is a dark, slow-attack harmonic stack.  Loops
-reach them through `figure_kind="ensemble"`; the scene's `ensemble_swells` and
-`ensemble_lines` fields choose which voice plays which chord or phrase.
+breath noise, and `low_brass` is a dark, slow-attack harmonic stack.  The
+chamber voices extend that family: `harp` is a stretched-partial pluck with
+finger noise, `vibraphone` is a metal bar with a motor tremolo, `marimba` is a
+wooden mallet with short bar modes, `cello` is a solo bowed body with bow
+noise, `horn` is a round slow-bloom section, and `oboe` / `clarinet` are
+formant reeds with opposite harmonic color.
+
+Loops reach them through `figure_kind="ensemble"` or through any scene's
+`ensemble_swells` and `ensemble_lines` fields. Those fields now work on every
+figure kind: `schedule_scene_figures()` layers the bed over bells, organ,
+strings, choir, or synthwave figures in the same `bells` stem, and every scene
+except Crypt Air carries a bed. Chords and phrases are stored as scale degrees,
+so each scene's bed follows its own root, mode, and octave without new audio
+files or stems.
 
 ### Pulse recipes
 
